@@ -17,7 +17,7 @@ export default function ModelStudioPage() {
             <Link href="/ai-assistant" className="text-xs font-semibold text-violet-700 hover:text-violet-900">← Back to Agni Assistant</Link>
             <div className="mt-4 flex items-center gap-2 text-[10px] font-extrabold tracking-[.2em] text-violet-700"><span className="h-2 w-2 rounded-full bg-violet-500" /> MISSION AGNI · INTERNAL AI PLATFORM</div>
             <h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Agni Model Studio</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A future control room for Mission Agni's own language models, evaluation workflows and self-hosted inference.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A future control room for Mission Agni&apos;s own language models, evaluation workflows and self-hosted inference.</p>
           </div>
           <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">FRONTEND CONCEPT · NOT CONNECTED</span>
         </div>
