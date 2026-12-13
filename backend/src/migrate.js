@@ -1,9 +1,14 @@
-import { readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool } from "./db.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(here, "../migrations");
+const migrationCandidates = [path.resolve(here, "../migrations"), path.resolve(here, "../../migrations")];
+let migrationsDir;
+for (const candidate of migrationCandidates) {
+  try { await access(candidate); migrationsDir = candidate; break; } catch {}
+}
+if (!migrationsDir) throw new Error("Migrations directory not found in expected source or container paths");
 try {
   await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
   const client = await pool.connect();
