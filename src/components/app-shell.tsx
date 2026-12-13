@@ -15,7 +15,7 @@ type AppShellProps = {
 };
 
 const navigation = [
-  { label: "Overview", href: "/", key: "overview" },
+  { label: "Overview", href: "/ads", key: "overview" },
   { label: "Campaigns", href: "/campaigns", key: "campaigns" },
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
   { label: "Analytics", href: "/analytics", key: "analytics" },
@@ -55,7 +55,7 @@ export function AppShell({ active, children }: AppShellProps) {
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
-        <Link href="/" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
+        <Link href="/ads" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
           <BrandMark />
           <span className="text-[17px] font-bold tracking-tight text-slate-900">ads<span className="text-emerald-600">.</span></span>
         </Link>
@@ -120,7 +120,7 @@ export function AppShell({ active, children }: AppShellProps) {
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between px-4 sm:px-7 lg:px-9">
-            <Link href="/" className="flex items-center gap-2.5 lg:hidden">
+            <Link href="/ads" className="flex items-center gap-2.5 lg:hidden">
               <BrandMark />
               <span className="text-base font-bold tracking-tight">ads<span className="text-emerald-600">.</span></span>
             </Link>
@@ -139,7 +139,8 @@ export function AppShell({ active, children }: AppShellProps) {
                 }[active]}
               </span>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
+              <Link href="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900">Global Portal ↗</Link>
               <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 Demo data
