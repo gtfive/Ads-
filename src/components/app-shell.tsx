@@ -2,13 +2,26 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 type AppShellProps = {
-  active: "overview" | "campaigns";
+  active:
+    | "overview"
+    | "campaigns"
+    | "accounts"
+    | "analytics"
+    | "reports"
+    | "organization"
+    | "notifications"
+    | "profile";
   children: ReactNode;
 };
 
 const navigation = [
   { label: "Overview", href: "/", key: "overview" },
   { label: "Campaigns", href: "/campaigns", key: "campaigns" },
+  { label: "Ad accounts", href: "/accounts", key: "accounts" },
+  { label: "Analytics", href: "/analytics", key: "analytics" },
+  { label: "Reports", href: "/reports", key: "reports" },
+  { label: "Team", href: "/organization", key: "organization" },
+  { label: "Notifications", href: "/notifications", key: "notifications" },
 ] as const;
 
 function BrandMark() {
@@ -22,7 +35,7 @@ function BrandMark() {
   );
 }
 
-function NavIcon({ name }: { name: "overview" | "campaigns" }) {
+function NavIcon({ name }: { name: (typeof navigation)[number]["key"] }) {
   return name === "overview" ? (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5">
       <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
@@ -95,11 +108,11 @@ export function AppShell({ active, children }: AppShellProps) {
               <span className="block truncate text-sm font-semibold">Demo account</span>
               <span className="block truncate text-xs text-slate-500">Sample profile</span>
             </span>
-            <button type="button" aria-label="Account options" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <Link href="/profile" aria-label="Account and profile" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
                 <circle cx="4" cy="10" r="1.4" /><circle cx="10" cy="10" r="1.4" /><circle cx="16" cy="10" r="1.4" />
               </svg>
-            </button>
+            </Link>
           </div>
         </div>
       </aside>
@@ -113,7 +126,18 @@ export function AppShell({ active, children }: AppShellProps) {
             </Link>
             <div className="hidden text-sm text-slate-500 lg:block">
               Workspace <span className="px-2 text-slate-300">/</span>
-              <span className="font-semibold text-slate-800">{active === "overview" ? "Overview" : "Campaigns"}</span>
+              <span className="font-semibold text-slate-800">
+                {{
+                  overview: "Overview",
+                  campaigns: "Campaigns",
+                  accounts: "Ad accounts",
+                  analytics: "Analytics",
+                  reports: "Reports",
+                  organization: "Team",
+                  notifications: "Notifications",
+                  profile: "Profile",
+                }[active]}
+              </span>
             </div>
             <div className="flex items-center gap-2.5">
               <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 sm:flex">

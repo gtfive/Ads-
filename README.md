@@ -163,3 +163,43 @@ npm run check
 The UI is implemented. PostgreSQL migrations and authentication are the next backend
 foundation tasks; the campaign data currently shown in the interface is illustrative
 and must not be treated as persisted production data.
+
+## Frontend architecture
+
+- App Router pages are separated from reusable shell and UI components.
+- `src/lib/api-client.ts` is the centralized browser API client.
+- API requests use secure browser credentials via `credentials: "include"`; the project
+  does not store session tokens in browser storage.
+- `src/mocks/demo-enterprise.ts` is development-only and disabled in production builds.
+- `src/types/frontend.ts` contains shared frontend data contracts.
+- Campaign, account, analytics, report, team and activity surfaces are not real writes
+  until a backend API contract exists.
+
+## Frontend pages
+
+- `/sign-in` and `/sign-up`
+- `/` campaign overview
+- `/campaigns`, `/campaigns/new`, `/campaigns/[id]` and `/campaigns/[id]/edit`
+- `/accounts`
+- `/analytics`
+- `/reports`
+- `/organization`
+- `/notifications`
+- `/profile`
+
+## Missing backend API contracts
+
+The repository has no existing API routes or authentication implementation. The backend
+team must provide, document and test:
+
+- Session login, registration, logout and current-user endpoints
+- Organization/workspace list and active-workspace selection
+- Campaign list, detail, create, update and status-change endpoints
+- Campaign metrics and time-series analytics endpoints
+- Platform OAuth and account-sync endpoints for Meta, Google, TikTok and LinkedIn
+- Report creation, export and report-history endpoints
+- Organization member and invitation management endpoints
+- Profile update, notification and audit activity endpoints
+
+These surfaces display backend requirements explicitly and do not claim real success
+for unsupported operations.
