@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+export const instant = false;
 const pages:Record<string,{title:string;desc:string;features:string[]}>={
 "explore-paths":{title:"Explore learning paths",desc:"Structured journeys that connect concepts with practical skills.",features:["AI & automation foundations","Build a SaaS product","Business & communication"]},
 "my-learning":{title:"My learning",desc:"A learner dashboard for active paths and milestones.",features:["Continue a learning path","Review milestones","Track learning activity"]},
