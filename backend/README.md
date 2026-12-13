@@ -9,10 +9,12 @@ This backend is designed for infrastructure controlled by the project owner. Pos
 - Opaque random session tokens; only SHA-256 token hashes are stored.
 - HTTP-only, SameSite=Lax session cookies.
 - Organization membership and role checks, campaign endpoints, and audit events.
-- Bounded database pool, query timeouts, and transaction rollback.
+- Bounded database pool, query timeouts, transaction rollback, strict origin checks, date validation, and optimistic campaign version checks.
+- Organization-scoped overview aggregates, campaign detail, and campaign metric history read endpoints.
+- GitHub Actions workflow for backend syntax checks and unit tests.
 
 ## Routes
-GET /health/live; GET /health/ready; POST /v1/auth/register; POST /v1/auth/login; POST /v1/auth/logout; GET /v1/auth/me; GET /v1/campaigns?organizationId=...; POST /v1/campaigns; PATCH /v1/campaigns/:id.
+GET /health/live; GET /health/ready; POST /v1/auth/register; POST /v1/auth/login; POST /v1/auth/logout; GET /v1/auth/me; GET /v1/auth/me; GET /v1/overview?organizationId=...; GET /v1/campaigns?organizationId=...; GET /v1/campaigns/:id?organizationId=...; GET /v1/campaigns/:id/metrics?organizationId=...; POST /v1/campaigns; PATCH /v1/campaigns/:id.
 
 Registration creates the first user and a personal owner workspace. Passwords must be at least 12 characters. The frontend must retain the returned organization ID and use it for scoped campaign requests.
 
