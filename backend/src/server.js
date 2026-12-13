@@ -15,7 +15,11 @@ function json(res, status, body, headers = {}) {
 }
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || "").split(";").map((v) => v.trim()).filter(Boolean).map((v) => {
-    const i = v.indexOf("="); return i < 0 ? [v, ""] : [v.slice(0, i), decodeURIComponent(v.slice(i + 1))];
+    const i = v.indexOf("=");
+    if (i < 0) return [v, ""];
+    let value = "";
+    try { value = decodeURIComponent(v.slice(i + 1)); } catch {}
+    return [v.slice(0, i), value];
   }));
 }
 function cookie(token, maxAge) {
