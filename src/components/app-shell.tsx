@@ -16,7 +16,7 @@ type AppShellProps = {
   children: ReactNode;
 };
 
-const navigation = [
+const productNavigation = [\n  { label: "Portal", href: "/" },\n  { label: "Learning", href: "/learning" },\n  { label: "Ads", href: "/ads" },\n  { label: "AI Studio", href: "/ai-studio" },\n  { label: "AI Assistant", href: "/ai-assistant" },\n  { label: "Integrations", href: "/integrations" },\n  { label: "Marketplace", href: "/marketplace" },\n  { label: "Business", href: "/business-solutions" },\n  { label: "Developers", href: "/developers" },\n  { label: "Pricing", href: "/pricing" },\n  { label: "Support", href: "/support" },\n] as const;\n\nconst navigation = [
   { label: "Overview", href: "/ads", key: "overview" },
   { label: "Campaigns", href: "/campaigns", key: "campaigns" },
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
@@ -150,7 +150,7 @@ export function AppShell({ active, children }: AppShellProps) {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-700 lg:hidden">AD</span>
             </div>
           </div>
-          <nav aria-label="Mobile navigation" className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
+          <nav aria-label="Mission Agni products" className="flex gap-1 overflow-x-auto border-t border-slate-100 bg-slate-50/80 px-4 py-2 sm:px-7 lg:px-9">\n            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/ads" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/ads" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}\n          </nav>\n          <nav aria-label="Ads workspace navigation" className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
             {navigation.map((item) => {
               const isActive = active === item.key;
               return (
