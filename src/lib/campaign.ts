@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 export const campaignStatusSchema = z.enum(["draft", "active", "paused", "completed"]);
-export const campaignObjectiveSchema = z.enum(["conversions", "awareness", "traffic", "engagement"]);\nexport const campaignChannelSchema = z.enum(["search", "social", "display", "video"]);
+export const campaignObjectiveSchema = z.enum(["conversions", "awareness", "traffic", "engagement"]);
+export const campaignChannelSchema = z.enum(["search", "social", "display", "video"]);
 
 export const createCampaignSchema = z
   .object({
     name: z.string().trim().min(2).max(120),
-    objective: campaignObjectiveSchema,\n    channel: campaignChannelSchema.default("search"),
+    objective: campaignObjectiveSchema,
+    channel: campaignChannelSchema.default("search"),
     budget: z.coerce.number().nonnegative().finite(),
     currency: z.enum(["USD", "EUR", "GBP", "INR"]).default("USD"),
     startDate: z.string().date(),
