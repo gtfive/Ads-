@@ -117,6 +117,7 @@ export default function AIAssistantPage() {
                     <p className="mt-2 text-xs leading-6 text-slate-500">Customers can choose response style, language and helpful context. Sensitive profiling is not a product goal.</p>
                     <button type="button" onClick={() => setActiveSection("Personalization")} className="mt-4 text-xs font-bold text-violet-700">Set preferences ↗</button>
                     <Link href="/ai-assistant/model-studio" className="mt-3 block rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs font-bold text-violet-800 hover:bg-violet-100"><span className="block">Explore Agni Model Studio ↗</span><span className="mt-1 block text-[10px] font-normal text-violet-700">Our own-model roadmap, training, evaluation and inference workspace</span></Link>
+                    <Link href="/ai-assistant/memory-workspace" className="mt-3 block rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-bold text-slate-800 hover:bg-slate-100"><span className="block">Memory & Behaviour Workspace ↗</span><span className="mt-1 block text-[10px] font-normal text-slate-500">Customer-controlled preferences, privacy and trend settings</span></Link>
                   </div>
                   <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p className="text-[10px] font-extrabold tracking-[.16em] text-slate-400">DESIGNED FOR TRUST</p>
