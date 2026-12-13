@@ -121,6 +121,30 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.equal(adAccount.status, "disconnected");
   assert.equal(adAccount.platform, "meta");
 
+  // A separate account must not cross the organization boundary, even with known IDs.
+  const outsiderRegister = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: "POST", headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ email: `outsider-${randomUUID()}@example.test`, fullName: "Outside User", password: "a-different-long-password" }),
+  });
+  assert.equal(outsiderRegister.status, 201);
+  const outsiderCookie = outsiderRegister.headers.get("set-cookie")?.split(";")[0];
+  const outsiderHeaders = { cookie: outsiderCookie, "content-type": "application/json", origin };
+
+  const deniedRequests = [
+    fetch(`${baseUrl}/v1/overview?organizationId=${registration.organizationId}`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/campaigns?organizationId=${registration.organizationId}`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/campaigns/${created.id}?organizationId=${registration.organizationId}`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/campaigns/${created.id}/metrics?organizationId=${registration.organizationId}`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/invitations`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts`, { headers: outsiderHeaders }),
+    fetch(`${baseUrl}/v1/campaigns`, { method: "POST", headers: outsiderHeaders, body: JSON.stringify({ organizationId: registration.organizationId, name: "Unauthorized", objective: "traffic", budget: 10, startDate: "2026-12-13" }) }),
+    fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/invitations`, { method: "POST", headers: outsiderHeaders, body: JSON.stringify({ email: "attacker@example.test", role: "member" }) }),
+    fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "PATCH", headers: outsiderHeaders, body: JSON.stringify({ status: "paused" }) }),
+    fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "DELETE", headers: outsiderHeaders }),
+  ];
+  const deniedResponses = await Promise.all(deniedRequests);
+  assert.deepEqual(deniedResponses.map((response) => response.status), [404, 404, 404, 404, 404, 404, 404, 404, 404, 404]);
+
   const accountList = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts`, { headers });
   assert.equal(accountList.status, 200);
   assert.equal((await accountList.json()).accounts.length, 1);
