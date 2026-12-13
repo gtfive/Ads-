@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool } from "./db.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(here, "../../migrations");
+const migrationsDir = path.resolve(here, "../migrations");
 try {
   await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())");
   const client = await pool.connect();
@@ -15,7 +15,13 @@ try {
     for (const file of files) {
       const sql = await readFile(path.join(migrationsDir, file), "utf8");
       const result = await client.query("SELECT checksum FROM schema_migrations WHERE version = $1", [file]);
-      if (result.rowCount) continue;
+      const expectedChecksum = (await client.query("SELECT md5($1) AS checksum", [sql])).rows[0].checksum;
+      if (result.rowCount) {
+        if (result.rows[0].checksum !== expectedChecksum) {
+          throw new Error("Migration checksum mismatch for " + file + "; applied migrations must never be edited.");
+        }
+        continue;
+      }
       await client.query("BEGIN");
       try {
         await client.query(sql);
