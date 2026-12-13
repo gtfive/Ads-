@@ -54,6 +54,7 @@ jobs:
           node --check backend/src/migrate.js
           node --check backend/src/security.js
           node --check backend/src/server.js
+          node --check backend/src/verify-schema.js
       - name: Apply migrations to clean PostgreSQL
         working-directory: backend
         run: npm run migrate
