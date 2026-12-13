@@ -23,7 +23,7 @@ function downloadCsv(rows: typeof demoCampaigns) {
   const columns = ["Campaign", "Status", "Channel", "Objective", "Budget USD", "Spend USD", "Impressions", "Clicks", "Conversions", "Last updated"];
   const values = rows.map((campaign) => [campaign.name, campaign.status, campaign.channel, campaign.objective, campaign.budget, campaign.spend, campaign.impressions, campaign.clicks, campaign.conversions, campaign.updated]);
   const escape = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
-  const csv = [columns, ...values].map((row) => row.map(escape).join(",")).join("\\r\\n");
+  const csv = [columns, ...values].map((row) => row.map(escape).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const anchor = document.createElement("a");
   anchor.href = url;
