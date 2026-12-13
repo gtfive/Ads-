@@ -55,7 +55,7 @@ async function session(req) {
   const token = cookies(req)[COOKIE];
   if (!token || token.length > 200) return null;
   const result = await pool.query(
-    `SELECT s.id AS session_id, s.user_id, u.email, u.full_name, u.status
+    `SELECT s.id AS session_id, s.user_id, u.email, u.full_name, u.status, u.email_verified_at
      FROM auth_sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`,
     [sha256(token)],
@@ -216,6 +216,7 @@ async function handler(req, res) {
     if (url.pathname === "/v1/invitations/accept" && method === "POST") {
       assertSameOrigin(req);
       const current = await requireSession(req);
+      if (!current.email_verified_at) return json(res, 403, { error: "Verify your email before accepting an organization invitation.", requestId });
       const input = await body(req);
       if (!text(input.token, 20, 200)) return json(res, 400, { error: "Invitation token is required.", requestId });
       const accepted = await transaction(async (client) => {
