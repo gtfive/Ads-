@@ -8,7 +8,8 @@ const labelClass = "text-xs font-semibold text-slate-700";
 
 export function CampaignForm() {
   const [preview, setPreview] = useState<CreateCampaignInput | null>(null);
-  const [error, setError] = useState("");\n  const [currency, setCurrency] = useState<"USD" | "EUR" | "GBP" | "INR">("USD");
+  const [error, setError] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "EUR" | "GBP" | "INR">("USD");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,7 +19,8 @@ export function CampaignForm() {
     const formData = new FormData(event.currentTarget);
     const result = createCampaignSchema.safeParse({
       name: formData.get("name"),
-      objective: formData.get("objective"),\n      channel: formData.get("channel"),
+      objective: formData.get("objective"),
+      channel: formData.get("channel"),
       budget: formData.get("budget"),
       currency: formData.get("currency"),
       startDate: formData.get("startDate"),
@@ -93,7 +95,8 @@ export function CampaignForm() {
             <select id="currency" name="currency" value={currency} onChange={(event) => setCurrency(event.target.value as typeof currency)} className={fieldClass}>
               <option value="USD">USD — US Dollar</option>
               <option value="EUR">EUR — Euro</option>
-              <option value="GBP">GBP — British Pound</option>\n              <option value="INR">INR — Indian Rupee</option>
+              <option value="GBP">GBP — British Pound</option>
+              <option value="INR">INR — Indian Rupee</option>
             </select>
           </div>
 
@@ -127,7 +130,8 @@ export function CampaignForm() {
               <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-700">Preview only · not saved</span>
               <h3 className="mt-3 text-sm font-bold text-slate-800">{preview.name}</h3>
               <dl className="mt-4 space-y-3 text-xs">
-                <div className="flex justify-between gap-3"><dt className="text-slate-500">Objective</dt><dd className="font-semibold capitalize text-slate-800">{preview.objective}</dd></div>\n                <div className="flex justify-between gap-3"><dt className="text-slate-500">Channel</dt><dd className="font-semibold capitalize text-slate-800">{preview.channel}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Objective</dt><dd className="font-semibold capitalize text-slate-800">{preview.objective}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Channel</dt><dd className="font-semibold capitalize text-slate-800">{preview.channel}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-slate-500">Budget</dt><dd className="font-semibold text-slate-800">{new Intl.NumberFormat(preview.currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency: preview.currency }).format(preview.budget)}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-slate-500">Starts</dt><dd className="font-semibold text-slate-800">{preview.startDate}</dd></div>
                 {preview.endDate && <div className="flex justify-between gap-3"><dt className="text-slate-500">Ends</dt><dd className="font-semibold text-slate-800">{preview.endDate}</dd></div>}
