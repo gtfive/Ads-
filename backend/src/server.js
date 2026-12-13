@@ -34,6 +34,7 @@ async function body(req) {
   catch { throw Object.assign(new Error("Invalid JSON body"), { status: 400 }); }
 }
 function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
+function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 function validDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -63,6 +64,7 @@ async function requireSession(req) {
   return current;
 }
 async function orgRole(userId, orgId) {
+  if (!validUuid(orgId)) return null;
   const result = await pool.query("SELECT role FROM organization_members WHERE user_id = $1 AND organization_id = $2", [userId, orgId]);
   return result.rows[0]?.role || null;
 }
@@ -197,7 +199,7 @@ async function handler(req, res) {
       const current = await requireSession(req);
       const input = await body(req);
       const orgId = input.organizationId;
-      if (!text(orgId, 36, 36) || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      if (!validUuid(orgId) || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
       const role = await orgRole(current.user_id, orgId);
       if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
       const name = typeof input.name === "string" ? input.name.trim() : input.name;
@@ -224,7 +226,7 @@ async function handler(req, res) {
       return json(res, 201, { campaign: campaign(result) });
     }
 
-    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f-]{36})(?:\/(metrics))?$/i);
+    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:\/(metrics))?$/i);
     if (match && !match[2] && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
