@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const primary = [
   { label: "Home", href: "/" },
@@ -36,6 +36,7 @@ export function MissionNavigation() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
   const section = pathname.split("/").filter(Boolean)[0] || "home";
   const isAds = section === "ads" || ["campaigns","accounts","analytics","reports","organization","notifications","profile"].includes(section);
   if (isAds) return null;
@@ -51,7 +52,7 @@ export function MissionNavigation() {
         </div>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open ? "Close" : "Menu"} <span aria-hidden="true">{open ? "×" : "☰"}</span></button>
       </div>
-      {open && <nav className="grid grid-cols-2 gap-1 border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-violet-50 text-violet-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}</nav>}
+      {open && <nav aria-label="Mobile product navigation" className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-violet-50 text-violet-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}</nav>}
       {links && <nav aria-label={section + " section navigation"} className="border-t border-slate-100 bg-slate-50/80"><div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6">{links.map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${active(item.href) ? "bg-white text-violet-800 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}</div></nav>}
     </div>
   );
