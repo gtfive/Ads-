@@ -234,6 +234,87 @@ async function handler(req, res) {
       return json(res, 200, { success: true, ...accepted });
     }
 
+
+    const platformAccountCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/ad-platform-accounts$/i);
+    const platformAccountItem = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/ad-platform-accounts\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+
+    if (platformAccountCollection && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = platformAccountCollection[1];
+      if (!(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const result = await pool.query(
+        "SELECT id,platform,external_account_id AS externalAccountId,account_name AS accountName,currency,timezone,status,last_sync_at AS lastSyncAt,created_at AS createdAt,updated_at AS updatedAt FROM ad_platform_accounts WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100",
+        [orgId],
+      );
+      return json(res, 200, { accounts: result.rows });
+    }
+
+    if (platformAccountCollection && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      const platform = ["meta", "google", "tiktok", "linkedin"].includes(input.platform) ? input.platform : null;
+      if (!platform || !text(input.externalAccountId, 1, 200) || !text(input.accountName, 1, 160) ||
+          (input.currency !== undefined && !/^[A-Z]{3}$/.test(input.currency)) ||
+          (input.timezone !== undefined && !text(input.timezone, 1, 80))) {
+        return json(res, 400, { error: "Provide a supported platform, external account ID, account name, and valid optional currency/timezone.", requestId });
+      }
+      const id = randomUUID();
+      try {
+        const result = await transaction(async (client) => {
+          const inserted = await client.query(
+            "INSERT INTO ad_platform_accounts(id,organization_id,platform,external_account_id,account_name,currency,timezone,status) VALUES($1,$2,$3,$4,$5,$6,$7,'disconnected') RETURNING id,platform,external_account_id AS \"externalAccountId\",account_name AS \"accountName\",currency,timezone,status,created_at AS \"createdAt\"",
+            [id, orgId, platform, input.externalAccountId.trim(), input.accountName.trim(), input.currency || "USD", input.timezone || "UTC"],
+          );
+          await audit(client, orgId, current.user_id, "ad_platform_account.created", "ad_platform_account", id, requestId, { platform });
+          return inserted.rows[0];
+        });
+        return json(res, 201, { account: result });
+      } catch (error) {
+        if (error.code === "23505") return json(res, 409, { error: "This external account is already registered in the organization.", requestId });
+        throw error;
+      }
+    }
+
+    if (platformAccountItem && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountItem[1], accountId = platformAccountItem[2];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      if (!["paused", "disconnected", "reconnect_required"].includes(input.status)) return json(res, 400, { error: "Only paused, disconnected, or reconnect_required can be set manually. OAuth controls connected status.", requestId });
+      const result = await transaction(async (client) => {
+        const updated = await client.query(
+          "UPDATE ad_platform_accounts SET status=$1, credential_ciphertext=CASE WHEN $1='disconnected' THEN NULL ELSE credential_ciphertext END, credential_nonce=CASE WHEN $1='disconnected' THEN NULL ELSE credential_nonce END, credential_auth_tag=CASE WHEN $1='disconnected' THEN NULL ELSE credential_auth_tag END, credential_key_version=CASE WHEN $1='disconnected' THEN NULL ELSE credential_key_version END WHERE id=$2 AND organization_id=$3 RETURNING id,status,updated_at AS \"updatedAt\"",
+          [input.status, accountId, orgId],
+        );
+        if (updated.rowCount) await audit(client, orgId, current.user_id, "ad_platform_account.status_changed", "ad_platform_account", accountId, requestId, { status: input.status });
+        return updated.rows[0] || null;
+      });
+      return json(res, result ? 200 : 404, result ? { account: result } : { error: "Ad platform account not found", requestId });
+    }
+
+    if (platformAccountItem && method === "DELETE") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountItem[1], accountId = platformAccountItem[2];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await transaction(async (client) => {
+        const removed = await client.query("DELETE FROM ad_platform_accounts WHERE id=$1 AND organization_id=$2 RETURNING id", [accountId, orgId]);
+        if (removed.rowCount) await audit(client, orgId, current.user_id, "ad_platform_account.deleted", "ad_platform_account", accountId, requestId);
+        return removed.rowCount;
+      });
+      return json(res, result ? 200 : 404, result ? { success: true } : { error: "Ad platform account not found", requestId });
+    }
+
     if (url.pathname === "/v1/overview" && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
