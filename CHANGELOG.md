@@ -6,9 +6,12 @@
 
 - Initial Next.js, React, TypeScript, and Tailwind application scaffold
 - Responsive campaign overview dashboard
-- Campaign list, detail, and create-campaign page structure
+- Shared responsive navigation and workspace shell
+- Campaign list with search, status filters, and mobile layout
+- Campaign detail and create-campaign preview flows
+- Clearly marked illustrative data that is not persisted
 - Zod-based campaign validation schema
-- Campaign validation unit tests
+- Campaign schema and frontend interaction tests
 - ESLint, TypeScript, Vitest, and production-build scripts
 - Repository audit and delivery roadmap
 
