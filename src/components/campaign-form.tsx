@@ -68,6 +68,15 @@ export function CampaignForm() {
               </select>
             </div>
             <div>
+              <label htmlFor="channel" className={labelClass}>Campaign channel</label>
+              <select id="channel" name="channel" defaultValue="search" className={fieldClass}>
+                <option value="search">Search advertising</option>
+                <option value="social">Social media</option>
+                <option value="display">Display advertising</option>
+                <option value="video">Video advertising</option>
+              </select>
+            </div>
+            <div>
               <label htmlFor="budget" className={labelClass}>Total budget <span className="text-rose-600">*</span></label>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3 top-[21px] text-sm text-slate-400">{currency === "INR" ? "₹" : currency === "EUR" ? "€" : currency === "GBP" ? "£" : "$"}</span>
