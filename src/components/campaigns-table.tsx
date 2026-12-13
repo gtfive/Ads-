@@ -45,7 +45,7 @@ export function CampaignsTable() {
       const matchesChannel = channel === "All channels" || campaign.channel === channel;
       const matchesQuery = !normalizedQuery || [campaign.name, campaign.channel, campaign.objective, campaign.status].some((value) => value.toLowerCase().includes(normalizedQuery));
       return matchesStatus && matchesChannel && matchesQuery;
-    }).sort((a, b) => sort === "updated" ? b.updated.localeCompare(a.updated) : b[sort] - a[sort]);
+    }).sort((a, b) => sort === "updated" ? demoCampaigns.indexOf(a) - demoCampaigns.indexOf(b) : b[sort] - a[sort]);
   }, [query, status, channel, sort]);
 
   const hasFilters = Boolean(query.trim()) || status !== "All campaigns" || channel !== "All channels";
