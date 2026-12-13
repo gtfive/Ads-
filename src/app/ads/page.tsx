@@ -46,7 +46,7 @@ function MetricCard({
       <p className="mt-4 text-[28px] font-bold tracking-[-0.04em] text-slate-900">{value}</p>
       <div className="mt-2 flex items-center gap-2">
         <Trend>{trend}</Trend>
-        <span className="text-[11px] text-slate-400">vs previous 30 days</span>
+        <span className="text-[11px] text-slate-400">illustrative demo trend</span>
       </div>
     </article>
   );
@@ -116,6 +116,13 @@ export default function Home() {
             </Link>
           </div>
         </div>
+
+        <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900"><strong>Demo workspace:</strong> All figures and charts are sample data for interface review. No advertising account is connected and no live campaign action is being performed.</div>
+        <nav aria-label="Ads management shortcuts" className="mb-5 grid gap-3 sm:grid-cols-3">
+          <Link href="/accounts" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Ad accounts ↗</span><span className="mt-1 block text-[11px] text-slate-500">Connect and review advertising platforms</span></Link>
+          <Link href="/analytics" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Analytics ↗</span><span className="mt-1 block text-[11px] text-slate-500">Explore campaign performance</span></Link>
+          <Link href="/reports" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Reports ↗</span><span className="mt-1 block text-[11px] text-slate-500">Build reporting and export workflows</span></Link>
+        </nav>
 
         <section aria-label="Campaign performance metrics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           <MetricCard label="Total ad spend" value={formatCurrency(totalSpend)} trend="12.8%" iconTone="bg-emerald-50 text-emerald-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M10 2.5v15M14.5 6H8.75a2.75 2.75 0 1 0 0 5.5h2.5a2.75 2.75 0 1 1 0 5.5H5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
