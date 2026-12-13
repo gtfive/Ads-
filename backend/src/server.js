@@ -162,6 +162,77 @@ async function handler(req, res) {
       return json(res, 200, { user: safeUser(current), organizations: memberships.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })) });
     }
 
+
+    const invitationCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f-]{36})\/invitations$/i);
+    const invitationRevoke = url.pathname.match(/^\/v1\/organizations\/([0-9a-f-]{36})\/invitations\/([0-9a-f-]{36})\/revoke$/i);
+
+    if (invitationCollection && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = invitationCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      if (!emailValid(input.email) || !["admin", "member", "viewer"].includes(input.role)) return json(res, 400, { error: "Valid email and invitation role are required.", requestId });
+      const token = createSessionToken();
+      const invitationId = randomUUID();
+      const result = await transaction(async (client) => {
+        const inserted = await client.query(
+          "INSERT INTO organization_invitations(id,organization_id,email_normalized,role,token_hash,invited_by,expires_at) VALUES($1,$2,lower(trim($3)),$4,$5,$6,now()+interval '7 days') RETURNING id,email_normalized,role,expires_at,created_at",
+          [invitationId, orgId, input.email, input.role, sha256(token), current.user_id],
+        );
+        await audit(client, orgId, current.user_id, "organization.invitation_created", "invitation", invitationId, requestId, { role: input.role });
+        return inserted.rows[0];
+      });
+      return json(res, 201, { invitation: { id: result.id, email: result.email_normalized, role: result.role, expiresAt: result.expires_at, createdAt: result.created_at, token } });
+    }
+
+    if (invitationCollection && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = invitationCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await pool.query("SELECT id,email_normalized AS email,role,invited_by,expires_at,accepted_at,revoked_at,created_at FROM organization_invitations WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100", [orgId]);
+      return json(res, 200, { invitations: result.rows });
+    }
+
+    if (invitationRevoke && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = invitationRevoke[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await transaction(async (client) => {
+        const revoked = await client.query("UPDATE organization_invitations SET revoked_at=now() WHERE id=$1 AND organization_id=$2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() RETURNING id", [invitationRevoke[2], orgId]);
+        if (revoked.rowCount) await audit(client, orgId, current.user_id, "organization.invitation_revoked", "invitation", invitationRevoke[2], requestId);
+        return revoked.rowCount;
+      });
+      return json(res, result ? 200 : 404, result ? { success: true } : { error: "Pending invitation not found", requestId });
+    }
+
+    if (url.pathname === "/v1/invitations/accept" && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (!text(input.token, 20, 200)) return json(res, 400, { error: "Invitation token is required.", requestId });
+      const accepted = await transaction(async (client) => {
+        const found = await client.query("SELECT id,organization_id,email_normalized,role FROM organization_invitations WHERE token_hash=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE", [sha256(input.token)]);
+        if (!found.rowCount) return { error: "invalid" };
+        const invitation = found.rows[0];
+        if (invitation.email_normalized !== String(current.email).trim().toLowerCase()) return { error: "email" };
+        await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT (organization_id,user_id) DO NOTHING", [invitation.organization_id, current.user_id, invitation.role]);
+        await client.query("UPDATE organization_invitations SET accepted_at=now() WHERE id=$1", [invitation.id]);
+        await audit(client, invitation.organization_id, current.user_id, "organization.invitation_accepted", "invitation", invitation.id, requestId);
+        return { organizationId: invitation.organization_id, role: invitation.role };
+      });
+      if (accepted.error === "email") return json(res, 403, { error: "Invitation email does not match the signed-in account.", requestId });
+      if (accepted.error) return json(res, 404, { error: "Invitation is invalid, expired, or already used.", requestId });
+      return json(res, 200, { success: true, ...accepted });
+    }
+
     if (url.pathname === "/v1/overview" && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
