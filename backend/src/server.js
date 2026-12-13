@@ -1,0 +1,241 @@
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import { pool, transaction } from "./db.js";
+import { createSessionToken, hashPassword, sha256, verifyPassword } from "./security.js";
+
+const PORT = Number(process.env.PORT || 8080);
+const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
+const SESSION_DAYS = 14;
+const MAX_BODY = 32 * 1024;
+const origins = new Set((process.env.ALLOWED_ORIGINS || "").split(",").map((v) => v.trim()).filter(Boolean));
+const roles = new Set(["owner", "admin", "member", "viewer"]);
+
+function json(res, status, body, headers = {}) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers });
+  res.end(JSON.stringify(body));
+}
+function cookies(req) {
+  return Object.fromEntries((req.headers.cookie || "").split(";").map((v) => v.trim()).filter(Boolean).map((v) => {
+    const i = v.indexOf("="); return i < 0 ? [v, ""] : [v.slice(0, i), decodeURIComponent(v.slice(i + 1))];
+  }));
+}
+function cookie(token, maxAge) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+async function body(req) {
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw Object.assign(new Error("Request body too large"), { status: 413 });
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw Object.assign(new Error("Invalid JSON body"), { status: 400 }); }
+}
+function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
+function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function safeUser(row) { return { id: row.id, email: row.email, fullName: row.full_name, status: row.status }; }
+function assertSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (origin && origins.size && !origins.has(origin)) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
+}
+async function session(req) {
+  const token = cookies(req)[COOKIE];
+  if (!token || token.length > 200) return null;
+  const result = await pool.query(
+    `SELECT s.id AS session_id, s.user_id, u.email, u.full_name, u.status
+     FROM auth_sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`,
+    [sha256(token)],
+  );
+  return result.rows[0] || null;
+}
+async function requireSession(req) {
+  const current = await session(req);
+  if (!current) throw Object.assign(new Error("Authentication required"), { status: 401 });
+  return current;
+}
+async function orgRole(userId, orgId) {
+  const result = await pool.query("SELECT role FROM organization_members WHERE user_id = $1 AND organization_id = $2", [userId, orgId]);
+  return result.rows[0]?.role || null;
+}
+async function audit(client, orgId, actorId, action, entityType, entityId, requestId, metadata = {}) {
+  await client.query(
+    "INSERT INTO audit_logs(id, organization_id, actor_user_id, action, entity_type, entity_id, request_id, metadata) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+    [randomUUID(), orgId, actorId, action, entityType, entityId, requestId, JSON.stringify(metadata)],
+  );
+}
+function campaign(row) {
+  return {
+    id: row.id, organizationId: row.organization_id, name: row.name, objective: row.objective,
+    status: row.status, budget: Number(row.budget), currency: row.currency.trim(),
+    startDate: row.start_date, endDate: row.end_date, channel: row.channel,
+    createdAt: row.created_at, updatedAt: row.updated_at, version: row.version,
+  };
+}
+const selectCampaign = `SELECT id, organization_id, name, objective, status, budget, currency, start_date::text AS start_date,
+  end_date::text AS end_date, channel, created_at, updated_at, version FROM campaigns`;
+
+async function handler(req, res) {
+  const requestId = randomUUID();
+  res.setHeader("x-request-id", requestId);
+  const url = new URL(req.url || "/", "http://localhost");
+  const method = req.method || "GET";
+  if (method === "OPTIONS") {
+    const origin = req.headers.origin;
+    if (origin && origins.has(origin)) {
+      res.writeHead(204, { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type", vary: "Origin" });
+      return res.end();
+    }
+    return json(res, 403, { error: "Origin not allowed", requestId });
+  }
+  if (req.headers.origin && origins.has(req.headers.origin)) {
+    res.setHeader("access-control-allow-origin", req.headers.origin);
+    res.setHeader("access-control-allow-credentials", "true");
+    res.setHeader("vary", "Origin");
+  }
+  try {
+    if (method === "GET" && url.pathname === "/health/live") return json(res, 200, { status: "ok" });
+    if (method === "GET" && url.pathname === "/health/ready") {
+      await pool.query("SELECT 1");
+      return json(res, 200, { status: "ready", database: "connected" });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/register") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      if (!emailValid(input.email) || !text(input.fullName, 2, 120) || typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128) {
+        return json(res, 400, { error: "Provide a valid email, full name, and password (12–128 characters).", requestId });
+      }
+      const userId = randomUUID(), orgId = randomUUID(), sessionId = randomUUID();
+      const token = createSessionToken(), passwordHash = await hashPassword(input.password);
+      const result = await transaction(async (client) => {
+        const user = await client.query(
+          "INSERT INTO users(id,email,full_name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,email,full_name,status",
+          [userId, input.email.trim(), input.fullName.trim(), passwordHash],
+        );
+        await client.query("INSERT INTO organizations(id,name) VALUES($1,$2)", [orgId, `${input.fullName.trim()}'s workspace`]);
+        await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'owner')", [orgId, userId]);
+        await client.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [sessionId, userId, sha256(token), SESSION_DAYS]);
+        await audit(client, orgId, userId, "auth.register", "user", userId, requestId);
+        return user.rows[0];
+      });
+      return json(res, 201, { user: safeUser(result), organizationId: orgId }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/login") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      if (!emailValid(input.email) || typeof input.password !== "string") return json(res, 400, { error: "Invalid email or password.", requestId });
+      const found = await pool.query("SELECT id,email,full_name,password_hash,status FROM users WHERE email_normalized = lower(trim($1))", [input.email]);
+      const user = found.rows[0];
+      if (!user || user.status !== "active" || !(await verifyPassword(input.password, user.password_hash))) return json(res, 401, { error: "Invalid email or password.", requestId });
+      const token = createSessionToken();
+      await pool.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [randomUUID(), user.id, sha256(token), SESSION_DAYS]);
+      await pool.query("UPDATE users SET last_login_at=now() WHERE id=$1", [user.id]);
+      return json(res, 200, { user: safeUser(user) }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/logout") {
+      assertSameOrigin(req);
+      const token = cookies(req)[COOKIE];
+      if (token) await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL", [sha256(token)]);
+      return json(res, 200, { success: true }, { "set-cookie": cookie("", 0) });
+    }
+
+    if (method === "GET" && url.pathname === "/v1/auth/me") {
+      const current = await requireSession(req);
+      const memberships = await pool.query("SELECT o.id,o.name,om.role FROM organization_members om JOIN organizations o ON o.id=om.organization_id WHERE om.user_id=$1 ORDER BY o.created_at", [current.user_id]);
+      return json(res, 200, { user: safeUser(current), organizations: memberships.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })) });
+    }
+
+    if (url.pathname === "/v1/campaigns" && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId) return json(res, 400, { error: "organizationId is required", requestId });
+      if (!(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const status = url.searchParams.get("status");
+      const values = [orgId];
+      let where = "organization_id=$1 AND archived_at IS NULL";
+      if (status) { if (!["draft","active","paused","completed"].includes(status)) return json(res, 400, { error: "Invalid status", requestId }); values.push(status); where += " AND status=$2"; }
+      const result = await pool.query(`${selectCampaign} WHERE ${where} ORDER BY created_at DESC LIMIT 100`, values);
+      return json(res, 200, { campaigns: result.rows.map(campaign) });
+    }
+
+    if (url.pathname === "/v1/campaigns" && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const orgId = input.organizationId;
+      if (!text(orgId, 36, 36) || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const role = await orgRole(current.user_id, orgId);
+      if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const name = input.name?.trim();
+      const objective = input.objective;
+      const budget = Number(input.budget);
+      const currency = input.currency || "INR";
+      const startDate = input.startDate;
+      const endDate = input.endDate || null;
+      const channel = input.channel || "Search";
+      if (!text(name,2,120) || !["conversions","awareness","traffic","engagement"].includes(objective) || !Number.isFinite(budget) || budget < 0 || budget > 999999999999 || !["INR","USD","EUR","GBP"].includes(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(startDate || "") || (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate)) || !["Search","Social","Display","Video"].includes(channel)) {
+        return json(res, 400, { error: "Campaign details are invalid.", requestId });
+      }
+      const id = randomUUID();
+      const result = await transaction(async (client) => {
+        const inserted = await client.query(
+          `INSERT INTO campaigns(id,organization_id,owner_user_id,name,objective,budget,currency,start_date,end_date,channel)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          [id,orgId,current.user_id,name,objective,budget,currency,startDate,endDate,channel],
+        );
+        await audit(client,orgId,current.user_id,"campaign.created","campaign",id,requestId,{objective,currency});
+        const row = await client.query(`${selectCampaign} WHERE id=$1`,[inserted.rows[0].id]);
+        return row.rows[0];
+      });
+      return json(res, 201, { campaign: campaign(result) });
+    }
+
+    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f-]{36})$/i);
+    if (match && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const orgId = input.organizationId;
+      const role = orgId ? await orgRole(current.user_id, orgId) : null;
+      if (!role) return json(res, 404, { error: "Campaign not found", requestId });
+      if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const changes = [];
+      const values = [match[1],orgId];
+      if (input.status !== undefined) {
+        if (!["draft","active","paused","completed"].includes(input.status)) return json(res,400,{error:"Invalid status",requestId});
+        values.push(input.status); changes.push(`status=$${values.length}`);
+      }
+      if (input.name !== undefined) {
+        if (!text(input.name,2,120)) return json(res,400,{error:"Invalid campaign name",requestId});
+        values.push(input.name.trim()); changes.push(`name=$${values.length}`);
+      }
+      if (!changes.length) return json(res,400,{error:"No supported changes supplied",requestId});
+      changes.push("version=version+1","updated_at=now()");
+      const result = await transaction(async (client) => {
+        const updated = await client.query(`UPDATE campaigns SET ${changes.join(",")} WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL RETURNING id`,values);
+        if (!updated.rowCount) return null;
+        await audit(client,orgId,current.user_id,"campaign.updated","campaign",match[1],requestId,{fields:Object.keys(input).filter((k)=>["status","name"].includes(k))});
+        const row = await client.query(`${selectCampaign} WHERE id=$1`,[match[1]]);
+        return row.rows[0];
+      });
+      if (!result) return json(res,404,{error:"Campaign not found",requestId});
+      return json(res,200,{campaign:campaign(result)});
+    }
+
+    return json(res, 404, { error: "Route not found", requestId });
+  } catch (error) {
+    const status = Number.isInteger(error.status) ? error.status : 500;
+    if (status >= 500) process.stderr.write(JSON.stringify({ level:"error", requestId, message:error.message }) + "\n");
+    return json(res, status, { error: status >= 500 ? "Internal server error" : error.message, requestId });
+  }
+}
+
+const server = createServer((req,res) => { void handler(req,res); });
+server.listen(PORT, "0.0.0.0", () => process.stdout.write(JSON.stringify({ event:"api_started", port:PORT }) + "\n"));
+for (const signal of ["SIGTERM","SIGINT"]) process.on(signal, () => server.close(async () => { await pool.end(); process.exit(0); }));
