@@ -224,8 +224,8 @@ async function handler(req, res) {
       return json(res, 201, { campaign: campaign(result) });
     }
 
-    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f-]{36})$/i);
-    if (match && method === "GET") {
+    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f-]{36})(?:\/(metrics))?$/i);
+    if (match && !match[2] && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
       if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
@@ -233,7 +233,7 @@ async function handler(req, res) {
       if (!result.rowCount) return json(res, 404, { error: "Campaign not found", requestId });
       return json(res, 200, { campaign: campaign(result.rows[0]) });
     }
-    if (match && method === "GET" && url.pathname.endsWith("/metrics")) {
+    if (match && match[2] === "metrics" && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
       if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
@@ -243,7 +243,7 @@ async function handler(req, res) {
       return json(res, 200, { metrics: metrics.rows.map((row) => ({ bucketStart: row.bucket_start, spend: Number(row.spend), impressions: Number(row.impressions), clicks: Number(row.clicks), conversions: Number(row.conversions) })) });
     }
 
-    if (match && method === "PATCH") {
+    if (match && !match[2] && method === "PATCH") {
       assertSameOrigin(req);
       const current = await requireSession(req);
       const input = await body(req);
