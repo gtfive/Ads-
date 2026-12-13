@@ -8,7 +8,6 @@ const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
 const SESSION_DAYS = 14;
 const MAX_BODY = 32 * 1024;
 const origins = new Set((process.env.ALLOWED_ORIGINS || "").split(",").map((v) => v.trim()).filter(Boolean));
-const roles = new Set(["owner", "admin", "member", "viewer"]);
 
 function json(res, status, body, headers = {}) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers });
@@ -36,10 +35,16 @@ async function body(req) {
 }
 function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
 function safeUser(row) { return { id: row.id ?? row.user_id, email: row.email, fullName: row.full_name, status: row.status }; }
 function assertSameOrigin(req) {
   const origin = req.headers.origin;
-  if (origin && ((origins.size && !origins.has(origin)) || (process.env.NODE_ENV === "production" && !origins.size))) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
+  if (process.env.NODE_ENV === "production" && !origin) throw Object.assign(new Error("Origin header is required"), { status: 403 });
+  if (origin && !origins.has(origin)) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
 }
 async function session(req) {
   const token = cookies(req)[COOKIE];
@@ -172,14 +177,14 @@ async function handler(req, res) {
       if (!text(orgId, 36, 36) || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
       const role = await orgRole(current.user_id, orgId);
       if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
-      const name = input.name?.trim();
+      const name = typeof input.name === "string" ? input.name.trim() : input.name;
       const objective = input.objective;
       const budget = Number(input.budget);
       const currency = input.currency || "INR";
       const startDate = input.startDate;
       const endDate = input.endDate || null;
       const channel = input.channel || "Search";
-      if (!text(name,2,120) || !["conversions","awareness","traffic","engagement"].includes(objective) || !Number.isFinite(budget) || budget < 0 || budget > 999999999999 || !["INR","USD","EUR","GBP"].includes(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(startDate || "") || (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate)) || !["Search","Social","Display","Video"].includes(channel)) {
+      if (!text(name,2,120) || !["conversions","awareness","traffic","engagement"].includes(objective) || !Number.isFinite(budget) || budget < 0 || budget > 999999999999 || !["INR","USD","EUR","GBP"].includes(currency) || !validDate(startDate) || (endDate && (!validDate(endDate) || endDate < startDate)) || !["Search","Social","Display","Video"].includes(channel)) {
         return json(res, 400, { error: "Campaign details are invalid.", requestId });
       }
       const id = randomUUID();
@@ -205,8 +210,9 @@ async function handler(req, res) {
       const role = orgId ? await orgRole(current.user_id, orgId) : null;
       if (!role) return json(res, 404, { error: "Campaign not found", requestId });
       if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) return json(res, 428, { error: "expectedVersion is required to prevent overwriting newer changes", requestId });
       const changes = [];
-      const values = [match[1],orgId];
+      const values = [match[1],orgId,input.expectedVersion];
       if (input.status !== undefined) {
         if (!["draft","active","paused","completed"].includes(input.status)) return json(res,400,{error:"Invalid status",requestId});
         values.push(input.status); changes.push(`status=$${values.length}`);
@@ -218,13 +224,14 @@ async function handler(req, res) {
       if (!changes.length) return json(res,400,{error:"No supported changes supplied",requestId});
       changes.push("version=version+1","updated_at=now()");
       const result = await transaction(async (client) => {
-        const updated = await client.query(`UPDATE campaigns SET ${changes.join(",")} WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL RETURNING id`,values);
-        if (!updated.rowCount) return null;
+        const updated = await client.query(`UPDATE campaigns SET ${changes.join(",")} WHERE id=$1 AND organization_id=$2 AND version=$3 AND archived_at IS NULL RETURNING id`,values);
+        if (!updated.rowCount) return { conflict: true };
         await audit(client,orgId,current.user_id,"campaign.updated","campaign",match[1],requestId,{fields:Object.keys(input).filter((k)=>["status","name"].includes(k))});
         const row = await client.query(`${selectCampaign} WHERE id=$1`,[match[1]]);
         return row.rows[0];
       });
       if (!result) return json(res,404,{error:"Campaign not found",requestId});
+      if (result.conflict) return json(res,409,{error:"Campaign was changed by another request. Reload it and retry.",requestId});
       return json(res,200,{campaign:campaign(result)});
     }
 
