@@ -156,6 +156,29 @@ async function handler(req, res) {
       return json(res, 200, { user: safeUser(current), organizations: memberships.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })) });
     }
 
+    if (url.pathname === "/v1/overview" && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const from = url.searchParams.get("from");
+      const to = url.searchParams.get("to");
+      if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from > to)) return json(res, 400, { error: "Invalid date range", requestId });
+      const result = await pool.query(
+        `SELECT COUNT(DISTINCT c.id)::int AS campaign_count,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'active')::int AS active_count,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'paused')::int AS paused_count,
+          COALESCE(SUM(m.spend),0)::text AS spend, COALESCE(SUM(m.impressions),0)::text AS impressions,
+          COALESCE(SUM(m.clicks),0)::text AS clicks, COALESCE(SUM(m.conversions),0)::text AS conversions
+         FROM campaigns c LEFT JOIN campaign_metrics m ON m.campaign_id = c.id
+          AND ($2::date IS NULL OR m.bucket_start >= $2::date)
+          AND ($3::date IS NULL OR m.bucket_start < ($3::date + interval '1 day'))
+         WHERE c.organization_id = $1 AND c.archived_at IS NULL`,
+        [orgId, from || null, to || null],
+      );
+      const row = result.rows[0];
+      return json(res, 200, { overview: { campaignCount: row.campaign_count, activeCount: row.active_count, pausedCount: row.paused_count, spend: Number(row.spend), impressions: Number(row.impressions), clicks: Number(row.clicks), conversions: Number(row.conversions) } });
+    }
+
     if (url.pathname === "/v1/campaigns" && method === "GET") {
       const current = await requireSession(req);
       const orgId = url.searchParams.get("organizationId");
@@ -202,6 +225,24 @@ async function handler(req, res) {
     }
 
     const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f-]{36})$/i);
+    if (match && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
+      const result = await pool.query(`${selectCampaign} WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL`, [match[1], orgId]);
+      if (!result.rowCount) return json(res, 404, { error: "Campaign not found", requestId });
+      return json(res, 200, { campaign: campaign(result.rows[0]) });
+    }
+    if (match && method === "GET" && url.pathname.endsWith("/metrics")) {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
+      const exists = await pool.query("SELECT 1 FROM campaigns WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL", [match[1], orgId]);
+      if (!exists.rowCount) return json(res, 404, { error: "Campaign not found", requestId });
+      const metrics = await pool.query("SELECT bucket_start, spend::text, impressions::text, clicks::text, conversions::text FROM campaign_metrics WHERE campaign_id=$1 ORDER BY bucket_start DESC LIMIT 500", [match[1]]);
+      return json(res, 200, { metrics: metrics.rows.map((row) => ({ bucketStart: row.bucket_start, spend: Number(row.spend), impressions: Number(row.impressions), clicks: Number(row.clicks), conversions: Number(row.conversions) })) });
+    }
+
     if (match && method === "PATCH") {
       assertSameOrigin(req);
       const current = await requireSession(req);
