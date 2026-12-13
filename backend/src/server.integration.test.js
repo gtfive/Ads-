@@ -112,6 +112,32 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
     method: "POST", headers,
   });
   assert.equal(revoke.status, 200);
+  const accountCreate = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts`, {
+    method: "POST", headers,
+    body: JSON.stringify({ platform: "meta", externalAccountId: "act_test_123", accountName: "Test Ads Account", currency: "INR", timezone: "Asia/Kolkata" }),
+  });
+  assert.equal(accountCreate.status, 201);
+  const adAccount = (await accountCreate.json()).account;
+  assert.equal(adAccount.status, "disconnected");
+  assert.equal(adAccount.platform, "meta");
+
+  const accountList = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts`, { headers });
+  assert.equal(accountList.status, 200);
+  assert.equal((await accountList.json()).accounts.length, 1);
+
+  const accountPause = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, {
+    method: "PATCH", headers, body: JSON.stringify({ status: "paused" }),
+  });
+  assert.equal(accountPause.status, 200);
+  assert.equal((await accountPause.json()).account.status, "paused");
+
+  const invalidConnect = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, {
+    method: "PATCH", headers, body: JSON.stringify({ status: "connected" }),
+  });
+  assert.equal(invalidConnect.status, 400);
+
+  const accountDelete = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "DELETE", headers });
+  assert.equal(accountDelete.status, 200);
 
   const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers });
   assert.equal(logout.status, 200);
