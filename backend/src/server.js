@@ -36,10 +36,10 @@ async function body(req) {
 }
 function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
-function safeUser(row) { return { id: row.id, email: row.email, fullName: row.full_name, status: row.status }; }
+function safeUser(row) { return { id: row.id ?? row.user_id, email: row.email, fullName: row.full_name, status: row.status }; }
 function assertSameOrigin(req) {
   const origin = req.headers.origin;
-  if (origin && origins.size && !origins.has(origin)) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
+  if (origin && ((origins.size && !origins.has(origin)) || (process.env.NODE_ENV === "production" && !origins.size))) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
 }
 async function session(req) {
   const token = cookies(req)[COOKIE];
@@ -230,9 +230,9 @@ async function handler(req, res) {
 
     return json(res, 404, { error: "Route not found", requestId });
   } catch (error) {
-    const status = Number.isInteger(error.status) ? error.status : 500;
+    const status = Number.isInteger(error.status) ? error.status : (error.code === "23505" ? 409 : 500);
     if (status >= 500) process.stderr.write(JSON.stringify({ level:"error", requestId, message:error.message }) + "\n");
-    return json(res, status, { error: status >= 500 ? "Internal server error" : error.message, requestId });
+    return json(res, status, { error: status >= 500 ? "Internal server error" : (status === 409 ? "A record with these details already exists." : error.message), requestId });
   }
 }
 
