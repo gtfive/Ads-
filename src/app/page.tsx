@@ -1,205 +1,50 @@
-import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
-import { demoCampaigns, formatCompactNumber, formatCurrency } from "@/lib/demo-campaigns";
+"use client";
 
-const activeCampaigns = demoCampaigns.filter((campaign) => campaign.status === "Active");
-const totalSpend = demoCampaigns.reduce((sum, campaign) => sum + campaign.spend, 0);
-const totalConversions = demoCampaigns.reduce((sum, campaign) => sum + campaign.conversions, 0);
-const totalImpressions = demoCampaigns.reduce((sum, campaign) => sum + campaign.impressions, 0);
-const averageCpa = totalConversions ? totalSpend / totalConversions : 0;
-const statusSummary = [
-  { label: "Active", count: demoCampaigns.filter((campaign) => campaign.status === "Active").length, color: "bg-emerald-500", width: "50%" },
-  { label: "Paused", count: demoCampaigns.filter((campaign) => campaign.status === "Paused").length, color: "bg-amber-400", width: "25%" },
-  { label: "Draft", count: demoCampaigns.filter((campaign) => campaign.status === "Draft").length, color: "bg-slate-300", width: "25%" },
+import Link from "next/link";
+import { useState } from "react";
+
+const products = [
+  { number: "01", name: "Learning Discovery", type: "Learning & growth", description: "Discover structured learning paths, practical projects, skill assessments and guided progress.", href: "/learning", tag: "BUILD SKILLS", icon: "✳" },
+  { number: "02", name: "Ads Campaign Management", type: "Marketing operations", description: "Plan campaigns, organize ad accounts, review performance and prepare reports in one workspace.", href: "/ads", tag: "GROW BUSINESS", icon: "↗" },
+];
+const capabilities = [
+  ["Research & intelligence", "Market signals, structured research and decision support."],
+  ["Analytics workspace", "Bring product insights into a clear, reviewable workspace."],
+  ["AI tools ecosystem", "A connected home for focused AI-powered workflows."],
 ];
 
-function Trend({ children }: { children: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-        <path d="m3 10 4-4 3 3 3-4M9.5 5H13v3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {children}
-    </span>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  trend,
-  icon,
-  iconTone,
-}: {
-  label: string;
-  value: string;
-  trend: string;
-  icon: React.ReactNode;
-  iconTone: string;
-}) {
-  return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-5">
-      <div className="flex items-start justify-between">
-        <p className="text-[13px] font-medium text-slate-500">{label}</p>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${iconTone}`}>{icon}</span>
-      </div>
-      <p className="mt-4 text-[28px] font-bold tracking-[-0.04em] text-slate-900">{value}</p>
-      <div className="mt-2 flex items-center gap-2">
-        <Trend>{trend}</Trend>
-        <span className="text-[11px] text-slate-400">vs previous 30 days</span>
-      </div>
-    </article>
-  );
-}
-
-function SpendChart() {
-  const spendLine = "0,114 42,102 84,108 126,78 168,86 210,70 252,78 294,50 336,63 378,42 420,50 462,26 504,35 546,12";
-  const clicksLine = "0,136 42,130 84,134 126,120 168,126 210,112 252,117 294,98 336,106 378,88 420,94 462,76 504,83 546,68";
-  return (
-    <div className="mt-5">
-      <div className="flex items-center gap-5 text-[11px] font-medium text-slate-500">
-        <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-600" />Spend</span>
-        <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-violet-400" />Conversions</span>
-      </div>
-      <div className="mt-4 overflow-hidden">
-        <svg role="img" aria-labelledby="spend-chart-title spend-chart-description" viewBox="0 0 546 180" className="h-[190px] w-full overflow-visible">
-          <title id="spend-chart-title">Campaign spend and conversion trend</title>
-          <desc id="spend-chart-description">Illustrative trend data across the last 30 days.</desc>
-          {[20, 60, 100, 140].map((y) => <line key={y} x1="0" x2="546" y1={y} y2={y} stroke="#edf0f3" strokeDasharray="3 5" />)}
-          <polygon points={`0,160 ${spendLine} 546,160`} fill="url(#spend-fill)" />
-          <defs>
-            <linearGradient id="spend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#13845d" stopOpacity=".16" />
-              <stop offset="100%" stopColor="#13845d" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polyline points={spendLine} fill="none" stroke="#13845d" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={clicksLine} fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 5" />
-          <circle cx="546" cy="12" r="4" fill="white" stroke="#13845d" strokeWidth="2" />
-        </svg>
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] font-medium text-slate-400">
-        <span>Nov 14</span><span>Nov 19</span><span>Nov 24</span><span>Nov 29</span><span>Dec 4</span><span>Dec 13</span>
-      </div>
-    </div>
-  );
-}
-
-function StatusPill({ status }: { status: "Active" | "Paused" | "Draft" }) {
-  const classes = {
-    Active: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-    Paused: "bg-amber-50 text-amber-700 ring-amber-600/15",
-    Draft: "bg-slate-100 text-slate-600 ring-slate-500/10",
-  };
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${classes[status]}`}><span className={`h-1.5 w-1.5 rounded-full ${status === "Active" ? "bg-emerald-500" : status === "Paused" ? "bg-amber-400" : "bg-slate-400"}`} />{status}</span>;
-}
-
 export default function Home() {
-  return (
-    <AppShell active="overview">
-      <main>
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[13px] font-medium text-slate-500">Sunday, December 13, 2026</p>
-            <h1 className="mt-1.5 text-[28px] font-bold tracking-[-0.04em] text-slate-900 sm:text-[32px]">Campaign overview</h1>
-            <p className="mt-1 text-sm text-slate-500">Here’s how your campaigns are performing.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span aria-label="Reporting period: last 30 days" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm">
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-slate-500"><rect x="3" y="4.5" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M6.5 2.5v4M13.5 2.5v4M3 8h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-              Last 30 days
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5 text-slate-400"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </span>
-            <Link href="/campaigns/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              New campaign
-            </Link>
-          </div>
+  const [query, setQuery] = useState("");
+  const filtered = products.filter((p) => (p.name + " " + p.description).toLowerCase().includes(query.toLowerCase()));
+  return <main className="min-h-screen overflow-hidden bg-[#090d18] text-white">
+    <div className="pointer-events-none fixed inset-0 opacity-70" style={{backgroundImage:"radial-gradient(ellipse at 12% 5%, rgba(91,75,190,.25), transparent 34%), radial-gradient(ellipse at 88% 18%, rgba(16,185,129,.14), transparent 30%), linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px)",backgroundSize:"auto,auto,48px 48px,48px 48px"}} />
+    <div className="relative mx-auto max-w-[1440px] px-5 pb-16 sm:px-8 lg:px-12">
+      <header className="flex h-[82px] items-center justify-between border-b border-white/10">
+        <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-emerald-400 text-lg font-black">A</span><span className="text-sm font-bold tracking-[.16em]">MISSION AGNI<span className="text-emerald-400">.</span></span></Link>
+        <nav className="hidden items-center gap-8 text-sm text-slate-300 md:flex"><a href="#products" className="hover:text-white">Products</a><a href="#ecosystem" className="hover:text-white">Ecosystem</a><a href="#about" className="hover:text-white">About</a></nav>
+        <Link href="/learning" className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold hover:border-emerald-300 hover:bg-white/5">Explore workspace ↗</Link>
+      </header>
+      <section className="grid gap-12 pb-20 pt-16 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:pt-24">
+        <div>
+          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-[10px] font-bold tracking-[.2em] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300"/> GLOBAL DIGITAL ECOSYSTEM <span className="text-white/35">/ PREVIEW</span></div>
+          <h1 className="max-w-3xl text-5xl font-semibold leading-[1.06] tracking-[-.055em] sm:text-6xl lg:text-[76px]">Build what’s next.<br/><span className="bg-gradient-to-r from-violet-300 via-sky-200 to-emerald-300 bg-clip-text text-transparent">One connected</span><br/>digital world.</h1>
+          <p className="mt-7 max-w-xl text-base leading-7 text-slate-400">A growing ecosystem of independent digital products—designed to help people learn, teams operate and businesses move forward.</p>
+          <div className="mt-9 flex flex-wrap gap-3"><a href="#products" className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-100">Explore products <span className="ml-2">↘</span></a><a href="#ecosystem" className="rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-white/5">See the ecosystem</a></div>
+          <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-[11px] font-medium uppercase tracking-[.14em] text-slate-500"><span>Independent products</span><span>Shared experience</span><span>Human-led decisions</span></div>
         </div>
-
-        <section aria-label="Campaign performance metrics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-          <MetricCard label="Total ad spend" value={formatCurrency(totalSpend)} trend="12.8%" iconTone="bg-emerald-50 text-emerald-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M10 2.5v15M14.5 6H8.75a2.75 2.75 0 1 0 0 5.5h2.5a2.75 2.75 0 1 1 0 5.5H5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
-          <MetricCard label="Impressions" value={formatCompactNumber(totalImpressions)} trend="8.2%" iconTone="bg-violet-50 text-violet-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5Z" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="10" r="2" stroke="currentColor" strokeWidth="1.6" /></svg>} />
-          <MetricCard label="Conversions" value={totalConversions.toLocaleString("en-US")} trend="16.4%" iconTone="bg-sky-50 text-sky-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M3 14.5 7 10l3 2.5L17 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /><path d="M12.5 5H17v4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>} />
-          <MetricCard label="Average cost per conversion" value={formatCurrency(averageCpa)} trend="4.6%" iconTone="bg-orange-50 text-orange-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.6" /><path d="M10 6v4l2.5 1.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
-        </section>
-
-        <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Performance over time</h2>
-                <p className="mt-1 text-xs text-slate-500">Spend and conversions across all campaigns</p>
-              </div>
-              <button type="button" aria-label="More performance options" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4"><circle cx="4" cy="10" r="1.4" /><circle cx="10" cy="10" r="1.4" /><circle cx="16" cy="10" r="1.4" /></svg>
-              </button>
-            </div>
-            <SpendChart />
-          </article>
-
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Campaign status</h2>
-                <p className="mt-1 text-xs text-slate-500">Your campaigns by status</p>
-              </div>
-              <Link href="/campaigns" className="text-xs font-semibold text-emerald-700 hover:text-emerald-900">View all</Link>
-            </div>
-            <div className="mt-7 flex h-36 items-center justify-center">
-              <div className="relative flex h-36 w-36 items-center justify-center rounded-full" style={{ background: "conic-gradient(#10a36a 0 50%, #f5b942 50% 75%, #cbd5e1 75% 100%)" }} role="img" aria-label="4 active, 2 paused, 2 draft campaigns">
-                <div className="flex h-[106px] w-[106px] flex-col items-center justify-center rounded-full bg-white">
-                  <span className="text-3xl font-bold tracking-tight text-slate-900">{demoCampaigns.length}</span>
-                  <span className="text-[10px] font-medium text-slate-500">campaigns</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 space-y-3">
-              {statusSummary.map((status) => (
-                <div key={status.label}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 text-slate-600"><i className={`h-2 w-2 rounded-full ${status.color}`} />{status.label}</span>
-                    <span className="font-semibold text-slate-800">{status.count}</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${status.color}`} style={{ width: status.width }} /></div>
-                </div>
-              ))}
-            </div>
-          </article>
-        </section>
-
-        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <div>
-              <h2 className="text-[15px] font-bold text-slate-900">Top campaigns</h2>
-              <p className="mt-1 text-xs text-slate-500">Performance highlights for the selected period</p>
-            </div>
-            <Link href="/campaigns" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
-              All campaigns
-              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5"><path d="M3 8h10M8 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </Link>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-xs">
-              <thead className="bg-slate-50/80 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                <tr><th className="px-6 py-3">Campaign</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Channel</th><th className="px-4 py-3 text-right">Spend</th><th className="px-4 py-3 text-right">Conversions</th><th className="px-6 py-3 text-right">CPA</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {activeCampaigns.slice(0, 4).map((campaign) => (
-                  <tr key={campaign.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5"><Link href={`/campaigns/${campaign.id}`} className="font-semibold text-slate-800 hover:text-emerald-700">{campaign.name}</Link></td>
-                    <td className="px-4 py-3.5"><StatusPill status={campaign.status} /></td>
-                    <td className="px-4 py-3.5 text-slate-500">{campaign.channel}</td>
-                    <td className="px-4 py-3.5 text-right font-medium text-slate-700">{formatCurrency(campaign.spend)}</td>
-                    <td className="px-4 py-3.5 text-right font-medium text-slate-700">{campaign.conversions.toLocaleString("en-US")}</td>
-                    <td className="px-6 py-3.5 text-right font-medium text-slate-700">{formatCurrency(campaign.spend / campaign.conversions)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </AppShell>
-  );
+        <div className="relative mx-auto w-full max-w-[510px]"><div className="absolute -inset-8 rounded-full bg-violet-500/10 blur-3xl"/><div className="relative rounded-[28px] border border-white/10 bg-[#111827]/90 p-5 shadow-2xl shadow-black/40 sm:p-7">
+          <div className="flex items-center justify-between border-b border-white/10 pb-5"><div><p className="text-[10px] font-bold tracking-[.18em] text-slate-500">YOUR DIGITAL HQ</p><p className="mt-1 text-lg font-semibold">Studio overview</p></div><span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">DEMO PREVIEW</span></div>
+          <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white/[.045] p-4"><p className="text-xs text-slate-400">Products in preview</p><p className="mt-2 text-3xl font-semibold">02</p><p className="mt-1 text-[10px] text-emerald-300">Independent modules</p></div><div className="rounded-2xl bg-white/[.045] p-4"><p className="text-xs text-slate-400">Shared workspace</p><p className="mt-2 text-3xl font-semibold">01</p><p className="mt-1 text-[10px] text-sky-300">Unified navigation</p></div></div>
+          <div className="mt-4 space-y-3">{products.map((p)=><Link key={p.number} href={p.href} className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[.025] p-4 hover:border-emerald-300/40 hover:bg-white/[.06]"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-xl">{p.icon}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{p.name}</span><span className="mt-1 block text-xs text-slate-500">{p.type}</span></span><span className="text-slate-500 transition group-hover:translate-x-1 group-hover:text-emerald-300">↗</span></Link>)}</div>
+          <p className="mt-5 text-center text-[10px] text-slate-600">Sample interface · No live accounts or campaign actions connected</p>
+        </div></div>
+      </section>
+      <section id="products" className="scroll-mt-8 border-t border-white/10 py-16"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="text-[10px] font-bold tracking-[.2em] text-emerald-300">PRODUCT UNIVERSE</p><h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Two products. One portal.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">Each product keeps its own purpose, workflows and future backend boundary.</p></div><label className="block w-full sm:max-w-[260px]"><span className="sr-only">Search products</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products..." className="w-full rounded-xl border border-white/15 bg-white/[.04] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-emerald-300/50"/></label></div>
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">{filtered.map(p=><article key={p.number} className="group relative overflow-hidden rounded-[26px] border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] p-6 sm:p-8"><div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-violet-400/10 blur-3xl"/><div className="relative flex items-center justify-between"><span className="text-xs font-bold tracking-[.18em] text-slate-500">{p.number} / PRODUCT</span><span className="rounded-full border border-white/10 px-3 py-1 text-[9px] font-bold tracking-[.15em] text-slate-400">{p.tag}</span></div><div className="relative mt-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-3xl">{p.icon}</div><p className="relative mt-6 text-xs text-slate-500">{p.type}</p><h3 className="relative mt-2 text-2xl font-semibold">{p.name}</h3><p className="relative mt-3 max-w-md text-sm leading-6 text-slate-400">{p.description}</p><Link href={p.href} className="relative mt-8 inline-flex items-center gap-3 rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold group-hover:border-emerald-300/40 group-hover:bg-emerald-300/10">Open product <span className="text-emerald-300">↗</span></Link></article>)}</div>
+        {filtered.length===0&&<p className="mt-8 rounded-2xl border border-white/10 p-8 text-center text-sm text-slate-400">No matching product. Try another search.</p>}
+      </section>
+      <section id="ecosystem" className="border-t border-white/10 py-16"><p className="text-[10px] font-bold tracking-[.2em] text-violet-300">SHARED ECOSYSTEM</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Connected by design.<br/>Independent by architecture.</h2><div className="mt-8 grid gap-4 md:grid-cols-3">{capabilities.map(([title,desc],i)=><div key={title} className="rounded-2xl border border-white/10 bg-white/[.035] p-5"><span className="text-xs text-emerald-300">0{i+1}</span><h3 className="mt-5 font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p></div>)}</div></section>
+      <footer id="about" className="flex flex-col justify-between gap-4 border-t border-white/10 py-8 text-xs text-slate-500 sm:flex-row"><span>© 2026 Mission Agni · Global Digital Studio</span><span>Frontend preview · Demo data only · Backend not connected</span></footer>
+    </div>
+  </main>;
 }
