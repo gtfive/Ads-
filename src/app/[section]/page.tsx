@@ -1,15 +1,176 @@
 import Link from "next/link";
 
 export const instant = false;
-const data:Record<string,{title:string;desc:string;items:[string,string,string][];note:string}>={
-products:{title:"Explore Mission Agni products",desc:"Independent digital workspaces, connected through one global portal.",note:"Learning Discovery and Ads Management have dedicated previews. Other workspaces are planned.",items:[["Learning Discovery","Guided learning, skill paths and practical projects.","/learning"],["Ads Campaign Management","Campaign planning, accounts and performance workflows.","/ads"],["AI Studio","Creative image, video, writing and design workflows.","/ai-studio"],["AI Assistant","AI conversations, knowledge and productivity.","/ai-assistant"]]},
-"ai-studio":{title:"AI Studio",desc:"A creative workspace for AI-assisted production.",note:"Creative generation and storage are not connected in this preview.",items:[["Image tools","Image creation and editing workflows.","/ai-studio/image-tools"],["Video tools","Short-form video planning and creation.","/ai-studio/video-tools"],["AI Writing","Draft and refine content.","/ai-studio/writing"],["AI Design","Layouts and brand assets.","/ai-studio/design"],["My Creations","Organize saved work.","/ai-studio/my-creations"],["Templates","Reusable creative starting points.","/ai-studio/templates"]]},
-"ai-assistant":{title:"AI Assistant",desc:"A planned assistant workspace for focused conversations and reusable knowledge.",note:"Chat services and connected knowledge are not active.",items:[["New conversation","Start a task-focused AI session.","/ai-assistant/new-chat"],["History","Search past conversations.","/ai-assistant/history"],["Knowledge base","Organize approved reference content.","/ai-assistant/knowledge-base"],["Preferences","Set assistant defaults.","/ai-assistant/preferences"]]},
-integrations:{title:"API & Integrations",desc:"A secure hub for connecting Mission Agni with external services.",note:"No credentials are generated or stored in this preview.",items:[["API keys","Scoped keys, rotation and access review.","/integrations/api-keys"],["Connected apps","Review connected services.","/integrations/connected-apps"],["Webhooks","Configure event delivery.","/integrations/webhooks"],["Documentation","Integration guides and examples.","/integrations/documentation"]]},
-marketplace:{title:"Marketplace",desc:"Discover tools, templates and extensions across the ecosystem.",note:"Listings, purchases and publisher onboarding are not enabled.",items:[["AI tools","Discover workflow capabilities.","/marketplace/ai-tools"],["Templates","Browse reusable workflows.","/marketplace/templates"],["Extensions","Explore add-ons.","/marketplace/extensions"],["My library","Manage saved items.","/marketplace/my-library"]]},
-"business-solutions":{title:"Business Solutions",desc:"Digital workspaces for teams, agencies and organizations.",note:"Team provisioning and sales workflows are not active.",items:[["For teams","Shared workspaces and roles.","/business-solutions/teams"],["For agencies","Multi-client delivery workflows.","/business-solutions/agencies"],["Enterprise","Governance and scale requirements.","/business-solutions/enterprise"],["Contact sales","Business enquiry information.","/business-solutions/contact-sales"]]},
-developers:{title:"Developer Center",desc:"Technical resources for building on the Mission Agni platform.",note:"Production APIs and developer credentials are not available.",items:[["Documentation","Platform guides and onboarding.","/developers/documentation"],["API reference","Endpoint and schema reference.","/developers/api-reference"],["SDKs","Language libraries and examples.","/developers/sdks"],["Changelog","Product and platform updates.","/developers/changelog"]]},
-pricing:{title:"Plans & Pricing",desc:"Understand access, capabilities and usage limits.",note:"No prices or checkout are published until limits and operating costs are finalized.",items:[["Plans","Free and paid access structure.","/pricing/plans"],["Compare plans","Compare features and limits.","/pricing/compare-plans"],["Billing FAQ","Renewals, invoices and cancellation.","/pricing/billing-faq"]]},
-support:{title:"Help & Support",desc:"Guides and support resources for Mission Agni users.",note:"Support tickets and live system monitoring are not connected.",items:[["Getting started","Learn to navigate the ecosystem.","/support/getting-started"],["Contact support","Understand the support request process.","/support/contact"],["System status","Future service availability view.","/support/system-status"],["FAQs","Common product and account questions.","/support/faqs"]]}
+
+type WorkspaceItem = [name: string, description: string, href: string, status?: string];
+
+const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]; note: string }> = {
+  products: {
+    title: "Explore Mission Agni products",
+    desc: "A connected ecosystem of focused digital workspaces. Explore each product, understand what it is designed to do, and see its current preview status.",
+    note: "This directory is a product roadmap and frontend preview. Only the Ads workspace currently has a more developed interactive demo. Other products are previews; their live services and backend connections are not active.",
+    items: [
+      ["Learning Discovery", "Guided learning, skill paths and practical projects.", "/learning", "Preview"],
+      ["Ads Campaign Management", "Campaign planning, account workspaces and performance workflows.", "/ads", "Interactive demo"],
+      ["AI Studio", "Creative image, video, writing and design workflows.", "/ai-studio", "Planned preview"],
+      ["AI Assistant", "Task-focused AI conversations, knowledge and productivity.", "/ai-assistant", "Planned preview"],
+      ["API & Integrations", "A future hub for connecting approved external services.", "/integrations", "Planned preview"],
+      ["Marketplace", "Discover tools, templates and extensions across the ecosystem.", "/marketplace", "Planned preview"],
+      ["Business Solutions", "Digital workspaces designed for teams, agencies and organizations.", "/business-solutions", "Planned preview"],
+      ["Developer Center", "Technical documentation and future platform resources.", "/developers", "Planned preview"],
+      ["Plans & Pricing", "Understand future access tiers, capabilities and usage limits.", "/pricing", "Planned preview"],
+      ["Help & Support", "Guides and support resources for Mission Agni users.", "/support", "Planned preview"],
+    ],
+  },
+  "ai-studio": {
+    title: "AI Studio",
+    desc: "A creative workspace for AI-assisted production.",
+    note: "Creative generation and storage are not connected in this preview.",
+    items: [
+      ["Image tools", "Image creation and editing workflows.", "/ai-studio/image-tools"],
+      ["Video tools", "Short-form video planning and creation.", "/ai-studio/video-tools"],
+      ["AI Writing", "Draft and refine content.", "/ai-studio/writing"],
+      ["AI Design", "Layouts and brand assets.", "/ai-studio/design"],
+      ["My Creations", "Organize saved work.", "/ai-studio/my-creations"],
+      ["Templates", "Reusable creative starting points.", "/ai-studio/templates"],
+    ],
+  },
+  "ai-assistant": {
+    title: "AI Assistant",
+    desc: "A planned assistant workspace for focused conversations and reusable knowledge.",
+    note: "Chat services and connected knowledge are not active.",
+    items: [
+      ["New conversation", "Start a task-focused AI session.", "/ai-assistant/new-chat"],
+      ["History", "Search past conversations.", "/ai-assistant/history"],
+      ["Knowledge base", "Organize approved reference content.", "/ai-assistant/knowledge-base"],
+      ["Preferences", "Set assistant defaults.", "/ai-assistant/preferences"],
+    ],
+  },
+  integrations: {
+    title: "API & Integrations",
+    desc: "A secure hub for connecting Mission Agni with external services.",
+    note: "No credentials are generated or stored in this preview.",
+    items: [
+      ["API keys", "Scoped keys, rotation and access review.", "/integrations/api-keys"],
+      ["Connected apps", "Review connected services.", "/integrations/connected-apps"],
+      ["Webhooks", "Configure event delivery.", "/integrations/webhooks"],
+      ["Documentation", "Integration guides and examples.", "/integrations/documentation"],
+    ],
+  },
+  marketplace: {
+    title: "Marketplace",
+    desc: "Discover tools, templates and extensions across the ecosystem.",
+    note: "Listings, purchases and publisher onboarding are not enabled.",
+    items: [
+      ["AI tools", "Discover workflow capabilities.", "/marketplace/ai-tools"],
+      ["Templates", "Browse reusable workflows.", "/marketplace/templates"],
+      ["Extensions", "Explore add-ons.", "/marketplace/extensions"],
+      ["My library", "Manage saved items.", "/marketplace/my-library"],
+    ],
+  },
+  "business-solutions": {
+    title: "Business Solutions",
+    desc: "Digital workspaces for teams, agencies and organizations.",
+    note: "Team provisioning and sales workflows are not active.",
+    items: [
+      ["For teams", "Shared workspaces and roles.", "/business-solutions/teams"],
+      ["For agencies", "Multi-client delivery workflows.", "/business-solutions/agencies"],
+      ["Enterprise", "Governance and scale requirements.", "/business-solutions/enterprise"],
+      ["Contact sales", "Business enquiry information.", "/business-solutions/contact-sales"],
+    ],
+  },
+  developers: {
+    title: "Developer Center",
+    desc: "Technical resources for building on the Mission Agni platform.",
+    note: "Production APIs and developer credentials are not available.",
+    items: [
+      ["Documentation", "Platform guides and onboarding.", "/developers/documentation"],
+      ["API reference", "Endpoint and schema reference.", "/developers/api-reference"],
+      ["SDKs", "Language libraries and examples.", "/developers/sdks"],
+      ["Changelog", "Product and platform updates.", "/developers/changelog"],
+    ],
+  },
+  pricing: {
+    title: "Plans & Pricing",
+    desc: "Understand access, capabilities and usage limits.",
+    note: "No prices or checkout are published until limits and operating costs are finalized.",
+    items: [
+      ["Plans", "Free and paid access structure.", "/pricing/plans"],
+      ["Compare plans", "Compare features and limits.", "/pricing/compare-plans"],
+      ["Billing FAQ", "Renewals, invoices and cancellation.", "/pricing/billing-faq"],
+    ],
+  },
+  support: {
+    title: "Help & Support",
+    desc: "Guides and support resources for Mission Agni users.",
+    note: "Support tickets and live system monitoring are not connected.",
+    items: [
+      ["Getting started", "Learn to navigate the ecosystem.", "/support/getting-started"],
+      ["Contact support", "Understand the support request process.", "/support/contact"],
+      ["System status", "Future service availability view.", "/support/system-status"],
+      ["FAQs", "Common product and account questions.", "/support/faqs"],
+    ],
+  },
 };
-export default async function SectionPage({params}:{params:Promise<{section:string}>}){const {section}=await params;const d=data[section];if(!d)return <main className="p-12"><h1>Page not found</h1><Link href="/">Mission Agni Home</Link></main>;return <main className="min-h-screen bg-[#f7f8fc] px-4 py-12 text-slate-900 sm:px-8"><div className="mx-auto max-w-6xl"><p className="text-xs font-extrabold tracking-[.2em] text-violet-700">MISSION AGNI WORKSPACE</p><h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{d.title}</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-500">{d.desc}</p><div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{d.items.map(([name,desc,href],i)=><Link key={href} href={href} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-violet-300 hover:shadow-lg"><span className="text-xs font-bold text-slate-400">0{i+1} / WORKSPACE</span><h2 className="mt-6 text-lg font-semibold">{name}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p><span className="mt-6 inline-block text-xs font-bold text-violet-700">Open section ↗</span></Link>)}</div><div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5"><p className="text-xs font-bold text-amber-800">PREVIEW BOUNDARY</p><p className="mt-2 text-sm leading-6 text-amber-900">{d.note}</p></div></div></main>}
+
+export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
+  const { section } = await params;
+  const page = data[section];
+
+  if (!page) {
+    return (
+      <main className="min-h-screen bg-[#f7f8fc] px-6 py-16 text-slate-900">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8">
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-violet-700">Mission Agni</p>
+          <h1 className="mt-3 text-3xl font-semibold">Page not found</h1>
+          <p className="mt-3 text-sm text-slate-500">This workspace route is not available in the current preview.</p>
+          <Link className="mt-6 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white" href="/">Return to Mission Agni Home</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const isProductDirectory = section === "products";
+
+  return (
+    <main className="min-h-screen bg-[#f7f8fc] px-4 py-10 text-slate-900 sm:px-8 sm:py-14">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-extrabold tracking-[.2em] text-violet-700">MISSION AGNI WORKSPACE</p>
+          <Link href="/" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-violet-300 hover:text-violet-800">← All workspaces</Link>
+        </div>
+        <div className="mt-5 max-w-3xl">
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{page.title}</h1>
+          <p className="mt-4 text-sm leading-7 text-slate-500 sm:text-base">{page.desc}</p>
+        </div>
+
+        {isProductDirectory && (
+          <div className="mt-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-3 sm:p-5">
+            <div><p className="text-2xl font-semibold">{page.items.length}</p><p className="mt-1 text-xs text-slate-500">Ecosystem workspaces</p></div>
+            <div><p className="text-2xl font-semibold">01</p><p className="mt-1 text-xs text-slate-500">Interactive product demo</p></div>
+            <div><p className="text-2xl font-semibold">Preview</p><p className="mt-1 text-xs text-slate-500">Current platform stage</p></div>
+          </div>
+        )}
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {page.items.map(([name, description, href, status], index) => (
+            <Link key={href} href={href} className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-violet-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-bold text-slate-400">{String(index + 1).padStart(2, "0")} / {isProductDirectory ? "PRODUCT" : "WORKSPACE"}</span>
+                {status && <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{status}</span>}
+              </div>
+              <h2 className="mt-6 text-lg font-semibold transition group-hover:text-violet-800">{name}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+              <span className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-violet-700">Open workspace <span aria-hidden="true">↗</span></span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <p className="text-xs font-bold text-amber-800">PREVIEW BOUNDARY</p>
+          <p className="mt-2 text-sm leading-6 text-amber-900">{page.note}</p>
+        </div>
+      </div>
+    </main>
+  );
+}
