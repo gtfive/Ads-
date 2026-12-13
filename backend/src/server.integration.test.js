@@ -88,6 +88,30 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   const summary = (await overview.json()).overview;
   assert.equal(summary.campaignCount, 1);
   assert.equal(summary.activeCount, 1);
+  const inviteEmail = `invited-${randomUUID()}@example.test`;
+  const inviteResponse = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/invitations`, {
+    method: "POST", headers, body: JSON.stringify({ email: inviteEmail, role: "member" }),
+  });
+  assert.equal(inviteResponse.status, 201);
+  const invitation = (await inviteResponse.json()).invitation;
+  assert.ok(invitation.token);
+
+  const inviteeRegister = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: "POST", headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ email: inviteEmail, fullName: "Invited User", password: "another-long-test-password" }),
+  });
+  assert.equal(inviteeRegister.status, 201);
+  const inviteeCookie = inviteeRegister.headers.get("set-cookie")?.split(";")[0];
+  const acceptUnverified = await fetch(`${baseUrl}/v1/invitations/accept`, {
+    method: "POST", headers: { cookie: inviteeCookie, "content-type": "application/json", origin },
+    body: JSON.stringify({ token: invitation.token }),
+  });
+  assert.equal(acceptUnverified.status, 403);
+
+  const revoke = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/invitations/${invitation.id}/revoke`, {
+    method: "POST", headers,
+  });
+  assert.equal(revoke.status, 200);
 
   const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers });
   assert.equal(logout.status, 200);
