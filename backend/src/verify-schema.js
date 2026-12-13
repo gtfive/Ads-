@@ -30,6 +30,16 @@ try {
   const missing = result.rows.filter((row) => !row.exists).map((row) => row.name);
   if (missing.length) throw new Error("Missing database tables: " + missing.join(", "));
   process.stdout.write(JSON.stringify({ event: "schema_verified", tables: required.length }) + "\n");
+  const requiredConstraints = [
+    "campaigns_account_same_org_fk",
+    "ad_groups_campaign_same_org_fk",
+    "ads_creative_same_org_fk",
+  ];
+  const constraints = await pool.query("SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])", [requiredConstraints]);
+  const present = new Set(constraints.rows.map((row) => row.conname));
+  const missingConstraints = requiredConstraints.filter((name) => !present.has(name));
+  if (missingConstraints.length) throw new Error("Missing tenant integrity constraints: " + missingConstraints.join(", "));
+  process.stdout.write(JSON.stringify({ event: "tenant_constraints_verified", constraints: requiredConstraints.length }) + "\n");
 } finally {
   await pool.end();
 }
