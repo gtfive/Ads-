@@ -59,13 +59,7 @@ jobs:
         run: npm run migrate
       - name: Verify required database schema
         working-directory: backend
-        run: >-
-          node --input-type=module -e "import pg from 'pg';
-          const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
-          await db.connect();
-          const result = await db.query(\"SELECT to_regclass('public.users') AS users, to_regclass('public.campaigns') AS campaigns, to_regclass('public.audit_logs') AS audit_logs, to_regclass('public.auth_sessions') AS auth_sessions\");
-          await db.end();
-          if (Object.values(result.rows[0]).some((value) => value === null)) process.exit(1);"
+        run: node src/verify-schema.js
       - name: Run backend unit tests
         working-directory: backend
         run: npm test
