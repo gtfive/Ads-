@@ -93,4 +93,6 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.equal(logout.status, 200);
   const afterLogout = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie } });
   assert.equal(afterLogout.status, 401);
+  const malformedCookie = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: "ads_session=%E0%A4%A" } });
+  assert.equal(malformedCookie.status, 401);
 });
