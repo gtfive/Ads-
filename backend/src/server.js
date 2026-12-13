@@ -163,8 +163,8 @@ async function handler(req, res) {
     }
 
 
-    const invitationCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f-]{36})\/invitations$/i);
-    const invitationRevoke = url.pathname.match(/^\/v1\/organizations\/([0-9a-f-]{36})\/invitations\/([0-9a-f-]{36})\/revoke$/i);
+    const invitationCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/invitations$/i);
+    const invitationRevoke = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/invitations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/revoke$/i);
 
     if (invitationCollection && method === "POST") {
       assertSameOrigin(req);
