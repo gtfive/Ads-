@@ -55,9 +55,9 @@ export function AppShell({ active, children }: AppShellProps) {
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
-        <Link href="/ads" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
+        <Link href="/" aria-label="Back to Mission Agni global portal" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
           <BrandMark />
-          <span className="text-[17px] font-bold tracking-tight text-slate-900">ads<span className="text-emerald-600">.</span></span>
+          <span className="min-w-0"><span className="block text-[13px] font-extrabold tracking-wide text-slate-900">MISSION AGNI<span className="text-emerald-600">.</span></span><span className="mt-0.5 block text-[10px] font-medium text-slate-500">Ads workspace</span></span>
         </Link>
 
         <div className="px-4 pt-6">
@@ -120,9 +120,9 @@ export function AppShell({ active, children }: AppShellProps) {
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between px-4 sm:px-7 lg:px-9">
-            <Link href="/ads" className="flex items-center gap-2.5 lg:hidden">
+            <Link href="/" aria-label="Back to Mission Agni global portal" className="flex items-center gap-2.5 lg:hidden">
               <BrandMark />
-              <span className="text-base font-bold tracking-tight">ads<span className="text-emerald-600">.</span></span>
+              <span className="text-[12px] font-extrabold tracking-wide">MISSION AGNI<span className="text-emerald-600">.</span></span>
             </Link>
             <div className="hidden text-sm text-slate-500 lg:block">
               Workspace <span className="px-2 text-slate-300">/</span>
@@ -140,7 +140,7 @@ export function AppShell({ active, children }: AppShellProps) {
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <Link href="/" className="text-xs font-semibold text-slate-500 hover:text-slate-900">Global Portal ↗</Link>
+              <Link href="/" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100"><span aria-hidden="true">←</span> Mission Agni Home</Link>
               <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 Demo data
