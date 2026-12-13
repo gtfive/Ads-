@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+export const instant = false;
 const data:Record<string,{title:string;desc:string;items:[string,string,string][];note:string}>={
 products:{title:"Explore Mission Agni products",desc:"Independent digital workspaces, connected through one global portal.",note:"Learning Discovery and Ads Management have dedicated previews. Other workspaces are planned.",items:[["Learning Discovery","Guided learning, skill paths and practical projects.","/learning"],["Ads Campaign Management","Campaign planning, accounts and performance workflows.","/ads"],["AI Studio","Creative image, video, writing and design workflows.","/ai-studio"],["AI Assistant","AI conversations, knowledge and productivity.","/ai-assistant"]]},
 "ai-studio":{title:"AI Studio",desc:"A creative workspace for AI-assisted production.",note:"Creative generation and storage are not connected in this preview.",items:[["Image tools","Image creation and editing workflows.","/ai-studio/image-tools"],["Video tools","Short-form video planning and creation.","/ai-studio/video-tools"],["AI Writing","Draft and refine content.","/ai-studio/writing"],["AI Design","Layouts and brand assets.","/ai-studio/design"],["My Creations","Organize saved work.","/ai-studio/my-creations"],["Templates","Reusable creative starting points.","/ai-studio/templates"]]},
