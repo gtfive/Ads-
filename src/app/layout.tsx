@@ -4,8 +4,8 @@ import "./globals.css";
 import { MissionNavigation } from "@/components/mission-navigation";
 
 export const metadata: Metadata = {
-  title: "AI Digital Studio | Global Portal",
-  description: "A connected home for independent digital products and workflows.",
+  title: "Mission Agni | Learning Discovery",
+  description: "Discover practical learning paths and build skills with Mission Agni.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
