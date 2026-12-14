@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChangeEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ChangeEvent } from "react";
 
 type WorkspaceMode = "Ask" | "Plan" | "Analyze" | "Build";
 type Message = { id: string; role: "assistant" | "user"; text: string; label?: string; feedback?: "helpful" | "not-helpful" };
