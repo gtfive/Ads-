@@ -47,7 +47,7 @@ export default function InfrastructureArchitecturePage() {
 
         <section className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
           <p className="text-[10px] font-extrabold tracking-[.15em] text-emerald-800">NON-NEGOTIABLE RULE</p>
-          <h2 className="mt-2 text-xl font-semibold text-emerald-950">Cloud is temporary compute, not our product's owner.</h2>
+          <h2 className="mt-2 text-xl font-semibold text-emerald-950">Cloud is temporary compute, not the owner of our product.</h2>
           <p className="mt-2 max-w-4xl text-xs leading-6 text-emerald-950">Mission Agni owns the application logic, model-selection policy, prompts, evaluation suite and data contracts. A cloud GPU only executes a versioned inference container. No customer database, durable memory or only-copy model artefact may live on an ephemeral GPU disk.</p>
         </section>
 
