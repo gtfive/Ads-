@@ -62,6 +62,7 @@ export default function AssistantArchitecturePage() {
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">A proposed modular architecture for a secure, customer-controlled AI workspace. This is an architecture plan—not a claim that these services already exist.</p>
           </div>
           <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">PROPOSED · NOT IMPLEMENTED</span>
+          <Link href="/ai-assistant/knowledge" className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100">Explore Knowledge Base architecture →</Link>
         </div>
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
