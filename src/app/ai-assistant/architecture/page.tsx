@@ -63,6 +63,7 @@ export default function AssistantArchitecturePage() {
           </div>
           <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-800">PROPOSED · NOT IMPLEMENTED</span>
           <Link href="/ai-assistant/knowledge" className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100">Explore Knowledge Base architecture →</Link>
+          <Link href="/ai-assistant/infrastructure" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100">Explore Hybrid Cloud infrastructure →</Link>
         </div>
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
