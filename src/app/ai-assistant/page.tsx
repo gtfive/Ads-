@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-type Message = { role: "assistant" | "user"; text: string };
+type Message = { role: "assistant" | "user"; text: string; label?: string };
+type WorkspaceMode = "Ask" | "Plan" | "Analyze" | "Build";
+
+const workspaceModes: { name: WorkspaceMode; detail: string }[] = [
+  { name: "Ask", detail: "Understand a topic" },
+  { name: "Plan", detail: "Break work into steps" },
+  { name: "Analyze", detail: "Review a problem" },
+  { name: "Build", detail: "Shape a product or feature" },
+];
 
 const starterPrompts = [
   "Help me plan my next project",
@@ -21,8 +29,9 @@ const sections = [
 export default function AIAssistantPage() {
   const [activeSection, setActiveSection] = useState("Overview");
   const [message, setMessage] = useState("");
+  const [mode, setMode] = useState<WorkspaceMode>("Ask");
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", text: "Hello. I’m your Mission Agni assistant preview. I’m designed to adapt to your preferences while respecting your privacy." },
+    { role: "assistant", label: "WELCOME", text: "Welcome to Agni Assistant. Choose a workspace mode and try a prompt. This preview can demonstrate the workflow, but it is not connected to a live AI model." },
   ]);
   const [style, setStyle] = useState("Clear and balanced");
   const [language, setLanguage] = useState("Match my message");
@@ -31,13 +40,23 @@ export default function AIAssistantPage() {
 
   const responseCount = useMemo(() => messages.filter((item) => item.role === "user").length, [messages]);
 
+  function createLocalPreview(prompt: string, selectedMode: WorkspaceMode) {
+    const modeGuidance: Record<WorkspaceMode, string[]> = {
+      Ask: ["Clarify the goal: what do you want to understand?", "Separate confirmed facts from assumptions.", "List the next question that would make the answer more precise."],
+      Plan: ["Define the desired outcome and a measurable finish line.", "Break the work into small, ordered milestones.", "Identify dependencies, risks and the first action."],
+      Analyze: ["Describe the current situation and the evidence available.", "Compare likely causes, constraints and trade-offs.", "Choose a low-risk test before committing resources."],
+      Build: ["Define the user, problem and core use case.", "Map the smallest useful version and its main screens.", "List frontend tasks first, then APIs, data and security dependencies."],
+    };
+    return `LOCAL ${selectedMode.toUpperCase()} WORKFLOW PREVIEW\\n\\nYour input: “${prompt}”\\n\\nSuggested structure\\n${modeGuidance[selectedMode].map((step, index) => `${index + 1}. ${step}`).join("\\n")}\\n\\nNext: refine this outline with your requirements. This is a deterministic frontend template—not an AI-generated answer.`;
+  }
+
   function sendMessage(value = message) {
     const trimmed = value.trim();
     if (!trimmed) return;
     setMessages((current) => [
       ...current,
       { role: "user", text: trimmed },
-      { role: "assistant", text: "This is a frontend-only preview. The Mission Agni model is not connected yet, so I haven’t generated an AI answer. Your conversation interface is ready for review." },
+      { role: "assistant", label: `LOCAL ${mode.toUpperCase()} PREVIEW`, text: createLocalPreview(trimmed, mode) },
     ]);
     setMessage("");
   }
@@ -91,7 +110,7 @@ export default function AIAssistantPage() {
                     {messages.map((item, index) => (
                       <div key={index} className={`flex ${item.role === "user" ? "justify-end" : "justify-start"}`}>
                         <div className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === "user" ? "bg-violet-700 text-white" : "border border-slate-200 bg-slate-50 text-slate-700"}`}>
-                          {item.role === "assistant" && <p className="mb-1 text-[9px] font-extrabold tracking-[.13em] text-violet-700">AGNI ASSISTANT · PREVIEW</p>}
+                          {item.role === "assistant" && <p className="mb-1 text-[9px] font-extrabold tracking-[.13em] text-violet-700">{item.label ?? "AGNI ASSISTANT · PREVIEW"}</p>}
                           {item.text}
                         </div>
                       </div>
@@ -106,7 +125,7 @@ export default function AIAssistantPage() {
                       <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={2} placeholder="Write a message or describe what you need..." className="max-h-32 min-h-12 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400" />
                       <button type="submit" disabled={!message.trim()} className="rounded-xl bg-violet-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-40">Send ↑</button>
                     </div>
-                    <p className="mt-2 text-[9px] text-slate-400">Preview only · Messages are held in this page state and are not sent to a model.</p>
+                    <p className="mt-2 text-[9px] text-slate-400">Local template preview · Messages stay in this page state and are not sent to a model or stored.</p>
                   </form>
                 </div>
 
