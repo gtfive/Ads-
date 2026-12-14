@@ -33,8 +33,8 @@ function localPreview(prompt: string, mode: WorkspaceMode) {
   return `LOCAL ${mode.toUpperCase()} WORKFLOW PREVIEW\n\nYour input: “${prompt}”\n\nSuggested structure\n${guidance[mode].map((step, index) => `${index + 1}. ${step}`).join("\n")}\n\nNext: refine this outline with your requirements. This is a deterministic frontend template—not an AI-generated answer.`;
 }
 
-function makeConversation(): Conversation {
-  return { id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title: "New conversation", messages: [welcome] };
+function makeConversation(id = "chat-initial"): Conversation {
+  return { id, title: "New conversation", messages: [welcome] };
 }
 
 export default function AIAssistantPage() {
@@ -66,7 +66,7 @@ export default function AIAssistantPage() {
   }
 
   function newConversation() {
-    const chat = makeConversation();
+    const chat = makeConversation(`chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
     setConversations((current) => [chat, ...current]);
     setActiveId(chat.id);
     setMessage("");
