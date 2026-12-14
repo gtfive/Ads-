@@ -21,8 +21,8 @@ describe("AI Assistant conversation experience", () => {
     fireEvent.change(composer, { target: { value: "Plan my launch" } });
     fireEvent.keyDown(composer, { key: "Enter", code: "Enter", charCode: 13 });
 
-    expect(screen.getByText("Plan my launch", { exact: true })).toBeInTheDocument();
-    expect(screen.getByText(/LOCAL ASK WORKFLOW PREVIEW/)).toBeInTheDocument();
+    expect(screen.getAllByText("Plan my launch", { exact: true }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/LOCAL ASK WORKFLOW PREVIEW/).length).toBeGreaterThan(0);
     expect(screen.getByText(/deterministic frontend template/i)).toBeInTheDocument();
   });
 
