@@ -47,7 +47,7 @@ export default function AIAssistantPage() {
       Analyze: ["Describe the current situation and the evidence available.", "Compare likely causes, constraints and trade-offs.", "Choose a low-risk test before committing resources."],
       Build: ["Define the user, problem and core use case.", "Map the smallest useful version and its main screens.", "List frontend tasks first, then APIs, data and security dependencies."],
     };
-    return `LOCAL ${selectedMode.toUpperCase()} WORKFLOW PREVIEW\\n\\nYour input: “${prompt}”\\n\\nSuggested structure\\n${modeGuidance[selectedMode].map((step, index) => `${index + 1}. ${step}`).join("\\n")}\\n\\nNext: refine this outline with your requirements. This is a deterministic frontend template—not an AI-generated answer.`;
+    return `LOCAL ${selectedMode.toUpperCase()} WORKFLOW PREVIEW\n\nYour input: “${prompt}”\n\nSuggested structure\n${modeGuidance[selectedMode].map((step, index) => `${index + 1}. ${step}`).join("\n")}\n\nNext: refine this outline with your requirements. This is a deterministic frontend template—not an AI-generated answer.`;
   }
 
   function sendMessage(value = message) {
