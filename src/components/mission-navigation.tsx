@@ -8,7 +8,6 @@ const primary = [
   { label: "Home", href: "/" },
   { label: "Products", href: "/products" },
   { label: "Learning Discovery", href: "/learning" },
-  { label: "Ads Management", href: "/ads" },
   { label: "AI Studio", href: "/ai-studio" },
   { label: "AI Assistant", href: "/ai-assistant" },
   { label: "API & Integrations", href: "/integrations" },
@@ -20,7 +19,7 @@ const primary = [
 ];
 
 const contextual: Record<string, { label: string; href: string }[]> = {
-  products: [{label:"All products",href:"/products"},{label:"Learning Discovery",href:"/learning"},{label:"Ads Management",href:"/ads"},{label:"AI Studio",href:"/ai-studio"},{label:"AI Assistant",href:"/ai-assistant"}],
+  products: [{label:"All products",href:"/products"},{label:"Learning Discovery",href:"/learning"},{label:"AI Studio",href:"/ai-studio"},{label:"AI Assistant",href:"/ai-assistant"}],
   learning: [{label:"Overview",href:"/learning"},{label:"Explore paths",href:"/learning/explore-paths"},{label:"My learning",href:"/learning/my-learning"},{label:"Projects",href:"/learning/projects"},{label:"Skill assessment",href:"/learning/skill-assessment"},{label:"Certificates",href:"/learning/certificates"},{label:"Resources",href:"/learning/resources"}],
   "ai-studio": [{label:"Studio overview",href:"/ai-studio"},{label:"Image tools",href:"/ai-studio/image-tools"},{label:"Video tools",href:"/ai-studio/video-tools"},{label:"Writing",href:"/ai-studio/writing"},{label:"Design",href:"/ai-studio/design"},{label:"My creations",href:"/ai-studio/my-creations"},{label:"Templates",href:"/ai-studio/templates"}],
   "ai-assistant": [{label:"Assistant home",href:"/ai-assistant"},{label:"New conversation",href:"/ai-assistant/new-chat"},{label:"History",href:"/ai-assistant/history"},{label:"Knowledge base",href:"/ai-assistant/knowledge-base"},{label:"Knowledge Engine",href:"/ai-assistant/knowledge-engine"},{label:"Model Studio",href:"/ai-assistant/model-studio"},{label:"Memory Workspace",href:"/ai-assistant/memory-workspace"},{label:"Preferences",href:"/ai-assistant/preferences"}],
