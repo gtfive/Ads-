@@ -26,3 +26,17 @@
 - Run relevant lint, typecheck, tests and build when available.
 - Report repository, branch, changed files, commit, commands actually run, exact results, and remaining risks.
 - Never claim a check passed unless it was executed and passed.
+
+## Active implementation order — follow this sequence
+1. Inspect the current Learning Discovery implementation and all related routes/components before coding.
+2. Make Learning Discovery the only launch-ready product. Prioritize a real learner journey: catalogue, track detail, lesson/content delivery, progress model, and clear empty/loading/error states. Do not label sample-only features as production-ready.
+3. Define the smallest backend contract and PostgreSQL schema required for Learning Discovery only. Keep migrations additive and document rollback. Do not build campaign-management APIs.
+4. Implement authentication/session requirements only when they are necessary for learner progress persistence; never use fake login success or local-only data as production persistence.
+5. Add focused tests for validation, learning catalogue/detail, progress rules and API error states. Run `npm ci` and `npm run check`; fix failures before reporting completion.
+6. Keep future ecosystem workspaces visible but mark them `In Development` or `Coming Soon`. Their preview pages must clearly distinguish proposal/demo content from working features.
+7. Remove campaign-management promotion from Mission Agni's primary navigation and launch messaging. Preserve legacy files/routes unless the founder explicitly approves removal.
+8. Do not invent course content, learner metrics, testimonials, certifications, AI capabilities or live integrations. Label all seeded content as sample content.
+9. Do not deploy or merge. Work only on the authorized feature branch and report exact files, commit SHA, checks and known gaps.
+
+## Required response to every assigned task
+Before editing, state the exact scope and files to inspect. After editing, provide: what changed, what is genuinely functional, what remains sample/proposed, tests actually run and their exact result. If a task cannot be completed safely, stop and explain the blocker instead of creating a parallel implementation.
