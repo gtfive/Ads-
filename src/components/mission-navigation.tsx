@@ -36,7 +36,7 @@ export function MissionNavigation() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const section = pathname.split("/").filter(Boolean)[0] || "home";
-  const isAds = section === "ads" || ["campaigns","accounts","analytics","reports","organization","notifications","profile"].includes(section);
+  const isAds = ["ads","campaigns","accounts","analytics","reports","organization","notifications","profile"].includes(section);
   if (isAds) return null;
   const links = contextual[section];
   const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
