@@ -476,7 +476,7 @@ async function handler(req, res) {
       return json(res, 200, { tracks: result.rows });
     }
 
-    const learningTrackMatch = url.pathname.match(/^\\/v1\\/learning\\/tracks\\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    const learningTrackMatch = url.pathname.match(/^\/v1\/learning\/tracks\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
     if (method === "GET" && learningTrackMatch) {
       const found = await pool.query(
         `SELECT id,slug,title,summary,description,level,category,estimated_minutes AS "estimatedMinutes"
@@ -562,7 +562,7 @@ async function handler(req, res) {
       return json(res, 200, { enrollments: result.rows });
     }
 
-    const enrollmentProgressMatch = url.pathname.match(/^\\/v1\\/learning\\/enrollments\\/([0-9a-f-]{36})\\/progress$/i);
+    const enrollmentProgressMatch = url.pathname.match(/^\/v1\/learning\/enrollments\/([0-9a-f-]{36})\/progress$/i);
     if (method === "GET" && enrollmentProgressMatch) {
       const current = await requireSession(req);
       const enrollment = await pool.query(
@@ -578,7 +578,7 @@ async function handler(req, res) {
       return json(res, 200, { enrollment: enrollment.rows[0], progress: progress.rows });
     }
 
-    const lessonProgressMatch = url.pathname.match(/^\\/v1\\/learning\\/enrollments\\/([0-9a-f-]{36})\\/lessons\\/([0-9a-f-]{36})\\/progress$/i);
+    const lessonProgressMatch = url.pathname.match(/^\/v1\/learning\/enrollments\/([0-9a-f-]{36})\/lessons\/([0-9a-f-]{36})\/progress$/i);
     if (method === "PUT" && lessonProgressMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -651,7 +651,7 @@ async function handler(req, res) {
       }
     }
 
-    const adminTrackMatch = url.pathname.match(/^\\/v1\\/admin\\/learning\\/tracks\\/([0-9a-f-]{36})$/i);
+    const adminTrackMatch = url.pathname.match(/^\/v1\/admin\/learning\/tracks\/([0-9a-f-]{36})$/i);
     if (adminTrackMatch && method === "PATCH") {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -675,7 +675,7 @@ async function handler(req, res) {
       return json(res, updated.rowCount ? 200 : 404, updated.rowCount ? { track: updated.rows[0] } : { error: "Learning path not found", requestId });
     }
 
-    const adminModuleMatch = url.pathname.match(/^\\/v1\\/admin\\/learning\\/tracks\\/([0-9a-f-]{36})\\/modules$/i);
+    const adminModuleMatch = url.pathname.match(/^\/v1\/admin\/learning\/tracks\/([0-9a-f-]{36})\/modules$/i);
     if (adminModuleMatch && method === "POST") {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -692,7 +692,7 @@ async function handler(req, res) {
       return json(res,created.rowCount?201:404,created.rowCount?{module:created.rows[0]}:{error:"Draft learning path not found",requestId});
     }
 
-    const adminLessonMatch = url.pathname.match(/^\\/v1\\/admin\\/learning\\/modules\\/([0-9a-f-]{36})\\/lessons$/i);
+    const adminLessonMatch = url.pathname.match(/^\/v1\/admin\/learning\/modules\/([0-9a-f-]{36})\/lessons$/i);
     if (adminLessonMatch && method === "POST") {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -715,7 +715,7 @@ async function handler(req, res) {
       return json(res,created.rowCount?201:404,created.rowCount?{lesson:created.rows[0]}:{error:"Module in a draft learning path not found",requestId});
     }
 
-    const adminLessonPublishMatch = url.pathname.match(/^\\/v1\\/admin\\/learning\\/lessons\\/([0-9a-f-]{36})$/i);
+    const adminLessonPublishMatch = url.pathname.match(/^\/v1\/admin\/learning\/lessons\/([0-9a-f-]{36})$/i);
     if (adminLessonPublishMatch && method === "PATCH") {
       assertSameOrigin(req);
       const current = await requireSession(req);
