@@ -147,4 +147,17 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
     body: JSON.stringify({}),
   });
   assert.equal(nonAdmin.status, 403);
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const failedLogin = await fetch(`${baseUrl}/v1/auth/login`, {
+      method: "POST", headers: { "content-type": "application/json", origin },
+      body: JSON.stringify({ email: `rate-limit-${randomUUID()}@example.test`, password: "incorrect-password" }),
+    });
+    assert.equal(failedLogin.status, 401);
+  }
+  const limitedLogin = await fetch(`${baseUrl}/v1/auth/login`, {
+    method: "POST", headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ email: `rate-limit-${randomUUID()}@example.test`, password: "incorrect-password" }),
+  });
+  assert.equal(limitedLogin.status, 429);
 });
