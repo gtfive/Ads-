@@ -31,7 +31,7 @@ const productNavigation = [
 
 const navigation = [
   { label: "Intelligence", href: "/analytics", key: "analytics" },
-  { label: "Ad accounts", href: "/accounts", key: "accounts" },
+  { label: "Data sources", href: "/accounts", key: "accounts" },
   { label: "Reports", href: "/reports", key: "reports" },
   { label: "Team", href: "/organization", key: "organization" },
   { label: "Notifications", href: "/notifications", key: "notifications" },
@@ -79,7 +79,7 @@ export function AppShell({ active, children }: AppShellProps) {
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-sm font-bold text-violet-700">A</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">Marketing workspace</span>
-              <span className="mt-0.5 block text-xs text-slate-500">Demo workspace</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Read-only analytics</span>
             </span>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-slate-400">
               <path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -161,7 +161,7 @@ export function AppShell({ active, children }: AppShellProps) {
             </div>
           </div>
           <nav aria-label="Mission Sky products" className="flex gap-1 overflow-x-auto border-t border-slate-100 bg-slate-50/80 px-4 py-2 sm:px-7 lg:px-9">
-            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/analytics" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/ads" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
+            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/analytics" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/analytics" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
           </nav>
           <nav aria-label="Marketing Analytics Intelligence navigation" className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
             {navigation.map((item) => {
