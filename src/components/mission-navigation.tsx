@@ -43,7 +43,7 @@ export function MissionNavigation() {
   return (
     <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur">
       <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-6">
-        <button type="button" onClick={() => router.back()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50" aria-label="Go back"><span aria-hidden="true">←</span><span className="hidden sm:inline">Back</span></button>
+        <button type="button" onClick={() => { if (window.history.length > 1) router.back(); else router.push(section === "home" ? "/" : `/${section}`); }} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50" aria-label="Go back"><span aria-hidden="true">←</span><span className="hidden sm:inline">Back</span></button>
         <Link href="/" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700"><span aria-hidden="true">⌂</span> Home</Link>
         <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
           {primary.filter((item) => item.href !== "/").map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ${active(item.href) ? "bg-violet-50 text-violet-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>{item.label}</Link>)}
