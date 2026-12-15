@@ -26,7 +26,7 @@ const tracks: Track[] = [
     description: "Understand modern AI, prompt design, automation patterns and responsible product thinking.",
     outcome: "Plan and prototype a useful AI-powered workflow.",
     stages: ["How AI systems work", "Prompt design and evaluation", "Automation fundamentals", "Working with AI tools", "Safety, privacy and limitations", "Build a small automation project"],
-    tone: "from-violet-500/20 to-indigo-500/5",
+    tone: "from-blue-500/20 to-indigo-500/5",
   },
   {
     id: "saas-builder",
@@ -102,7 +102,7 @@ export default function LearningPage() {
         if (!response.ok) throw new Error(payload?.message || "Catalogue API is not available.");
         const data = payload?.data ?? payload;
         const rows = Array.isArray(data) ? data : data?.tracks ?? [];
-        const tones = ["from-violet-500/20 to-indigo-500/5", "from-sky-500/20 to-cyan-500/5", "from-emerald-500/20 to-teal-500/5", "from-amber-500/20 to-orange-500/5"];
+        const tones = ["from-blue-500/20 to-indigo-500/5", "from-sky-500/20 to-cyan-500/5", "from-emerald-500/20 to-teal-500/5", "from-amber-500/20 to-orange-500/5"];
         const liveTracks: Track[] = rows.map((item: Record<string, unknown>, index: number) => ({
           id: String(item.id ?? item.slug ?? index),
           slug: String(item.slug ?? item.id ?? ""),
@@ -141,10 +141,10 @@ export default function LearningPage() {
   const selectedTrack = catalogue.find((track) => track.id === selectedId);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
+    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="text-sm font-bold tracking-wide">MISSION SKY <span className="text-violet-600">/</span> LEARNING</Link>
+          <Link href="/" className="text-sm font-bold tracking-wide">MISSION SKY <span className="text-blue-600">/</span> LEARNING</Link>
           <Link href="/" className="text-sm font-semibold text-slate-500 hover:text-slate-900">← Global portal</Link>
         </div>
       </header>
@@ -152,7 +152,7 @@ export default function LearningPage() {
       <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-[.18em] text-violet-700">LEARNING DISCOVERY</p>
+            <p className="text-xs font-bold tracking-[.18em] text-blue-700">LEARNING DISCOVERY</p>
             <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Turn curiosity into capability.</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500">Explore practical learning paths, see what each path covers and choose a useful next step.</p>
           </div>
@@ -175,18 +175,18 @@ export default function LearningPage() {
 
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-bold tracking-[.16em] text-violet-700">DISCOVER YOUR PATH</p><h2 className="mt-2 text-2xl font-semibold">Learning catalogue</h2></div>
+            <div><p className="text-xs font-bold tracking-[.16em] text-blue-700">DISCOVER YOUR PATH</p><h2 className="mt-2 text-2xl font-semibold">Learning catalogue</h2></div>
             <span className="text-xs text-slate-400">{filteredTracks.length} of {catalogue.length} paths shown</span>
           </div>
 
           <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
             <label className="flex-1">
               <span className="mb-2 block text-[11px] font-bold text-slate-500">SEARCH PATHS</span>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search AI, business, product building..." className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:bg-white" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search AI, business, product building..." className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-300 focus:bg-white" />
             </label>
             <label className="sm:w-52">
               <span className="mb-2 block text-[11px] font-bold text-slate-500">SKILL LEVEL</span>
-              <select value={level} onChange={(event) => setLevel(event.target.value as (typeof levels)[number])} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-violet-300">
+              <select value={level} onChange={(event) => setLevel(event.target.value as (typeof levels)[number])} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-300">
                 {levels.map((item) => <option key={item}>{item}</option>)}
               </select>
             </label>
@@ -195,33 +195,33 @@ export default function LearningPage() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
             {filteredTracks.map((track, index) => (
-              <article key={track.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${selectedId === track.id ? "border-violet-300 ring-2 ring-violet-100" : "border-slate-200"}`}>
+              <article key={track.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${selectedId === track.id ? "border-blue-300 ring-2 ring-blue-100" : "border-slate-200"}`}>
                 <div className={`h-2 bg-gradient-to-r ${track.tone}`} />
                 <div className="p-6">
-                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-700">PATH {String(index + 1).padStart(2, "0")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{track.level}</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-blue-700">PATH {String(index + 1).padStart(2, "0")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{track.level}</span></div>
                   <p className="mt-4 text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">{track.category}</p>
                   <h3 className="mt-2 text-xl font-semibold">{track.name}</h3>
                   <p className="mt-3 min-h-[72px] text-sm leading-6 text-slate-500">{track.description}</p>
                   <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500"><span>{track.duration}</span><span>Self-paced</span></div>
-                  <button type="button" onClick={() => setSelectedId(selectedId === track.id ? null : track.id)} aria-expanded={selectedId === track.id} className="mt-5 w-full rounded-xl bg-violet-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-violet-800">{selectedId === track.id ? "Close path details" : "Explore learning path"} <span aria-hidden="true">↗</span></button>
+                  <button type="button" onClick={() => setSelectedId(selectedId === track.id ? null : track.id)} aria-expanded={selectedId === track.id} className="mt-5 w-full rounded-xl bg-blue-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-blue-800">{selectedId === track.id ? "Close path details" : "Explore learning path"} <span aria-hidden="true">↗</span></button>
                 </div>
               </article>
             ))}
           </div>
 
-          {filteredTracks.length === 0 && <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><h3 className="font-semibold">No matching learning paths</h3><p className="mt-2 text-sm text-slate-500">Try a different keyword or reset the level filter.</p><button type="button" onClick={() => { setQuery(""); setLevel("All levels"); }} className="mt-4 text-xs font-bold text-violet-700">Clear search and filters</button></div>}
+          {filteredTracks.length === 0 && <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><h3 className="font-semibold">No matching learning paths</h3><p className="mt-2 text-sm text-slate-500">Try a different keyword or reset the level filter.</p><button type="button" onClick={() => { setQuery(""); setLevel("All levels"); }} className="mt-4 text-xs font-bold text-blue-700">Clear search and filters</button></div>}
 
-          {selectedTrack && <section className="mt-6 rounded-2xl border border-violet-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-violet-700">PATH OVERVIEW · SAMPLE CURRICULUM</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>
+          {selectedTrack && <section className="mt-6 rounded-2xl border border-blue-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-blue-700">PATH OVERVIEW · SAMPLE CURRICULUM</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>
             <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "Open the learning path to review its published modules, lessons and resources. Enrolment and progress are handled by your account." : "This is sample curriculum content. The live catalogue will replace these examples when the API is available."}</p>
           </section>}
         </section>
 
-        <section className="mt-12 rounded-2xl border border-violet-100 bg-violet-50/70 p-6 sm:p-8">
-          <p className="text-xs font-bold tracking-[.16em] text-violet-700">LEARNING JOURNEY</p>
+        <section className="mt-12 rounded-2xl border border-blue-100 bg-blue-50/70 p-6 sm:p-8">
+          <p className="text-xs font-bold tracking-[.16em] text-blue-700">LEARNING JOURNEY</p>
           <h2 className="mt-2 text-xl font-semibold">A clear route from interest to ability</h2>
-          <div className="mt-5 grid gap-3 sm:grid-cols-4">{["Discover interests", "Choose a learning path", "Build practical projects", "Show demonstrated skills"].map((item, index) => <div key={item} className="rounded-xl border border-violet-100 bg-white p-4"><span className="text-xs font-bold text-violet-500">0{index + 1}</span><p className="mt-3 text-sm font-semibold">{item}</p></div>)}</div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-4">{["Discover interests", "Choose a learning path", "Build practical projects", "Show demonstrated skills"].map((item, index) => <div key={item} className="rounded-xl border border-blue-100 bg-white p-4"><span className="text-xs font-bold text-blue-500">0{index + 1}</span><p className="mt-3 text-sm font-semibold">{item}</p></div>)}</div>
         </section>
 
         <footer className="mt-12 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-400"><span>Learning Discovery · Independent product</span><Link href="/" className="font-semibold text-slate-600">Back to Global Portal ↗</Link></footer>
