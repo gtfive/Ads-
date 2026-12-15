@@ -47,6 +47,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("All");
   const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,10 +93,25 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2">
             <label className="hidden w-44 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 xl:flex"><span className="text-slate-400">⌕</span><input aria-label="Search courses" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 w-full bg-transparent text-[11px] outline-none placeholder:text-slate-400" /></label>
-            <Link href="/sign-in" className="rounded-full border border-slate-300 px-4 py-2.5 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700">Sign in</Link>
-            <Link href="/sign-up" className="rounded-full bg-blue-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700">Sign up</Link>
+            <Link href="/sign-in" className="hidden rounded-full border border-slate-300 px-4 py-2.5 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700 sm:inline-flex">Sign in</Link>
+            <Link href="/sign-up" className="hidden rounded-full bg-blue-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700 sm:inline-flex">Sign up</Link>
+            <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="home-mobile-menu" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700 lg:hidden">{menuOpen ? "×" : "☰"}</button>
           </div>
         </div>
+        {menuOpen && <nav id="home-mobile-menu" aria-label="Main navigation" className="border-t border-slate-200 bg-white px-4 py-4 shadow-lg lg:hidden">
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ["Home", "/"], ["Products", "/products"], ["Learning Discovery", "/learning"],
+              ["Career Discovery", "/career-discovery"], ["AI Assistant", "/ai-assistant"],
+              ["AI Studio", "/ai-studio"], ["Marketing Analytics", "/analytics"],
+              ["Business Solutions", "/business-solutions"], ["Pricing", "/pricing"], ["Help & Support", "/support"],
+            ].map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50">{label}</Link>)}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Link href="/sign-in" onClick={() => setMenuOpen(false)} className="rounded-xl border border-slate-200 px-4 py-3 text-center text-xs font-bold text-slate-700">Sign in</Link>
+            <Link href="/sign-up" onClick={() => setMenuOpen(false)} className="rounded-xl bg-blue-700 px-4 py-3 text-center text-xs font-bold text-white">Create account</Link>
+          </div>
+        </nav>}
       </header>
 
       <section className="relative isolate min-h-[470px] overflow-hidden bg-[#071b34] sm:min-h-[520px] lg:min-h-[590px]">
