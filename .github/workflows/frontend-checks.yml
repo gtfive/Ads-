@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feature/global-digital-studio-frontend]
   push:
-    branches: [feature/global-digital-studio-frontend]
+    branches: [feature/global-digital-studio-frontend, feat/mission-sky-frontend-completion]
 
 permissions:
   contents: read
