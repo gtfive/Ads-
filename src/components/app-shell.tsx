@@ -98,9 +98,6 @@ export function AppShell({ active, children }: AppShellProps) {
                 >
                   <NavIcon name={item.key} />
                   {item.label}
-                  {item.key === "campaigns" && (
-                    <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">13</span>
-                  )}
                 </Link>
               );
             })}
