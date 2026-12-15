@@ -49,7 +49,7 @@ function BrandMark() {
 }
 
 function NavIcon({ name }: { name: (typeof navigation)[number]["key"] }) {
-  return name === "overview" ? (
+  return name === "analytics" ? (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5">
       <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
       <rect x="13.5" y="3.5" width="7" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
