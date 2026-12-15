@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 type AppShellProps = {
   active:
-    | "overview"
     | "accounts"
     | "analytics"
     | "reports"
@@ -141,7 +140,6 @@ export function AppShell({ active, children }: AppShellProps) {
               Workspace <span className="px-2 text-slate-300">/</span>
               <span className="font-semibold text-slate-800">
                 {{
-                  overview: "Marketing Analytics Intelligence",
                   accounts: "Data sources",
                   analytics: "Marketing Analytics Intelligence",
                   reports: "Reports",
