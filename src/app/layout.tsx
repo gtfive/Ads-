@@ -4,8 +4,8 @@ import "./globals.css";
 import { MissionNavigation } from "@/components/mission-navigation";
 
 export const metadata: Metadata = {
-  title: "Mission Agni | Learning Discovery",
-  description: "Discover practical learning paths and build skills with Mission Agni.",
+  title: "Mission Sky | Global AI Ecosystem",
+  description: "Mission Sky is a global AI technology ecosystem, beginning with Learning Discovery.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

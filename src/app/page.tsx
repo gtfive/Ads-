@@ -1,89 +1,153 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const products = [
-  { number: "01", name: "Learning Discovery", category: "LEARN & GROW", description: "Build practical skills with guided learning paths, projects and clear next steps.", href: "/learning", features: ["Learning paths", "Skill tracks", "Projects"], icon: "✳", accent: "from-violet-500/25 via-indigo-500/10 to-transparent", iconClass: "bg-violet-400/10 text-violet-200 ring-violet-300/20" },
-  { number: "02", name: "Knowledge Engine", category: "KNOWLEDGE & REASONING", description: "A planned knowledge layer for verified sources, retrieval, context and answer evaluation.", href: "/ai-assistant/knowledge-engine", features: ["Knowledge base", "Source retrieval", "Answer verification"], icon: "⌘", accent: "from-emerald-500/20 via-teal-500/10 to-transparent", iconClass: "bg-emerald-400/10 text-emerald-200 ring-emerald-300/20" },
-  { number: "03", name: "AI Studio", category: "CREATE", description: "A planned creative workspace for image, video, writing and design workflows.", href: "/ai-studio", features: ["Image tools", "Video tools", "Writing & design"], icon: "✧", accent: "from-fuchsia-500/25 via-pink-500/10 to-transparent", iconClass: "bg-fuchsia-400/10 text-fuchsia-200 ring-fuchsia-300/20" },
-  { number: "04", name: "AI Assistant", category: "THINK & DO", description: "A planned assistant for focused conversations, reusable knowledge and productivity.", href: "/ai-assistant", features: ["Conversations", "Knowledge", "Preferences"], icon: "◎", accent: "from-sky-500/25 via-cyan-500/10 to-transparent", iconClass: "bg-sky-400/10 text-sky-200 ring-sky-300/20" },
-  { number: "05", name: "API & Integrations", category: "CONNECT", description: "A future hub for approved external services, APIs, keys and event workflows.", href: "/integrations", features: ["Connected apps", "API resources", "Webhooks"], icon: "⌘", accent: "from-cyan-500/25 via-blue-500/10 to-transparent", iconClass: "bg-cyan-400/10 text-cyan-200 ring-cyan-300/20" },
-  { number: "06", name: "Marketplace", category: "DISCOVER", description: "Explore a future catalog of tools, templates and ecosystem extensions.", href: "/marketplace", features: ["AI tools", "Templates", "Extensions"], icon: "◇", accent: "from-amber-500/25 via-orange-500/10 to-transparent", iconClass: "bg-amber-400/10 text-amber-200 ring-amber-300/20" },
-  { number: "07", name: "Business Solutions", category: "TEAMS & AGENCIES", description: "Planned digital workspaces for teams, agencies and growing organizations.", href: "/business-solutions", features: ["Team workflows", "Agency needs", "Enterprise"], icon: "▦", accent: "from-indigo-500/25 via-violet-500/10 to-transparent", iconClass: "bg-indigo-400/10 text-indigo-200 ring-indigo-300/20" },
-  { number: "08", name: "Developer Center", category: "BUILD", description: "Future technical documentation, API references and developer resources.", href: "/developers", features: ["Documentation", "API reference", "SDKs"], icon: "</>", accent: "from-lime-500/20 via-green-500/10 to-transparent", iconClass: "bg-lime-400/10 text-lime-200 ring-lime-300/20" },
-  { number: "09", name: "Plans & Pricing", category: "ACCESS", description: "Understand planned access tiers, product capabilities and usage limits.", href: "/pricing", features: ["Plans", "Feature comparison", "Billing FAQ"], icon: "◈", accent: "from-rose-500/20 via-pink-500/10 to-transparent", iconClass: "bg-rose-400/10 text-rose-200 ring-rose-300/20" },
-  { number: "10", name: "Help & Support", category: "GET HELP", description: "A future home for getting-started guides, product FAQs and support resources.", href: "/support", features: ["Guides", "FAQs", "Support"], icon: "?", accent: "from-teal-500/20 via-emerald-500/10 to-transparent", iconClass: "bg-teal-400/10 text-teal-200 ring-teal-300/20" },
+type Track = {
+  id: string;
+  slug?: string;
+  name: string;
+  category: string;
+  level: string;
+  duration: string;
+  description: string;
+};
+
+const sampleTracks: Track[] = [
+  { id: "digital-marketing", name: "Digital Marketing", category: "Business", level: "Beginner", duration: "6 modules", description: "Learn SEO, social media, content strategy and campaign measurement." },
+  { id: "web-development", name: "Web Development", category: "Technology", level: "Beginner", duration: "8 modules", description: "Turn your ideas into real websites with modern web fundamentals." },
+  { id: "data-literacy", name: "Data Analytics", category: "Technology", level: "Intermediate", duration: "7 modules", description: "Explore data, build dashboards and make confident decisions." },
+  { id: "ai-foundations", name: "AI & Machine Learning", category: "Artificial Intelligence", level: "Beginner", duration: "10 modules", description: "Understand AI concepts and build practical intelligent workflows." },
+  { id: "digital-design", name: "Digital Design", category: "Creative", level: "Intermediate", duration: "6 modules", description: "Create clear, engaging digital experiences and visual systems." },
+  { id: "project-management", name: "Project Management", category: "Business", level: "Intermediate", duration: "5 modules", description: "Plan work, align teams and deliver projects with confidence." },
 ];
 
-const pillars = [
-  { number: "01", title: "One clear experience", description: "A consistent, considered interface across the Mission Agni ecosystem." },
-  { number: "02", title: "Purpose-built products", description: "Each workspace has its own focus, tools and product roadmap." },
-  { number: "03", title: "Built to grow", description: "A modular foundation designed to evolve as real user needs become clear." },
+const courseImages = [
+  "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=85",
 ];
 
-function Arrow({ className = "" }: { className?: string }) {
-  return <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className={className}><path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const features = [
+  { icon: "▣", title: "Expert-led courses", detail: "Learn from industry resources" },
+  { icon: "◉", title: "Interactive learning", detail: "Hands-on, practical skills" },
+  { icon: "✧", title: "AI-powered assistant", detail: "Your personal learning copilot" },
+  { icon: "▤", title: "Track your progress", detail: "Stay focused on your goals" },
+];
+
+function Brand() {
+  return <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Sky home"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white shadow-lg shadow-blue-900/20">✦</span><span className="text-[15px] font-extrabold tracking-tight text-slate-900">Mission Sky</span></Link>;
 }
 
 export default function Home() {
+  const [tracks, setTracks] = useState<Track[]>(sampleTracks);
   const [query, setQuery] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const filtered = useMemo(() => products.filter((p) => (p.name + " " + p.description + " " + p.category).toLowerCase().includes(query.toLowerCase())), [query]);
+  const [level, setLevel] = useState("All");
+  const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/learning/tracks", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error("Catalogue unavailable");
+        const data = payload?.data ?? payload;
+        const rows = Array.isArray(data) ? data : data?.tracks ?? [];
+        if (!active) return;
+        if (rows.length) {
+          setTracks(rows.map((item: Record<string, unknown>, index: number) => ({
+            id: String(item.id ?? item.slug ?? index),
+            slug: String(item.slug ?? item.id ?? ""),
+            name: String(item.title ?? item.name ?? "Learning path"),
+            category: String(item.category ?? "Learning"),
+            level: String(item.level ?? "Beginner"),
+            duration: item.modulesCount ? String(item.modulesCount) + " modules" : "Self-paced",
+            description: String(item.description ?? "Build practical skills through structured learning."),
+          })));
+          setCatalogueMode("live");
+        } else {
+          setTracks(sampleTracks);
+          setCatalogueMode("sample");
+        }
+      })
+      .catch(() => { if (active) { setTracks(sampleTracks); setCatalogueMode("sample"); } });
+    return () => { active = false; };
+  }, []);
+
+  const visibleTracks = useMemo(() => tracks.filter((track) => {
+    const matchesQuery = (track.name + " " + track.category + " " + track.description).toLowerCase().includes(query.toLowerCase());
+    return matchesQuery && (level === "All" || track.level.toLowerCase() === level.toLowerCase());
+  }), [tracks, query, level]);
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#080b14] text-white selection:bg-violet-300/30 selection:text-white">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 opacity-80" style={{ backgroundImage: "radial-gradient(ellipse at 14% 0%, rgba(124,93,255,.20), transparent 34%), radial-gradient(ellipse at 92% 16%, rgba(16,185,129,.13), transparent 30%), linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px)", backgroundSize: "auto,auto,52px 52px,52px 52px" }} />
-      <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <header className="flex h-[76px] items-center justify-between border-b border-white/[.09]">
-          <Link href="/" aria-label="Mission Agni home" className="flex items-center gap-3">
-            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-violet-500 via-indigo-500 to-emerald-400 text-lg font-black shadow-lg shadow-violet-950/40">A<span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-white" /></span>
-            <span className="text-[13px] font-extrabold tracking-[.19em]">MISSION AGNI<span className="text-emerald-300">.</span><span className="ml-2 hidden text-[9px] font-semibold tracking-[.22em] text-slate-500 sm:inline">DIGITAL ECOSYSTEM</span></span>
-          </Link>
-          <nav className="hidden items-center gap-8 text-[13px] font-medium text-slate-400 md:flex">
-            <a href="#products" className="transition hover:text-white">Products</a><a href="#approach" className="transition hover:text-white">Our approach</a><a href="#about" className="transition hover:text-white">About</a>
+    <main className="min-h-screen bg-[#f6f9ff] text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[70px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10">
+          <Brand />
+          <nav className="hidden items-center gap-7 text-[12px] font-semibold text-slate-600 lg:flex">
+            <Link href="/" className="text-blue-700">Home</Link><Link href="/learning" className="hover:text-blue-700">Learning</Link><Link href="/ai-assistant" className="hover:text-blue-700">AI Assistant</Link><Link href="/analytics" className="hover:text-blue-700">Analytics</Link><a href="#about" className="hover:text-blue-700">About</a>
           </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/learning" className="hidden rounded-full border border-white/15 px-4 py-2.5 text-[11px] font-bold text-white transition hover:border-emerald-300/50 hover:bg-white/[.06] sm:inline-flex">Explore workspace <Arrow className="ml-2 h-4 w-4" /></Link>
-            <button type="button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-300 md:hidden">{menuOpen ? "×" : "☰"}</button>
+          <div className="flex items-center gap-2">
+            <label className="hidden w-44 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 xl:flex"><span className="text-slate-400">⌕</span><input aria-label="Search courses" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 w-full bg-transparent text-[11px] outline-none placeholder:text-slate-400" /></label>
+            <Link href="/sign-in" className="rounded-full border border-slate-300 px-4 py-2.5 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700">Sign in</Link>
+            <Link href="/sign-up" className="rounded-full bg-blue-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700">Sign up</Link>
           </div>
-        </header>
-        {menuOpen && <nav className="grid gap-1 border-b border-white/10 py-3 text-sm text-slate-300 md:hidden"><a onClick={() => setMenuOpen(false)} href="#products" className="rounded-lg px-3 py-3 hover:bg-white/5">Products</a><a onClick={() => setMenuOpen(false)} href="#approach" className="rounded-lg px-3 py-3 hover:bg-white/5">Our approach</a><a onClick={() => setMenuOpen(false)} href="#about" className="rounded-lg px-3 py-3 hover:bg-white/5">About</a></nav>}
+        </div>
+      </header>
 
-        <section className="grid gap-14 pb-20 pt-16 sm:pt-20 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:gap-10 lg:pb-28 lg:pt-24">
-          <div className="relative z-10">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[.07] px-3.5 py-2 text-[9px] font-extrabold tracking-[.2em] text-emerald-200 sm:text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,.8)]" /> AI-POWERED LEARNING DISCOVERY <span className="text-white/30">·</span> <span className="text-amber-200/80">PREVIEW</span></div>
-            <h1 className="max-w-3xl text-[clamp(3.2rem,7vw,6.25rem)] font-semibold leading-[.99] tracking-[-.065em]">Make room for<br /><span className="bg-gradient-to-r from-violet-300 via-sky-200 to-emerald-200 bg-clip-text text-transparent">what’s next.</span></h1>
-            <p className="mt-7 max-w-[550px] text-[15px] leading-7 text-slate-400 sm:text-base sm:leading-8">Mission Agni helps people discover practical learning paths, build real-world skills and choose clear next steps. Learning Discovery is our first launch product; the wider AI ecosystem is in development.</p>
-            <div className="mt-9 flex flex-wrap gap-3"><a href="#products" className="inline-flex items-center rounded-xl bg-white px-5 py-3.5 text-[13px] font-bold text-[#0b1020] shadow-lg shadow-white/5 transition hover:-translate-y-0.5 hover:bg-emerald-100">Explore Learning Discovery <Arrow className="ml-3 h-4 w-4" /></a><a href="#approach" className="inline-flex items-center rounded-xl border border-white/15 px-5 py-3.5 text-[13px] font-semibold text-slate-200 transition hover:border-white/30 hover:bg-white/[.04]">Discover Mission Agni</a></div>
-            <div className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-[9px] font-bold tracking-[.16em] text-slate-500 sm:text-[10px]"><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-violet-300" /> PURPOSE-LED PRODUCTS</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> THOUGHTFUL DESIGN</span><span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> BUILT TO EVOLVE</span></div>
+      <section className="relative isolate min-h-[470px] overflow-hidden bg-[#071b34] sm:min-h-[520px] lg:min-h-[590px]">
+        <div className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=2400&q=90')" }} />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/70 to-[#06172f]/15" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06172f]/65 via-transparent to-[#06172f]/10" />
+        <div className="mx-auto flex min-h-[470px] max-w-[1440px] items-center px-5 py-16 sm:min-h-[520px] sm:px-10 lg:min-h-[590px] lg:px-16">
+          <div className="max-w-[660px] text-white">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[10px] font-bold tracking-[.16em] text-sky-100 backdrop-blur">✦ LEARN · BUILD · GROW</span>
+            <h1 className="mt-7 text-[clamp(2.65rem,6vw,5.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">Learn Today.<br />Build Tomorrow.<br /><span className="text-sky-400">With Mission Sky.</span></h1>
+            <p className="mt-6 max-w-[530px] text-sm leading-7 text-slate-200 sm:text-base sm:leading-8">Discover world-class learning paths, build real skills, and create your future with AI-powered education.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><Link href="/learning" className="rounded-full bg-blue-600 px-7 py-3.5 text-xs font-extrabold text-white shadow-xl shadow-blue-950/40 transition hover:-translate-y-0.5 hover:bg-blue-500">Start Learning <span className="ml-2">→</span></Link><Link href="/learning" className="rounded-full border border-white/45 bg-white/10 px-7 py-3.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20">Explore Courses</Link><Link href="/career-discovery" className="rounded-full border border-sky-300/70 bg-sky-400/15 px-7 py-3.5 text-xs font-extrabold text-sky-100 shadow-lg shadow-sky-950/20 backdrop-blur transition hover:bg-sky-400/25">Get Your Future Ready <span className="ml-2">✦</span></Link></div>
+            <div className="mt-9 flex items-center gap-3 text-[10px] font-semibold text-slate-300"><span className="flex -space-x-2"><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-sky-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-indigo-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-emerald-300" /></span><span>Practical paths. Clear progress. Learning for everyone.</span></div>
           </div>
+        </div>
+      </section>
 
-          <div className="relative mx-auto w-full max-w-[540px] lg:ml-auto">
-            <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-violet-500/[.12] blur-[70px]" />
-            <div className="absolute -right-3 -top-5 h-24 w-24 rounded-full border border-emerald-300/10 sm:-right-8 sm:-top-8 sm:h-32 sm:w-32" />
-            <div className="relative overflow-hidden rounded-[28px] border border-white/[.12] bg-[#101625]/95 p-5 shadow-[0_30px_100px_rgba(0,0,0,.45)] backdrop-blur-xl sm:rounded-[32px] sm:p-7">
-              <div className="flex items-start justify-between border-b border-white/10 pb-5"><div><p className="text-[9px] font-extrabold tracking-[.22em] text-slate-500">THE MISSION AGNI EXPERIENCE</p><h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">One home. Clear possibilities.</h2></div><span className="rounded-full border border-amber-300/20 bg-amber-300/[.08] px-2.5 py-1.5 text-[8px] font-extrabold tracking-[.13em] text-amber-200">DEMO</span></div>
-              <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-2xl border border-white/[.07] bg-white/[.035] p-4"><p className="text-[10px] text-slate-500">Ecosystem workspaces</p><p className="mt-2 text-3xl font-semibold tracking-tight">10</p><p className="mt-1 text-[9px] font-semibold text-violet-200">Across the ecosystem</p></div><div className="rounded-2xl border border-white/[.07] bg-white/[.035] p-4"><p className="text-[10px] text-slate-500">Design principle</p><p className="mt-2 text-2xl font-semibold tracking-tight">Clarity</p><p className="mt-1 text-[9px] font-semibold text-emerald-200">Human-first experience</p></div></div>
-              <div className="mt-5 space-y-3">{products.map((p) => <Link key={p.number} href={p.href} className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-white/[.09] bg-white/[.025] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[.055]"><span className={`absolute inset-0 bg-gradient-to-r ${p.accent} opacity-70`} /><span className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-xl ring-1 ${p.iconClass}`}>{p.icon}</span><span className="relative min-w-0 flex-1"><span className="block text-[9px] font-extrabold tracking-[.16em] text-slate-500">{p.category}</span><span className="mt-1 block text-[13px] font-bold text-white sm:text-sm">{p.name}</span></span><span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition group-hover:border-emerald-300/30 group-hover:text-emerald-200"><Arrow className="h-4 w-4" /></span></Link>)}</div>
-              <div className="mt-5 flex items-center justify-between border-t border-white/[.08] pt-4"><span className="text-[9px] text-slate-500">Learning Discovery · First launch product</span><span className="text-[9px] font-bold tracking-[.13em] text-emerald-200">EXPLORE ↗</span></div>
-            </div>
-            <div className="absolute -bottom-5 -left-4 hidden rounded-2xl border border-white/10 bg-[#151d2d] px-4 py-3 shadow-xl sm:block"><p className="text-[8px] font-bold tracking-[.16em] text-slate-500">OUR NORTH STAR</p><p className="mt-1 text-xs font-semibold text-slate-200">Useful technology. Real progress.</p></div>
-          </div>
-        </section>
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-[1440px] gap-5 px-5 py-7 sm:grid-cols-2 sm:px-10 lg:grid-cols-4 lg:px-12">
+          {features.map((feature) => <div key={feature.title} className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-700">{feature.icon}</span><span><span className="block text-xs font-bold text-slate-900">{feature.title}</span><span className="mt-1 block text-[10px] text-slate-500">{feature.detail}</span></span></div>)}
+        </div>
+      </section>
 
-        <section id="products" className="scroll-mt-8 border-t border-white/[.09] py-16 sm:py-20">
-          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p className="text-[9px] font-extrabold tracking-[.22em] text-emerald-200">EXPLORE THE ECOSYSTEM</p><h2 className="mt-3 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Start learning. See what’s next.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">Start with Learning Discovery. Other workspaces are shown transparently as they move through development.</p></div><label className="block w-full sm:max-w-[280px]"><span className="sr-only">Search products</span><span className="relative block"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a product..." className="w-full rounded-xl border border-white/10 bg-white/[.035] py-3.5 pl-10 pr-4 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-emerald-300/50 focus:bg-white/[.055]" /></span></label></div>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((p) => <article key={p.number} className="group relative overflow-hidden rounded-[26px] border border-white/[.1] bg-[#101625]/80 p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 sm:p-8"><div aria-hidden="true" className={`absolute -right-12 -top-16 h-56 w-56 rounded-full bg-gradient-to-br ${p.accent} blur-2xl transition group-hover:scale-125`} /><div className="relative flex items-center justify-between"><span className="text-[10px] font-extrabold tracking-[.18em] text-slate-500">{p.number} / WORKSPACE</span><span className="rounded-full border border-white/10 px-3 py-1.5 text-[8px] font-extrabold tracking-[.15em] text-slate-400">{p.category}</span></div><div className={`relative mt-9 flex h-14 w-14 items-center justify-center rounded-2xl text-2xl ring-1 ${p.iconClass}`}>{p.icon}</div><div className="relative mt-6 flex flex-wrap items-center gap-2"><h3 className="text-2xl font-semibold tracking-tight">{p.name}</h3><span className={`rounded-full border px-2.5 py-1 text-[8px] font-extrabold tracking-[.12em] ${p.name === "Learning Discovery" ? "border-emerald-300/25 bg-emerald-300/[.08] text-emerald-200" : "border-amber-300/20 bg-amber-300/[.06] text-amber-200"}`}>{p.name === "Learning Discovery" ? "AVAILABLE · SAMPLE PREVIEW" : "IN DEVELOPMENT"}</span></div><p className="relative mt-3 max-w-md text-[13px] leading-6 text-slate-400">{p.description}</p><div className="relative mt-5 flex flex-wrap gap-2">{p.features.map((feature) => <span key={feature} className="rounded-lg border border-white/[.09] bg-white/[.035] px-2.5 py-1.5 text-[10px] font-medium text-slate-300">{feature}</span>)}</div><Link href={p.href} className="relative mt-8 inline-flex items-center gap-3 rounded-xl border border-white/15 px-4 py-3 text-xs font-bold text-white transition group-hover:border-emerald-300/30 group-hover:bg-emerald-300/[.07]">{p.name === "Learning Discovery" ? "Explore sample paths" : "View roadmap"} <Arrow className="h-4 w-4 text-emerald-200" /></Link></article>)}</div>
-          {filtered.length === 0 && <p className="mt-8 rounded-2xl border border-white/10 p-8 text-center text-sm text-slate-400">No matching workspace. Try another search.</p>}
-        </section>
+      <section className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 lg:px-12 lg:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">YOUR NEXT CHAPTER STARTS HERE</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Popular Learning Paths</h2><p className="mt-2 text-sm text-slate-500">Explore practical skills designed around real-world goals.</p></div><Link href="/learning" className="text-xs font-bold text-blue-700 hover:text-blue-900">View all learning paths →</Link></div>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {["All", "Beginner", "Intermediate", "Advanced", "Founder"].map((item) => <button key={item} type="button" onClick={() => setLevel(item)} className={`rounded-full px-4 py-2 text-[10px] font-bold transition ${level === item ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}>{item === "All" ? "All levels" : item}</button>)}
+        </div>
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleTracks.slice(0, 6).map((track, index) => <article key={track.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,35,70,.045)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(15,35,70,.11)]">
+            <div className="relative h-[150px] overflow-hidden bg-slate-100"><div className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-105" style={{ backgroundImage: `url("${courseImages[index % courseImages.length]}")` }} /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 to-transparent" /><span className="absolute bottom-3 left-4 rounded-full border border-white/25 bg-slate-950/45 px-3 py-1 text-[9px] font-bold text-white backdrop-blur">{track.category}</span></div>
+            <div className="p-5"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold text-blue-700">{track.level}</span><span className="text-[10px] text-slate-400">{track.duration}</span></div><h3 className="mt-2 text-[15px] font-extrabold tracking-tight text-slate-900">{track.name}</h3><p className="mt-2 min-h-[42px] text-[11px] leading-5 text-slate-500">{track.description}</p><Link href={`/learning/${encodeURIComponent(track.slug || track.id)}`} className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-blue-600 py-2.5 text-[10px] font-extrabold text-white transition hover:bg-blue-700">Explore Path <span className="ml-2">→</span></Link></div>
+          </article>)}
+        </div>
+        {visibleTracks.length === 0 && <p className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No paths match your search. Try a different keyword or level.</p>}
+        <p className="mt-5 text-center text-[10px] text-slate-400">{catalogueMode === "live" ? "Showing published learning paths" : catalogueMode === "sample" ? "Preview catalogue · sample learning paths shown until the catalogue is connected" : "Loading learning paths…"}</p>
+      </section>
 
-        <section id="approach" className="border-t border-white/[.09] py-16 sm:py-20"><div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div><p className="text-[9px] font-extrabold tracking-[.22em] text-violet-200">THE WAY WE BUILD</p><h2 className="mt-3 text-3xl font-semibold leading-tight tracking-[-.04em] sm:text-4xl">Ambitious by vision.<br />Practical by design.</h2><p className="mt-4 max-w-md text-sm leading-7 text-slate-400">We believe great technology should feel clear, useful and dependable. Mission Agni is being built step by step, with the user experience at the centre.</p></div><div className="grid gap-3 sm:grid-cols-3">{pillars.map((item) => <div key={item.number} className="rounded-2xl border border-white/[.09] bg-white/[.025] p-5"><span className="text-[10px] font-extrabold tracking-[.15em] text-emerald-200">{item.number}</span><h3 className="mt-7 text-sm font-bold">{item.title}</h3><p className="mt-2 text-xs leading-6 text-slate-500">{item.description}</p></div>)}</div></div></section>
+      <section className="bg-[#edf4ff]">
+        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-12 sm:px-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-12 lg:py-16">
+          <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">LEARN WITH CONFIDENCE</p><h2 className="mt-3 max-w-lg text-3xl font-extrabold leading-tight tracking-tight text-slate-900">A clearer path from curiosity to capability.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Explore structured learning, practice useful skills and keep your progress in one place. Your next step is easier when the path is clear.</p><Link href="/learning" className="mt-6 inline-flex rounded-full bg-blue-700 px-6 py-3 text-xs font-bold text-white hover:bg-blue-800">Explore Learning Discovery →</Link></div>
+          <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">✧</span><h3 className="mt-3 text-sm font-extrabold">Practical by design</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Learn concepts through useful examples and projects.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">◉</span><h3 className="mt-3 text-sm font-extrabold">Your pace, your path</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Build a routine that works with your schedule.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">▤</span><h3 className="mt-3 text-sm font-extrabold">Visible progress</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Keep track of lessons and completed milestones.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">⌘</span><h3 className="mt-3 text-sm font-extrabold">Connected learning</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Bring your learning activity into one workspace.</p></div></div>
+        </div>
+      </section>
 
-        <section className="pb-16 sm:pb-20"><div className="relative overflow-hidden rounded-[28px] border border-violet-300/15 bg-gradient-to-br from-[#17162b] via-[#111827] to-[#0c1c1b] px-6 py-9 sm:px-10 sm:py-12"><div aria-hidden="true" className="absolute -right-20 -top-28 h-72 w-72 rounded-full bg-violet-500/15 blur-3xl" /><div className="relative flex flex-col justify-between gap-7 sm:flex-row sm:items-center"><div><p className="text-[9px] font-extrabold tracking-[.2em] text-emerald-200">YOUR NEXT STEP STARTS HERE</p><h2 className="mt-3 max-w-xl text-2xl font-semibold tracking-tight sm:text-3xl">Find the workspace that moves you forward.</h2><p className="mt-3 text-sm text-slate-400">Explore what’s taking shape inside Mission Agni.</p></div><a href="#products" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white px-5 py-3.5 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-100">Explore workspaces <Arrow className="ml-3 h-4 w-4" /></a></div></div></section>
-
-        <footer id="about" className="border-t border-white/[.09] py-8 text-[10px] text-slate-500"><div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start"><div><span className="font-extrabold tracking-[.16em] text-slate-300">MISSION AGNI.</span><span className="ml-3">© 2026 · Global Digital Ecosystem</span><div className="mt-4 space-y-2 text-xs"><p><span className="text-slate-400">Founder:</span> <span className="font-semibold text-slate-200">Vikas Kumar</span></p><p><span className="text-slate-400">Development:</span> <span className="text-slate-200">AI-powered</span></p></div></div><div className="space-y-3 sm:text-right"><p className="text-[9px] font-extrabold tracking-[.16em] text-slate-400">CONTACT</p><a className="block text-xs text-slate-300 transition hover:text-emerald-200" href="mailto:gtfives2y@gmail.com">gtfives2y@gmail.com</a><a className="block text-xs text-slate-300 transition hover:text-emerald-200" href="tel:+919140103086">+91 91401 03086</a></div></div><div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[.07] pt-4"><span>Frontend preview</span><span>Sample content only</span><span>Backend not connected</span></div></footer>
-      </div>
+      <footer id="about" className="bg-[#071b34] text-white">
+        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-5 py-10 sm:px-10 lg:flex-row lg:items-center lg:px-12">
+          <div><Brand /><p className="mt-3 text-xs text-slate-400">Learn · Build · Grow</p><p className="mt-4 text-[10px] text-slate-500">© 2026 Mission Sky. All rights reserved.</p></div>
+          <div className="grid grid-cols-2 gap-x-10 gap-y-3 text-[11px] text-slate-300 sm:grid-cols-3"><Link href="/learning" className="hover:text-sky-300">Learning Discovery</Link><Link href="/ai-assistant" className="hover:text-sky-300">AI Assistant</Link><Link href="/analytics" className="hover:text-sky-300">Analytics</Link><Link href="/sign-in" className="hover:text-sky-300">Sign in</Link><Link href="/sign-up" className="hover:text-sky-300">Create account</Link><Link href="/support" className="hover:text-sky-300">Help & support</Link></div>
+          <div className="text-[11px] text-slate-400"><p className="font-bold text-white">Mission Sky</p><p className="mt-1">Your future. Our mission.</p><p className="mt-3">Founder: Vikas Kumar</p></div>
+        </div>
+      </footer>
     </main>
   );
 }
