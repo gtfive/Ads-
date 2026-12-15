@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        google()
+        // Google-hosted Maven Central mirror reduces transient Maven Central 429 failures in CI.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        // Prefer the mirror; retain Maven Central as the fallback.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+        mavenCentral()
+    }
+}
+
+rootProject.name = "MissionSkyAndroid"
+include(":app")
