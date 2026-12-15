@@ -36,7 +36,7 @@ export default function MyLearningPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   const completed = items.filter((item) => item.status === "completed").length;
   const average = items.length ? Math.round(items.reduce((sum, item) => sum + (item.progressPercent ?? 0), 0) / items.length) : 0;
