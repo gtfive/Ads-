@@ -8,7 +8,7 @@ describe("AI Assistant conversation experience", () => {
   it("starts with a clearly labelled offline preview", () => {
     render(<AIAssistantPage />);
 
-    expect(screen.getByText("Agni Assistant")).toBeInTheDocument();
+    expect(screen.getByText("Sky Assistant")).toBeInTheDocument();
     expect(screen.getByText("MODEL OFFLINE")).toBeInTheDocument();
     expect(screen.getByText(/not connected to a live AI model/i)).toBeInTheDocument();
   });
@@ -17,7 +17,7 @@ describe("AI Assistant conversation experience", () => {
     render(<AIAssistantPage />);
 
     fireEvent.click(screen.getByRole("button", { name: /new chat/i }));
-    const composer = screen.getByRole("textbox", { name: /message to agni assistant/i });
+    const composer = screen.getByRole("textbox", { name: /message to sky assistant/i });
     fireEvent.change(composer, { target: { value: "Plan my launch" } });
     fireEvent.keyDown(composer, { key: "Enter", code: "Enter", charCode: 13 });
 
