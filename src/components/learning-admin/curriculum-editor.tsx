@@ -30,7 +30,7 @@ export function CurriculumEditor({ trackId }: { trackId: string }) {
     }
   }, [trackId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   async function addModule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
