@@ -42,6 +42,7 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
   child.stderr.on("data", (chunk) => { output += chunk.toString(); });
   t.after(async () => {
     if (child && child.exitCode === null) child.kill("SIGTERM");
+    await pool.end();
   });
   await waitForServer();
 
