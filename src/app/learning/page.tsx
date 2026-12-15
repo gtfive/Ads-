@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Track = {
   id: string;
+  slug?: string;
   name: string;
   category: string;
   level: "Beginner" | "Intermediate" | "Founder";
@@ -90,17 +91,54 @@ export default function LearningPage() {
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<(typeof levels)[number]>("All levels");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [catalogue, setCatalogue] = useState<Track[]>(tracks);
+  const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/learning/tracks", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(payload?.message || "Catalogue API is not available.");
+        const data = payload?.data ?? payload;
+        const rows = Array.isArray(data) ? data : data?.tracks ?? [];
+        const tones = ["from-violet-500/20 to-indigo-500/5", "from-sky-500/20 to-cyan-500/5", "from-emerald-500/20 to-teal-500/5", "from-amber-500/20 to-orange-500/5"];
+        const liveTracks: Track[] = rows.map((item: Record<string, unknown>, index: number) => ({
+          id: String(item.id ?? item.slug ?? index),
+          slug: String(item.slug ?? item.id ?? ""),
+          name: String(item.title ?? item.name ?? "Learning path"),
+          category: String(item.category ?? "Learning"),
+          level: (["Beginner", "Intermediate", "Founder"].includes(String(item.level)) ? String(item.level) : "Beginner") as Track["level"],
+          duration: item.modulesCount ? `${String(item.modulesCount)} modules` : "Self-paced",
+          description: String(item.description ?? ""),
+          outcome: String(item.outcome ?? item.description ?? "Build practical skills through structured learning."),
+          stages: [],
+          tone: tones[index % tones.length],
+        }));
+        if (active) {
+          setCatalogue(liveTracks);
+          setCatalogueMode("live");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCatalogue(tracks);
+          setCatalogueMode("sample");
+        }
+      });
+    return () => { active = false; };
+  }, []);
 
   const filteredTracks = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    return tracks.filter((track) => {
+    return catalogue.filter((track) => {
       const matchesLevel = level === "All levels" || track.level === level;
       const searchable = [track.name, track.category, track.description, track.outcome].join(" ").toLowerCase();
       return matchesLevel && (!normalized || searchable.includes(normalized));
     });
-  }, [query, level]);
+  }, [catalogue, query, level]);
 
-  const selectedTrack = tracks.find((track) => track.id === selectedId);
+  const selectedTrack = catalogue.find((track) => track.id === selectedId);
 
   return (
     <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
@@ -118,7 +156,7 @@ export default function LearningPage() {
             <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Turn curiosity into capability.</h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500">Explore practical learning paths, see what each path covers and choose a useful next step.</p>
           </div>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-amber-800">DEMO PREVIEW · SAMPLE CONTENT</span>
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-amber-800">{catalogueMode === "live" ? "LIVE CATALOGUE" : catalogueMode === "loading" ? "LOADING CATALOGUE" : "SAMPLE CONTENT"}</span>
         </div>
 
         <section className="mt-10 grid gap-4 sm:grid-cols-3">
@@ -130,7 +168,7 @@ export default function LearningPage() {
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-xs text-slate-500">Learning catalogue</p>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">{tracks.length.toString().padStart(2, "0")}</p>
+            <p className="mt-3 text-3xl font-semibold tabular-nums">{catalogue.length.toString().padStart(2, "0")}</p>
             <p className="mt-2 text-xs leading-5 text-slate-500">Sample paths across AI, technology, product and business.</p>
           </div>
         </section>
@@ -138,7 +176,7 @@ export default function LearningPage() {
         <section className="mt-12">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-xs font-bold tracking-[.16em] text-violet-700">DISCOVER YOUR PATH</p><h2 className="mt-2 text-2xl font-semibold">Learning catalogue</h2></div>
-            <span className="text-xs text-slate-400">{filteredTracks.length} of {tracks.length} paths shown</span>
+            <span className="text-xs text-slate-400">{filteredTracks.length} of {catalogue.length} paths shown</span>
           </div>
 
           <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row">
@@ -174,9 +212,9 @@ export default function LearningPage() {
           {filteredTracks.length === 0 && <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><h3 className="font-semibold">No matching learning paths</h3><p className="mt-2 text-sm text-slate-500">Try a different keyword or reset the level filter.</p><button type="button" onClick={() => { setQuery(""); setLevel("All levels"); }} className="mt-4 text-xs font-bold text-violet-700">Clear search and filters</button></div>}
 
           {selectedTrack && <section className="mt-6 rounded-2xl border border-violet-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-violet-700">PATH OVERVIEW · SAMPLE CURRICULUM</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div>
+            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-violet-700">PATH OVERVIEW · SAMPLE CURRICULUM</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>
-            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">This is a sample curriculum preview. Learner accounts, saved progress, lesson delivery and certificates are not connected.</p>
+            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "Open the learning path to review its published modules, lessons and resources. Enrolment and progress are handled by your account." : "This is sample curriculum content. The live catalogue will replace these examples when the API is available."}</p>
           </section>}
         </section>
 
