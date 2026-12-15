@@ -37,7 +37,7 @@ export default function Home() {
       <div className="relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <header className="flex h-[76px] items-center justify-between border-b border-white/[.09]">
           <Link href="/" aria-label="Mission Sky home" className="flex items-center gap-3">
-            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-violet-500 via-indigo-500 to-emerald-400 text-lg font-black shadow-lg shadow-violet-950/40">A<span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-white" /></span>
+            <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-violet-500 via-indigo-500 to-emerald-400 text-lg font-black shadow-lg shadow-violet-950/40">S<span className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-white" /></span>
             <span className="text-[13px] font-extrabold tracking-[.19em]">MISSION SKY<span className="text-emerald-300">.</span><span className="ml-2 hidden text-[9px] font-semibold tracking-[.22em] text-slate-500 sm:inline">DIGITAL ECOSYSTEM</span></span>
           </Link>
           <nav className="hidden items-center gap-8 text-[13px] font-medium text-slate-400 md:flex">
