@@ -20,6 +20,13 @@ const required = [
   "report_jobs",
   "organization_api_keys",
   "schema_migrations",
+  "platform_admins",
+  "learning_tracks",
+  "learning_modules",
+  "learning_lessons",
+  "learning_lesson_resources",
+  "learning_enrollments",
+  "learning_lesson_progress",
 ];
 
 try {
