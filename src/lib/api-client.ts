@@ -14,22 +14,15 @@ export type ApiResult<T> =
   | { ok: false; error: ApiError };
 
 export class ApiClient {
-  private readonly baseUrl: string;
-
-  // Empty base URL intentionally means same-origin Next.js API routes.
-  constructor(baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "") {
-    this.baseUrl = baseUrl.replace(/\/$/, "");
-  }
-
   async request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
     if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.includes("\n") || path.includes("\r")) {
       return { ok: false, error: new ApiError(400, "API paths must be same-origin absolute paths.") };
     }
 
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, {
+      const response = await fetch(path, {
         ...init,
-        credentials: "include",
+        credentials: "same-origin",
         headers: {
           ...(init?.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
           ...init?.headers,
