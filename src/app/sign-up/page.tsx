@@ -35,8 +35,9 @@ export default function SignUpPage() {
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || "Account creation failed. Please try again.");
-      setSuccess(payload?.message || "Your account has been created. Continue to sign in.");
-      window.setTimeout(() => router.replace("/sign-in"), 900);
+      const verificationRequired = payload?.verificationRequired === true;
+      setSuccess(payload?.message || (verificationRequired ? "Account created. Check your email to verify your address before signing in." : "Your account has been created. Continue to sign in."));
+      if (!verificationRequired) window.setTimeout(() => router.replace("/sign-in"), 900);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create your account right now.");
     } finally {
