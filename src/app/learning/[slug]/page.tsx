@@ -26,12 +26,9 @@ function LearningTrackContent() {
       const raw = payload?.data ?? payload;
       if (!raw || typeof raw !== "object") throw new Error("The learning path response was empty.");
       const data = raw as Payload;
-      if ("track" in data) {
-        if (!data.track) throw new Error("The learning path was not found.");
-        setTrack(data.track);
-      } else {
-        setTrack(data as Track);
-      }
+      const candidate = "track" in data ? data.track : data;
+      if (!candidate || typeof candidate !== "object") throw new Error("The learning path was not found.");
+      setTrack(candidate as Track);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load this learning path.");
     } finally {
