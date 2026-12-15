@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CurriculumEditor } from "@/components/learning-admin/curriculum-editor";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Track = {
@@ -27,6 +28,7 @@ export default function LearningAdminPage() {
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("all");
   const [editing, setEditing] = useState<Track | null>(null);
+  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [form, setForm] = useState({ title: "", slug: "", description: "", level: "Beginner" });
 
   const loadTracks = useCallback(async () => {
@@ -50,12 +52,14 @@ export default function LearningAdminPage() {
 
   function startCreate() {
     setEditing(null);
+    setSelectedTrackId(null);
     setForm({ title: "", slug: "", description: "", level: "Beginner" });
     setNotice("");
   }
 
   function startEdit(track: Track) {
     setEditing(track);
+    setSelectedTrackId(track.id);
     setForm({ title: track.title, slug: track.slug, description: track.description, level: track.level || "Beginner" });
     setNotice("");
   }
@@ -172,6 +176,7 @@ export default function LearningAdminPage() {
             <p className="mt-4 text-[11px] leading-5 text-slate-500">Publishing is role-protected by the server. This screen never treats a local preview as a saved record.</p>
           </aside>
         </div>
+        {selectedTrackId && <CurriculumEditor trackId={selectedTrackId} />}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] text-slate-400"><span>Mission Sky · Learning Discovery</span><span>Founder: Vikas Kumar · Developer: AI powered</span></footer>
       </div>
     </main>
