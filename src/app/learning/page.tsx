@@ -106,7 +106,7 @@ export default function LearningPage() {
     <main className="min-h-screen bg-[#f7f8fc] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="text-sm font-bold tracking-wide">MISSION AGNI <span className="text-violet-600">/</span> LEARNING</Link>
+          <Link href="/" className="text-sm font-bold tracking-wide">MISSION SKY <span className="text-violet-600">/</span> LEARNING</Link>
           <Link href="/" className="text-sm font-semibold text-slate-500 hover:text-slate-900">← Global portal</Link>
         </div>
       </header>
