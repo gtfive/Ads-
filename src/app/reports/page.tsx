@@ -1,36 +1,33 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { BackendNotice } from "@/components/ui/backend-notice";
-import { PageHeader } from "@/components/ui/page-header";
+
+const reportTypes = [
+  ["Executive performance", "Spend, outcomes, efficiency and period-over-period movement."],
+  ["Channel comparison", "Side-by-side platform performance with normalized currencies and metric definitions."],
+  ["Funnel & conversion", "Traffic quality, conversion stages and attribution limitations."],
+  ["Creative & audience", "Creative formats, audience segments, placements and fatigue indicators."],
+];
 
 export default function ReportsPage() {
-  const [notice, setNotice] = useState("");
-
   return (
     <AppShell active="reports">
-      <main>
-        <PageHeader title="Reports" description="Create and download campaign performance reports." />
-        <BackendNotice title="Report generation API missing" description="Report creation, scheduling, storage and export endpoints are required." />
-        <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6">
-            <h2 className="text-sm font-bold text-slate-900">Create a report</h2>
-            <form onSubmit={(event) => { event.preventDefault(); setNotice("Report creation is not available until the report API is implemented."); }} className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div><label htmlFor="reportName" className="text-xs font-semibold text-slate-700">Report name</label><input id="reportName" required className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" placeholder="Monthly performance" /></div>
-              <div><label htmlFor="format" className="text-xs font-semibold text-slate-700">Format</label><select id="format" className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm"><option>PDF</option><option>CSV</option></select></div>
-              <div><label htmlFor="from" className="text-xs font-semibold text-slate-700">Start date</label><input id="from" type="date" required className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" /></div>
-              <div><label htmlFor="to" className="text-xs font-semibold text-slate-700">End date</label><input id="to" type="date" required className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm" /></div>
-              <div className="sm:col-span-2">
-                <button type="submit" className="h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white">Create report</button>
-              </div>
-            </form>
-            {notice && <p role="alert" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notice}</p>}
+      <main className="space-y-6">
+        <header>
+          <span className="text-[10px] font-bold uppercase tracking-[.16em] text-violet-700">Marketing intelligence</span>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Reports & insights</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Turn validated advertising data into clear reports for founders, marketing teams and clients.</p>
+        </header>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900"><strong>Report generation is not connected yet.</strong> No report will be fabricated or marked as generated until verified source data and the reporting service are available.</div>
+        <section className="grid gap-3 md:grid-cols-2">
+          {reportTypes.map(([title, description]) => <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="text-[10px] font-bold uppercase tracking-wider text-violet-700">Report template</span><h2 className="mt-3 text-sm font-bold text-slate-900">{title}</h2><p className="mt-2 text-xs leading-6 text-slate-500">{description}</p><span className="mt-4 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Available after data connection</span></article>)}
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <h2 className="text-sm font-bold text-slate-900">Report history</h2>
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
+            <h3 className="text-sm font-semibold text-slate-800">No reports yet</h3>
+            <p className="mt-2 text-xs text-slate-500">Connect a read-only advertising data source before generating a report.</p>
+            <Link href="/accounts" className="mt-4 inline-flex text-xs font-bold text-violet-700">Go to data sources →</Link>
           </div>
-          <aside className="rounded-2xl border border-slate-200/80 bg-white p-5">
-            <h2 className="text-sm font-bold text-slate-900">Recent reports</h2>
-            <p className="mt-3 text-xs text-slate-500">No report history is available until the reports API is connected.</p>
-          </aside>
         </section>
       </main>
     </AppShell>
