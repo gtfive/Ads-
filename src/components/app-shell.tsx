@@ -78,7 +78,7 @@ export function AppShell({ active, children }: AppShellProps) {
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100 text-sm font-bold text-violet-700">A</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">Demo workspace</span>
+              <span className="block truncate text-sm font-semibold">Marketing workspace</span>
               <span className="mt-0.5 block text-xs text-slate-500">Demo workspace</span>
             </span>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-slate-400">
@@ -118,8 +118,8 @@ export function AppShell({ active, children }: AppShellProps) {
           <div className="flex items-center gap-3 rounded-xl p-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">AD</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">Demo account</span>
-              <span className="block truncate text-xs text-slate-500">Sample profile</span>
+              <span className="block truncate text-sm font-semibold">Your account</span>
+              <span className="block truncate text-xs text-slate-500">Account profile</span>
             </span>
             <Link href="/profile" aria-label="Account and profile" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
