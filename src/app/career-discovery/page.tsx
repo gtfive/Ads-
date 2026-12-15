@@ -198,19 +198,30 @@ export default function CareerDiscoveryPage() {
   const [language, setLanguage] = useState("hinglish");
 
   useEffect(() => {
+    let frame = 0;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as { answers?: Record<number, number>; skipped?: number[]; index?: number };
-        if (parsed.answers) setAnswers(parsed.answers);
-        if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
-        if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
-        setSaved(true);
+        frame = window.requestAnimationFrame(() => {
+          if (parsed.answers) setAnswers(parsed.answers);
+          if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
+          if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
+          setSaved(true);
+        });
       }
     } catch { /* Ignore invalid local draft. */ }
+    return () => { if (frame) window.cancelAnimationFrame(frame); };
   }, []);
 
-  useEffect(() => { try { const stored = localStorage.getItem("mission-sky-career-language"); if (stored) setLanguage(stored); } catch { /* Ignore unavailable storage. */ } }, []);
+  useEffect(() => {
+    let frame = 0;
+    try {
+      const stored = localStorage.getItem("mission-sky-career-language");
+      if (stored) frame = window.requestAnimationFrame(() => setLanguage(stored));
+    } catch { /* Ignore unavailable storage. */ }
+    return () => { if (frame) window.cancelAnimationFrame(frame); };
+  }, []);
 
   function changeLanguage(value: string) { setLanguage(value); try { localStorage.setItem("mission-sky-career-language", value); } catch { /* Ignore unavailable storage. */ } }
 
