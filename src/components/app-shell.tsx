@@ -89,7 +89,7 @@ export function AppShell({ active, children }: AppShellProps) {
         </div>
 
         <nav aria-label="Main navigation" className="mt-8 px-4">
-          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Manage</p>
+          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Analyze</p>
           <div className="space-y-1">
             {navigation.map((item) => {
               const isActive = active === item.key;
@@ -134,15 +134,15 @@ export function AppShell({ active, children }: AppShellProps) {
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between px-4 sm:px-7 lg:px-9">
-            <Link href="/" aria-label="Back to Mission Agni global portal" className="flex items-center gap-2.5 lg:hidden">
+            <Link href="/" aria-label="Back to Mission Sky global portal" className="flex items-center gap-2.5 lg:hidden">
               <BrandMark />
-              <span className="text-[12px] font-extrabold tracking-wide">MISSION AGNI<span className="text-emerald-600">.</span></span>
+              <span className="text-[12px] font-extrabold tracking-wide">MISSION SKY<span className="text-emerald-600">.</span></span>
             </Link>
             <div className="hidden text-sm text-slate-500 lg:block">
               Workspace <span className="px-2 text-slate-300">/</span>
               <span className="font-semibold text-slate-800">
                 {{
-                  overview: "Overview",
+                  overview: "Marketing Analytics",
                   campaigns: "Campaigns",
                   accounts: "Data sources",
                   analytics: "Analytics",
@@ -157,13 +157,13 @@ export function AppShell({ active, children }: AppShellProps) {
               <Link href="/" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100"><span aria-hidden="true">←</span> Mission Sky Home</Link>
               <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Demo data
+                Analytics preview
               </span>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-700 lg:hidden">AD</span>
             </div>
           </div>
           <nav aria-label="Mission Sky products" className="flex gap-1 overflow-x-auto border-t border-slate-100 bg-slate-50/80 px-4 py-2 sm:px-7 lg:px-9">
-            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/ads" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/ads" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
+            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/analytics" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/analytics" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
           </nav>
           <nav aria-label="Marketing intelligence navigation" className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
             {navigation.map((item) => {
