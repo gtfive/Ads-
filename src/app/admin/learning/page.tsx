@@ -37,6 +37,7 @@ export default function LearningAdminPage() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || `Could not load tracks (HTTP ${response.status}).`);
       const result = unwrap<Track[] | { tracks: Track[] }>(payload);
+      if (!result || typeof result !== "object") throw new Error("The learning catalogue response was empty.");
       setTracks(Array.isArray(result) ? result : result.tracks ?? []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load the learning catalogue.");
