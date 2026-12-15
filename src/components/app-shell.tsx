@@ -38,7 +38,7 @@ const navigation = [
 
 function BrandMark() {
   return (
-    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm shadow-emerald-950/20">
+    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white shadow-sm shadow-blue-950/20">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5">
         <path d="M4 17.5 9.2 12l3.6 3.2L20 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M14.8 7H20v5.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -65,11 +65,11 @@ function NavIcon({ name }: { name: (typeof navigation)[number]["key"] }) {
 
 export function AppShell({ active, children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
+    <div className="min-h-screen bg-[#f3f7fd] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
         <Link href="/" aria-label="Back to Mission Sky global portal" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
           <BrandMark />
-          <span className="min-w-0"><span className="block text-[13px] font-extrabold tracking-wide text-slate-900">MISSION SKY<span className="text-emerald-600">.</span></span><span className="mt-0.5 block text-[10px] font-medium text-slate-500">Marketing Analytics Intelligence</span></span>
+          <span className="min-w-0"><span className="block text-[13px] font-extrabold tracking-wide text-slate-900">MISSION SKY<span className="text-blue-600">.</span></span><span className="mt-0.5 block text-[10px] font-medium text-slate-500">Marketing Analytics Intelligence</span></span>
         </Link>
 
         <div className="px-4 pt-6">
@@ -98,7 +98,7 @@ export function AppShell({ active, children }: AppShellProps) {
                   aria-current={isActive ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold ${
                     isActive
-                      ? "bg-emerald-50 text-emerald-800"
+                      ? "bg-blue-50 text-blue-800"
                       : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
@@ -134,7 +134,7 @@ export function AppShell({ active, children }: AppShellProps) {
           <div className="mx-auto flex h-[68px] max-w-[1480px] items-center justify-between px-4 sm:px-7 lg:px-9">
             <Link href="/" aria-label="Back to Mission Sky global portal" className="flex items-center gap-2.5 lg:hidden">
               <BrandMark />
-              <span className="text-[12px] font-extrabold tracking-wide">MISSION SKY<span className="text-emerald-600">.</span></span>
+              <span className="text-[12px] font-extrabold tracking-wide">MISSION SKY<span className="text-blue-600">.</span></span>
             </Link>
             <div className="hidden text-sm text-slate-500 lg:block">
               Workspace <span className="px-2 text-slate-300">/</span>
@@ -150,7 +150,7 @@ export function AppShell({ active, children }: AppShellProps) {
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <Link href="/" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-100"><span aria-hidden="true">←</span> Mission Sky Home</Link>
+              <Link href="/" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-100"><span aria-hidden="true">←</span> Mission Sky Home</Link>
               <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 sm:flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 Read only
@@ -159,13 +159,13 @@ export function AppShell({ active, children }: AppShellProps) {
             </div>
           </div>
           <nav aria-label="Mission Sky products" className="flex gap-1 overflow-x-auto border-t border-slate-100 bg-slate-50/80 px-4 py-2 sm:px-7 lg:px-9">
-            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/analytics" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/analytics" ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
+            {productNavigation.map((item) => <Link key={item.href} href={item.href} aria-current={item.href === "/analytics" ? "page" : undefined} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${item.href === "/analytics" ? "bg-blue-100 text-blue-900" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}
           </nav>
           <nav aria-label="Marketing Analytics Intelligence navigation" className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
             {navigation.map((item) => {
               const isActive = active === item.key;
               return (
-                <Link key={item.key} href={item.href} aria-current={isActive ? "page" : undefined} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold ${isActive ? "bg-emerald-50 text-emerald-800" : "text-slate-500 hover:bg-slate-50"}`}>
+                <Link key={item.key} href={item.href} aria-current={isActive ? "page" : undefined} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold ${isActive ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-slate-50"}`}>
                   {item.label}
                 </Link>
               );
