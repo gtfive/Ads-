@@ -466,6 +466,41 @@ async function handler(req, res) {
       return json(res, 200, { track: { ...found.rows[0], modules: modules.rows } });
     }
 
+
+    const lessonReadMatch = url.pathname.match(/^\/v1\/learning\/lessons\/([0-9a-f-]{36})$/i);
+    if (method === "GET" && lessonReadMatch) {
+      const current = await requireSession(req);
+      const lesson = await pool.query(
+        "SELECT l.id,l.slug,l.title,l.summary,l.content_blocks AS \"contentBlocks\",l.estimated_minutes AS \"estimatedMinutes\",t.id AS \"trackId\",t.slug AS \"trackSlug\",t.title AS \"trackTitle\" FROM learning_lessons l JOIN learning_tracks t ON t.id=l.track_id JOIN learning_enrollments e ON e.track_id=t.id AND e.user_id=$2 AND e.status IN ('active','completed') WHERE l.id=$1 AND l.status='published' AND t.status='published'",
+        [lessonReadMatch[1], current.user_id],
+      );
+      if (!lesson.rowCount) return json(res, 404, { error: "Lesson not found for an active enrollment", requestId });
+      const resources = await pool.query(
+        "SELECT id,title,url,resource_type AS \"resourceType\",attribution,license_note AS \"licenseNote\" FROM learning_lesson_resources WHERE lesson_id=$1 ORDER BY position",
+        [lessonReadMatch[1]],
+      );
+      return json(res, 200, { lesson: lesson.rows[0], resources: resources.rows });
+    }
+
+    const adminResourceMatch = url.pathname.match(/^\/v1\/admin\/learning\/lessons\/([0-9a-f-]{36})\/resources$/i);
+    if (method === "POST" && adminResourceMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!text(input.title,2,180) || typeof input.url !== "string" || !input.url.startsWith("https://") ||
+          !["article","video","documentation","exercise","tool","other"].includes(input.resourceType) ||
+          !Number.isInteger(input.position) || input.position < 1) {
+        return json(res,400,{error:"Valid resource title, HTTPS URL, resource type and position are required.",requestId});
+      }
+      const created = await pool.query(
+        "INSERT INTO learning_lesson_resources(id,lesson_id,title,url,resource_type,attribution,license_note,position) SELECT $1,l.id,$3,$4,$5,$6,$7,$8 FROM learning_lessons l JOIN learning_tracks t ON t.id=l.track_id WHERE l.id=$2 AND t.status='draft' RETURNING id,lesson_id AS \"lessonId\",title,url,resource_type AS \"resourceType\",attribution,license_note AS \"licenseNote\",position",
+        [randomUUID(),adminResourceMatch[1],input.title.trim(),input.url,input.resourceType,input.attribution ?? null,input.licenseNote ?? null,input.position],
+      );
+      return json(res,created.rowCount?201:404,created.rowCount?{resource:created.rows[0]}:{error:"Lesson in a draft learning path not found",requestId});
+    }
+
     if (method === "POST" && url.pathname === "/v1/learning/enrollments") {
       assertSameOrigin(req);
       const current = await requireSession(req);
