@@ -210,7 +210,13 @@ export default function CareerDiscoveryPage() {
     } catch { /* Ignore invalid local draft. */ }
   }, []);
 
-  useEffect(() => { try { const stored = localStorage.getItem("mission-sky-career-language"); if (stored) setLanguage(stored); } catch { /* Ignore unavailable storage. */ } }, []);\n\n  function changeLanguage(value: string) { setLanguage(value); try { localStorage.setItem("mission-sky-career-language", value); } catch { /* Ignore unavailable storage. */ } }\n\n  const languages = [{ code: "hinglish", label: "Hinglish", native: "Hinglish" }, { code: "hi", label: "Hindi", native: "हिन्दी" }, { code: "en", label: "English", native: "English" }, { code: "bn", label: "Bengali", native: "বাংলা" }, { code: "te", label: "Telugu", native: "తెలుగు" }, { code: "mr", label: "Marathi", native: "मराठी" }, { code: "ta", label: "Tamil", native: "தமிழ்" }, { code: "ur", label: "Urdu", native: "اردو" }, { code: "gu", label: "Gujarati", native: "ગુજરાતી" }, { code: "kn", label: "Kannada", native: "ಕನ್ನಡ" }, { code: "ml", label: "Malayalam", native: "മലയാളം" }, { code: "pa", label: "Punjabi", native: "ਪੰਜਾਬੀ" }];\n\n  const answeredCount = Object.keys(answers).length;
+  useEffect(() => { try { const stored = localStorage.getItem("mission-sky-career-language"); if (stored) setLanguage(stored); } catch { /* Ignore unavailable storage. */ } }, []);
+
+  function changeLanguage(value: string) { setLanguage(value); try { localStorage.setItem("mission-sky-career-language", value); } catch { /* Ignore unavailable storage. */ } }
+
+  const languages = [{ code: "hinglish", label: "Hinglish", native: "Hinglish" }, { code: "hi", label: "Hindi", native: "हिन्दी" }, { code: "en", label: "English", native: "English" }, { code: "bn", label: "Bengali", native: "বাংলা" }, { code: "te", label: "Telugu", native: "తెలుగు" }, { code: "mr", label: "Marathi", native: "मराठी" }, { code: "ta", label: "Tamil", native: "தமிழ்" }, { code: "ur", label: "Urdu", native: "اردو" }, { code: "gu", label: "Gujarati", native: "ગુજરાતી" }, { code: "kn", label: "Kannada", native: "ಕನ್ನಡ" }, { code: "ml", label: "Malayalam", native: "മലയാളം" }, { code: "pa", label: "Punjabi", native: "ਪੰਜਾਬੀ" }];
+
+  const answeredCount = Object.keys(answers).length;
   const skipCount = skipped.length;
   const current = questions[index];
   const progress = Math.round(((answeredCount + skipCount) / questions.length) * 100);
