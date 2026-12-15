@@ -20,6 +20,7 @@ const required = [
   "report_jobs",
   "organization_api_keys",
   "schema_migrations",
+  "auth_rate_limits",
   "platform_admins",
   "learning_tracks",
   "learning_modules",
