@@ -22,7 +22,7 @@ const metrics = ["Spend", "Impressions", "Reach", "Clicks", "CTR", "CPC", "Conve
 
 export default function AnalyticsPage() {
   return (
-    <AppShell active="analytics">
+    <AppShell active="overview">
       <main className="space-y-7">
         <section className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
