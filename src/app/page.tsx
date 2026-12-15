@@ -99,7 +99,7 @@ export default function Home() {
       </header>
 
       <section className="relative isolate min-h-[470px] overflow-hidden bg-[#071b34] sm:min-h-[520px] lg:min-h-[590px]">
-        <div className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2400&q=90')" }} />
+        <div className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=2400&q=90')" }} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/70 to-[#06172f]/15" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06172f]/65 via-transparent to-[#06172f]/10" />
         <div className="mx-auto flex min-h-[470px] max-w-[1440px] items-center px-5 py-16 sm:min-h-[520px] sm:px-10 lg:min-h-[590px] lg:px-16">
