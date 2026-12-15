@@ -25,8 +25,15 @@ export default function LearningTrackPage() {
       const response = await fetch(`/api/v1/learning/tracks/${encodeURIComponent(slug)}`, { credentials: "same-origin", cache: "no-store" });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || "This learning path could not be loaded.");
-      const data: Payload = payload?.data ?? payload;
-      setTrack("track" in data ? data.track ?? null : data);
+      const raw = payload?.data ?? payload;
+      if (!raw || typeof raw !== "object") throw new Error("The learning path response was empty.");
+      const data = raw as Payload;
+      if ("track" in data) {
+        if (!data.track) throw new Error("The learning path was not found.");
+        setTrack(data.track);
+      } else {
+        setTrack(data as Track);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load this learning path.");
     } finally {
