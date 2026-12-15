@@ -229,9 +229,9 @@ export default function CareerDiscoveryPage() {
     if (index < questions.length - 1) setIndex(index + 1);
   }
 
-  function saveProgress() {
+  function saveProgress(nextIndex = index) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index: nextIndex }));
       setSaved(true);
     } catch { setSaved(false); }
   }
@@ -268,7 +268,7 @@ export default function CareerDiscoveryPage() {
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: progress + "%" }} /></div>
       <p className="mt-8 text-xl font-bold leading-8 sm:text-2xl">{current.prompt}</p><p className="mt-2 text-xs text-slate-500">How much does this statement describe you?</p>
       <div className="mt-6 grid gap-2 sm:grid-cols-5">{scale.map((option) => <button key={option.value} onClick={() => choose(option.value)} className={`rounded-xl border px-3 py-4 text-left transition hover:border-blue-400 hover:bg-blue-50 ${answers[index] === option.value ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white"}`}><span className="block text-lg font-extrabold text-blue-700">{option.value}</span><span className="mt-1 block text-[10px] font-semibold text-slate-600">{option.label}</span></button>)}</div>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={() => setIndex(index - 1)} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Previous</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip</button><button onClick={() => { saveProgress(); if (index < questions.length - 1) setIndex(index + 1); }} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Save & continue</button><button onClick={finish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">See my career matches</button></div></div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={() => setIndex(index - 1)} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Previous</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip</button><button onClick={() => { const nextIndex = Math.min(index + 1, questions.length - 1); saveProgress(nextIndex); setIndex(nextIndex); }} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Save & continue</button><button onClick={finish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">See my career matches</button></div></div>
       {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">Progress saved on this device.</p>}
     </section>
     <p className="mt-5 text-center text-[11px] text-slate-500">You control your answers. Skipped questions are not counted against you.</p>
