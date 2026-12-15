@@ -30,7 +30,7 @@ const productNavigation = [
 ] as const;
 
 const navigation = [
-  { label: "Intelligence", href: "/analytics", key: "overview" },
+  { label: "Intelligence", href: "/analytics", key: "analytics" },
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
   { label: "Reports", href: "/reports", key: "reports" },
   { label: "Team", href: "/organization", key: "organization" },
