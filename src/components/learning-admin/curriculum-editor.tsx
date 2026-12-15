@@ -17,8 +17,6 @@ export function CurriculumEditor({ trackId }: { trackId: string }) {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await fetch(`/api/v1/admin/learning/tracks/${encodeURIComponent(trackId)}`, { credentials: "same-origin", cache: "no-store" });
       const payload = await response.json().catch(() => null);
@@ -70,7 +68,7 @@ export function CurriculumEditor({ trackId }: { trackId: string }) {
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold tracking-[.16em] text-violet-700">CURRICULUM BUILDER</p><h2 className="mt-1 text-lg font-semibold">Modules and lessons</h2><p className="mt-1 text-xs text-slate-500">Add the learning structure before publishing the path.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50">Refresh curriculum</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold tracking-[.16em] text-violet-700">CURRICULUM BUILDER</p><h2 className="mt-1 text-lg font-semibold">Modules and lessons</h2><p className="mt-1 text-xs text-slate-500">Add the learning structure before publishing the path.</p></div><button type="button" onClick={() => { setLoading(true); void load(); }} disabled={loading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50">Refresh curriculum</button></div>
       {error && <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</p>}
       <form onSubmit={addModule} className="mt-5 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_auto]">
