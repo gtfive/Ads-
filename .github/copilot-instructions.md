@@ -1,17 +1,17 @@
-# Mission Agni — Copilot Instructions
+# Mission Sky — Copilot Instructions
 
 ## Project lock
-- This is the existing Mission Agni repository: `gtfive/Ads-`.
-- Work only on `feature/global-digital-studio-frontend` unless the founder explicitly authorizes another branch.
+- This is the existing Mission Sky repository: `gtfive/Ads-`.
+- For this task, work only on `fix/mission-sky-brand-navigation`; do not write to `feature/global-digital-studio-frontend`.
 - Never create a replacement app, repository, duplicate project folder, or new Next.js scaffold.
 - Never switch repositories or branches silently. If repository or branch identity differs, stop and report it.
 - Reuse existing routes, components, types and utilities. Inspect before creating or replacing files.
 
 ## Product identity
-- Mission Agni is an AI-powered Learning Discovery Platform.
+- Mission Sky is the Global AI Technology Ecosystem. Learning Discovery is its first launch product.
 - Learning Discovery is the only initial launch product.
 - AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center are roadmap products until their functionality is actually implemented and verified.
-- Do not position Mission Agni as an advertising agency or campaign-management product.
+- Do not position Mission Sky as an advertising agency or campaign-management product.
 - Legacy Ads routes/data may remain during migration, but must not be presented as the flagship product.
 
 ## Safety and authorization
@@ -34,7 +34,7 @@
 4. Implement authentication/session requirements only when they are necessary for learner progress persistence; never use fake login success or local-only data as production persistence.
 5. Add focused tests for validation, learning catalogue/detail, progress rules and API error states. Run `npm ci` and `npm run check`; fix failures before reporting completion.
 6. Keep future ecosystem workspaces visible but mark them `In Development` or `Coming Soon`. Their preview pages must clearly distinguish proposal/demo content from working features.
-7. Remove campaign-management promotion from Mission Agni's primary navigation and launch messaging. Preserve legacy files/routes unless the founder explicitly approves removal.
+7. Remove campaign-management promotion from Mission Sky's primary navigation and launch messaging. Preserve legacy files/routes unless the founder explicitly approves removal.
 8. Do not invent course content, learner metrics, testimonials, certifications, AI capabilities or live integrations. Label all seeded content as sample content.
 9. Do not deploy or merge. Work only on the authorized feature branch and report exact files, commit SHA, checks and known gaps.
 
