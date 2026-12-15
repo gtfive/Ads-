@@ -8,10 +8,10 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
   products: {
     title: "Explore Mission Sky products",
     desc: "A connected ecosystem of focused digital workspaces. Explore each product, understand what it is designed to do, and see its current preview status.",
-    note: "This directory is a product roadmap and frontend preview. Only the Ads workspace currently has a more developed interactive demo. Other products are previews; their live services and backend connections are not active.",
+    note: "This directory is a product roadmap and frontend preview. The Marketing Analytics workspace is an evolving product preview; live data integrations are not connected yet. Other products are previews; their live services and backend connections are not active.",
     items: [
       ["Learning Discovery", "Guided learning, skill paths and practical projects.", "/learning", "Preview"],
-      ["Ads Campaign Management", "Campaign planning, account workspaces and performance workflows.", "/ads", "Interactive demo"],
+      ["Marketing Analytics Intelligence", "Cross-platform marketing analytics, attribution, performance intelligence and reporting.", "/analytics", "Analytics preview"],
       ["AI Studio", "Creative image, video, writing and design workflows.", "/ai-studio", "Planned preview"],
       ["AI Assistant", "Task-focused AI conversations, knowledge and productivity.", "/ai-assistant", "Planned preview"],
       ["API & Integrations", "A future hub for connecting approved external services.", "/integrations", "Planned preview"],

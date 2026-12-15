@@ -6,7 +6,7 @@
 
 - **Learning Discovery:** primary launch product; current catalogue and learning-path UI include sample/preview content. Do not treat sample tracks as a production course library.
 - **AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center:** roadmap products; capabilities must be labelled as in development or coming soon until implemented and verified.
-- Legacy campaign-management routes may remain in the repository during transition, but they are not the Mission Sky product identity or launch focus.
+- **Marketing Analytics Intelligence:** a separate read-oriented product workspace for cross-platform paid-media measurement and reporting. Campaign creation, editing, launching, pausing and budget changes are explicitly out of scope. Live ad-platform connectors and analytics ingestion are not yet active.
 
 ## Current technical foundation
 
@@ -60,4 +60,4 @@ The application runs locally at `http://localhost:3000`.
 2. Complete the first real Learning Discovery learning journey and content.
 3. Add minimum secure backend capabilities for accounts and synced progress where needed.
 4. Add feedback, privacy documentation, security checks and production monitoring.
-5. Expand the own-AI, Knowledge Engine and Agent capabilities after the learning product is validated.
+5. Build read-only Marketing Analytics connectors, normalized metrics, reporting and evidence-backed insights after the Learning Discovery foundation is stable.\n6. Expand the own-AI, Knowledge Engine and Agent capabilities after the learning product is validated.

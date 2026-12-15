@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/global-digital-studio-frontend]
+    branches: [feature/global-digital-studio-frontend, feat/mission-sky-marketing-intelligence]
 
 permissions:
   contents: read

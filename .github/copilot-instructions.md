@@ -14,7 +14,7 @@
 - Do not position Mission Sky as an advertising agency or campaign-management product.
 - Legacy Ads routes/data may remain during migration, but must not be presented as the flagship product.
 
-## Safety and authorization
+## Marketing Analytics Intelligence boundary\n- The old Ads Campaign Management module is retired from the product UI. Use the Marketing & Campaign Analytics workspace as its replacement.\n- This workspace is read-only: do not build campaign creation, edit, launch, pause, delete, budget or bid mutation workflows.\n- Prefer read-only ad-platform OAuth scopes. Never claim a platform is connected until OAuth, encrypted server-side token storage and a successful sync are verified.\n- Do not display fabricated campaign metrics. Use explicit empty states until verified source data is ingested.\n- Keep legacy campaign data non-destructively until a reviewed migration maps it into the analytics data model.\n\n## Safety and authorization
 - Do not merge, deploy, change production settings, activate paid services/GPU, or delete files/resources without explicit founder approval.
 - Do not modify backend, database or authentication when a task is explicitly frontend-only.
 - Preserve existing user work; inspect diffs before overwriting.
