@@ -159,18 +159,15 @@ export default function LearningPage() {
           <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-amber-800">{catalogueMode === "live" ? "LIVE CATALOGUE" : catalogueMode === "loading" ? "LOADING CATALOGUE" : "SAMPLE CONTENT"}</span>
         </div>
 
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl bg-[#111827] p-5 text-white sm:col-span-2">
-            <p className="text-xs text-slate-400">YOUR LEARNING SPACE</p>
-            <h2 className="mt-3 text-2xl font-semibold">Learn. Practice. Build.</h2>
-            <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">Choose a path, understand its milestones and work toward an outcome you can demonstrate.</p>
-            <div className="mt-6 flex flex-wrap gap-2"><span className="rounded-lg bg-white/10 px-3 py-2 text-xs">Structured paths</span><span className="rounded-lg bg-white/10 px-3 py-2 text-xs">Practical outcomes</span><span className="rounded-lg bg-white/10 px-3 py-2 text-xs">Self-paced preview</span></div>
+        <section className="relative mt-8 min-h-[260px] overflow-hidden rounded-[28px] bg-[#071b34] shadow-[0_24px_60px_rgba(7,27,52,.18)] sm:min-h-[300px]">
+          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2000&q=90')" }} />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/75 to-[#06172f]/15" />
+          <div className="relative flex min-h-[260px] items-center px-6 py-9 text-white sm:min-h-[300px] sm:px-10">
+            <div className="max-w-2xl"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-200">MISSION SKY · LEARNING DISCOVERY</p><h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Explore Our Learning Paths</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">Choose from curated learning paths designed to help you build in-demand skills and achieve your goals.</p>
+              <label className="mt-5 flex max-w-md items-center gap-3 rounded-full bg-white px-4 py-3 text-slate-500 shadow-lg"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 flex-1 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400" /></label>
+            </div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs text-slate-500">Learning catalogue</p>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">{catalogue.length.toString().padStart(2, "0")}</p>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Sample paths across AI, technology, product and business.</p>
-          </div>
+          <span className="absolute bottom-5 right-6 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur">{catalogue.length} learning paths</span>
         </section>
 
         <section className="mt-12">
@@ -195,9 +192,13 @@ export default function LearningPage() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
             {filteredTracks.map((track, index) => (
-              <article key={track.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${selectedId === track.id ? "border-blue-300 ring-2 ring-blue-100" : "border-slate-200"}`}>
-                <div className={`h-2 bg-gradient-to-r ${track.tone}`} />
-                <div className="p-6">
+              <article key={track.id} className={`group overflow-hidden rounded-2xl border bg-white shadow-[0_10px_32px_rgba(15,35,70,.06)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_45px_rgba(15,35,70,.12)] ${selectedId === track.id ? "border-blue-300 ring-2 ring-blue-100" : "border-slate-200"}`}>
+                <div className="relative h-[150px] overflow-hidden bg-slate-100">
+                  <div className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-105" style={{ backgroundImage: `url("${["https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1000&q=85","https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=85"][index % 6]}")` }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 to-transparent" />
+                  <span className="absolute bottom-3 left-4 rounded-full border border-white/25 bg-slate-950/45 px-3 py-1 text-[9px] font-bold text-white backdrop-blur">{track.category}</span>
+                </div>
+                <div className="p-5">
                   <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-blue-700">PATH {String(index + 1).padStart(2, "0")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{track.level}</span></div>
                   <p className="mt-4 text-[10px] font-bold uppercase tracking-[.12em] text-slate-400">{track.category}</p>
                   <h3 className="mt-2 text-xl font-semibold">{track.name}</h3>
