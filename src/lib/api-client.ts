@@ -22,7 +22,7 @@ export class ApiClient {
   }
 
   async request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
-    if (!path.startsWith("/") || path.startsWith("//")) {
+    if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\\\") || /[\\r\\n]/.test(path)) {
       return { ok: false, error: new ApiError(400, "API paths must be same-origin absolute paths.") };
     }
 
