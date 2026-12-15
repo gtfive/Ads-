@@ -7,12 +7,12 @@ import { Suspense, useEffect, useState } from "react";
 function VerifyEmailContent() {
   const params = useSearchParams();
   const token = params.get("token") || "";
-  const [state, setState] = useState<"loading" | "success" | "error">("loading");
-  const [message, setMessage] = useState("Verifying your email address…");
+  const [state, setState] = useState<"loading" | "success" | "error">(token ? "loading" : "error");
+  const [message, setMessage] = useState(token ? "Verifying your email address…" : "This verification link is missing its token.");
 
   useEffect(() => {
     let active = true;
-    if (!token) { setState("error"); setMessage("This verification link is missing its token."); return; }
+    if (!token) return;
     fetch("/api/v1/auth/verify-email", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
       .then(async (response) => {
         const payload = await response.json().catch(() => null);
