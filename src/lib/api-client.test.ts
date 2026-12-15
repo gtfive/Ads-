@@ -10,7 +10,7 @@ describe("ApiClient", () => {
     const client = new ApiClient();
     const result = await client.request<{ ok: boolean }>("/api/v1/profile");
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/v1/profile", expect.objectContaining({ credentials: "include" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/profile", expect.objectContaining({ credentials: "same-origin" }));
     expect(result).toEqual({ ok: true, data: { ok: true } });
   });
 
