@@ -1,12 +1,12 @@
-# Mission Agni
+# Mission Sky
 
-**Mission Agni is an AI-powered Learning Discovery Platform.** The first launch focus is a useful, accessible learning discovery experience. The wider AI ecosystem is being developed in stages.
+**Mission Sky is an AI-powered Learning Discovery Platform.** The first launch focus is a useful, accessible learning discovery experience. The wider AI ecosystem is being developed in stages.
 
 ## Product status
 
 - **Learning Discovery:** primary launch product; current catalogue and learning-path UI include sample/preview content. Do not treat sample tracks as a production course library.
 - **AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center:** roadmap products; capabilities must be labelled as in development or coming soon until implemented and verified.
-- Legacy campaign-management routes may remain in the repository during transition, but they are not the Mission Agni product identity or launch focus.
+- Legacy campaign-management routes may remain in the repository during transition, but they are not the Mission Sky product identity or launch focus.
 
 ## Current technical foundation
 
