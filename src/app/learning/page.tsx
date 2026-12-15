@@ -8,7 +8,7 @@ type Track = {
   slug?: string;
   name: string;
   category: string;
-  level: "Beginner" | "Intermediate" | "Founder";
+  level: "Beginner" | "Intermediate" | "Advanced" | "Founder";
   duration: string;
   description: string;
   outcome: string;
@@ -85,7 +85,7 @@ const tracks: Track[] = [
   },
 ];
 
-const levels = ["All levels", "Beginner", "Intermediate", "Founder"] as const;
+const levels = ["All levels", "Beginner", "Intermediate", "Advanced", "Founder"] as const;
 
 export default function LearningPage() {
   const [query, setQuery] = useState("");
@@ -108,7 +108,7 @@ export default function LearningPage() {
           slug: String(item.slug ?? item.id ?? ""),
           name: String(item.title ?? item.name ?? "Learning path"),
           category: String(item.category ?? "Learning"),
-          level: (["Beginner", "Intermediate", "Founder"].includes(String(item.level)) ? String(item.level) : "Beginner") as Track["level"],
+          level: (["Beginner", "Intermediate", "Advanced", "Founder"].includes(String(item.level)) ? String(item.level) : "Beginner") as Track["level"],
           duration: item.modulesCount ? `${String(item.modulesCount)} modules` : "Self-paced",
           description: String(item.description ?? ""),
           outcome: String(item.outcome ?? item.description ?? "Build practical skills through structured learning."),
