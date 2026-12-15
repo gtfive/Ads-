@@ -81,6 +81,12 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
   assert.equal(lessonResponse.status, 201);
   const lesson = (await lessonResponse.json()).lesson;
 
+  const resourceResponse = await fetch(`${baseUrl}/v1/admin/learning/lessons/${lesson.id}/resources`, {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ title: "Test reference", url: "https://example.org/learning-test", resourceType: "documentation", attribution: "Automated test", licenseNote: "Test-only URL", position: 1 }),
+  });
+  assert.equal(resourceResponse.status, 201);
+
   const publishLesson = await fetch(`${baseUrl}/v1/admin/learning/lessons/${lesson.id}`, {
     method: "PATCH", headers: adminHeaders, body: JSON.stringify({ status: "published" }),
   });
@@ -105,6 +111,13 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
   });
   assert.equal(enrollmentResponse.status, 201);
   const enrollment = (await enrollmentResponse.json()).enrollment;
+
+  const lessonRead = await fetch(`${baseUrl}/v1/learning/lessons/${lesson.id}`, { headers: learnerHeaders });
+  assert.equal(lessonRead.status, 200);
+  const lessonPayload = await lessonRead.json();
+  assert.equal(lessonPayload.lesson.id, lesson.id);
+  assert.equal(lessonPayload.resources.length, 1);
+
 
   const saved = await fetch(`${baseUrl}/v1/learning/enrollments/${enrollment.id}/lessons/${lesson.id}/progress`, {
     method: "PUT", headers: learnerHeaders, body: JSON.stringify({ status: "completed" }),
