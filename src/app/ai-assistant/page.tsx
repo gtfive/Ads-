@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 
 type WorkspaceMode = "Ask" | "Plan" | "Analyze" | "Build";
@@ -51,6 +51,7 @@ export default function AIAssistantPage() {
   const [language, setLanguage] = useState("Match my message");
   const [customInstruction, setCustomInstruction] = useState("Use simple language. Ask before making assumptions. Be honest when you are unsure.");
   const [showSaved, setShowSaved] = useState(false);
+  const messageSequence = useRef(0);
 
   const activeConversation = conversations.find((chat) => chat.id === activeId) ?? conversations[0];
   const messages = activeConversation.messages;
@@ -66,7 +67,8 @@ export default function AIAssistantPage() {
   }
 
   function newConversation() {
-    const chat = makeConversation(`chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+    const nextId = ++messageSequence.current;
+    const chat = makeConversation(`chat-${nextId}`);
     setConversations((current) => [chat, ...current]);
     setActiveId(chat.id);
     setMessage("");
@@ -80,8 +82,9 @@ export default function AIAssistantPage() {
     const trimmed = value.trim();
     if (!trimmed && !attachment) return;
     const userText = [trimmed, attachment ? `[Local attachment preview: ${attachment.name}]` : ""].filter(Boolean).join("\n");
-    const userMessage: Message = { id: `user-${Date.now()}`, role: "user", text: userText };
-    const response: Message = { id: `assistant-${Date.now()}`, role: "assistant", label: `LOCAL ${mode.toUpperCase()} PREVIEW`, text: localPreview(trimmed || "Review the attached file", mode) };
+    const nextId = ++messageSequence.current;
+    const userMessage: Message = { id: `user-${nextId}`, role: "user", text: userText };
+    const response: Message = { id: `assistant-${nextId}`, role: "assistant", label: `LOCAL ${mode.toUpperCase()} PREVIEW`, text: localPreview(trimmed || "Review the attached file", mode) };
     updateActiveMessages((current) => [...current, userMessage, response]);
     setMessage("");
     setAttachment(null);
