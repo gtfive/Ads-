@@ -102,3 +102,6 @@ CREATE INDEX learning_progress_enrollment_idx ON learning_lesson_progress(enroll
 
 CREATE TRIGGER learning_tracks_set_updated_at BEFORE UPDATE ON learning_tracks FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER learning_modules_set_updated_at BEFORE UPDATE ON learning_modules FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER learning_lessons_set_updated_at BEFORE UPDATE ON learning_lessons FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER learning_enrollments_set_updated_at BEFORE UPDATE ON learning_enrollments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER learning_progress_set_updated_at BEFORE UPDATE ON learning_lesson_progress FOR EACH ROW EXECUTE FUNCTION set_updated_at();
