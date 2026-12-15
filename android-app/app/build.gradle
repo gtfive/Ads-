@@ -30,6 +30,14 @@ android {
     }
 }
 
+configurations.configureEach {
+    // AndroidX Browser currently brings older split Kotlin stdlib artifacts
+    // transitively. Exclude them because the unified stdlib already contains
+    // these classes and Android's duplicate-class check otherwise fails.
+    exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"
+    exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8"
+}
+
 dependencies {
     implementation "androidx.browser:browser:1.9.0"
 }
