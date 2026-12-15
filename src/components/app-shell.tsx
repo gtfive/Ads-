@@ -19,7 +19,7 @@ type AppShellProps = {
 const productNavigation = [
   { label: "Portal", href: "/" },
   { label: "Learning", href: "/learning" },
-  { label: "Ads", href: "/ads" },
+  { label: "Marketing Analytics", href: "/analytics" },
   { label: "AI Studio", href: "/ai-studio" },
   { label: "AI Assistant", href: "/ai-assistant" },
   { label: "Integrations", href: "/integrations" },
@@ -31,10 +31,8 @@ const productNavigation = [
 ] as const;
 
 const navigation = [
-  { label: "Overview", href: "/ads", key: "overview" },
-  { label: "Insights", href: "/campaigns", key: "campaigns" },
-  { label: "Ad accounts", href: "/accounts", key: "accounts" },
-  { label: "Intelligence", href: "/analytics", key: "analytics" },
+  { label: "Overview", href: "/analytics", key: "overview" },
+  { label: "Data sources", href: "/accounts", key: "accounts" },
   { label: "Reports", href: "/reports", key: "reports" },
   { label: "Team", href: "/organization", key: "organization" },
   { label: "Notifications", href: "/notifications", key: "notifications" },
@@ -146,7 +144,7 @@ export function AppShell({ active, children }: AppShellProps) {
                 {{
                   overview: "Overview",
                   campaigns: "Campaigns",
-                  accounts: "Ad accounts",
+                  accounts: "Data sources",
                   analytics: "Analytics",
                   reports: "Reports",
                   organization: "Team",
