@@ -19,8 +19,6 @@ export default function LearningTrackPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await fetch(`/api/v1/learning/tracks/${encodeURIComponent(slug)}`, { credentials: "same-origin", cache: "no-store" });
       const payload = await response.json().catch(() => null);
