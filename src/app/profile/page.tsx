@@ -21,6 +21,7 @@ export default function ProfilePage() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || (response.status === 401 ? "Sign in to view your account." : "Unable to load your profile."));
       const data = payload?.data ?? payload;
+      if (!data || typeof data !== "object") throw new Error("The profile response was empty.");
       setProfile(data?.profile ?? data?.user ?? data);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your profile.");
