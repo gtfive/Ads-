@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 type Dimension = "creative" | "analytical" | "technical" | "people" | "business" | "practical" | "research" | "communication" | "leadership" | "design" | "helping" | "independent";
-type Question = { section: string; dimension: Dimension; prompt: string };
-type Career = { title: string; dimensions: Dimension[]; description: string; courses: string[]; href: string };
+type Category = "technology" | "creative" | "business" | "healthcare" | "teaching" | "government" | "finance";
+type AnswerOption = { label: string; points: Partial<Record<Category, number>>; reason: string };
+type Question = { section: string; dimension: Dimension; prompt: string; options: AnswerOption[] };
+type Career = { title: string; category: Category; description: string; jobs: string[]; courses: string[]; nextSteps: string[] };
 
 const groups: { section: string; dimension: Dimension; prompts: string[] }[] = [
   { section: "Interests & Curiosity", dimension: "creative", prompts: [
@@ -154,35 +156,42 @@ const groups: { section: string; dimension: Dimension; prompts: string[] }[] = [
   ]}
 ];
 
-const questions: Question[] = groups.flatMap((group) => group.prompts.map((prompt) => ({ section: group.section, dimension: group.dimension, prompt })));
+const categoryOptions: AnswerOption[] = [
+  { label: "Mujhe technology, AI aur digital tools ke saath naye solutions banana pasand hai.", points: { technology: 3, finance: 1 }, reason: "Technology aur digital problem-solving mein aapki ruchi dikhata hai." },
+  { label: "Mujhe creative ideas, design aur naye concepts par kaam karna pasand hai.", points: { creative: 3, business: 1 }, reason: "Creative thinking aur design-oriented kaam ki taraf rujhan dikhata hai." },
+  { label: "Mujhe logon ki madad, care aur unhe sikhana meaningful lagta hai.", points: { healthcare: 2, teaching: 2 }, reason: "People-focused, care aur learning roles ki taraf rujhan dikhata hai." },
+  { label: "Mujhe planning, data, rules aur logical decisions lena pasand hai.", points: { government: 2, finance: 2 }, reason: "Structured analysis, governance aur finance-oriented kaam ki taraf rujhan dikhata hai." },
+  { label: "Mujhe business ideas, customers aur growth ke baare mein sochna pasand hai.", points: { business: 3, creative: 1 }, reason: "Entrepreneurship, market understanding aur business growth ki taraf rujhan dikhata hai." },
+  { label: "Mujhe science, health aur real-life problems ko samajhna pasand hai.", points: { healthcare: 3, technology: 1 }, reason: "Science, health aur evidence-based problem solving ki taraf rujhan dikhata hai." },
+  { label: "Mujhe numbers, research aur financial decisions samajhna pasand hai.", points: { finance: 3, government: 1 }, reason: "Finance, analytics aur research-based decisions ki taraf rujhan dikhata hai." }
+];
+
+const questions: Question[] = groups.flatMap((group) => group.prompts.map((prompt, index) => {
+  const seed = questionsSeed(group.section, prompt, index);
+  const options = [0, 1, 2, 3].map((offset) => categoryOptions[(seed + offset) % categoryOptions.length]);
+  return { section: group.section, dimension: group.dimension, prompt, options };
+}));
+function questionsSeed(section: string, prompt: string, index: number) {
+  return (section.length + prompt.length + index * 3) % categoryOptions.length;
+}
 
 const careers: Career[] = [
-  { title: "AI & Automation Specialist", dimensions: ["technical", "analytical", "research"], description: "Explore how AI tools and automated workflows can solve practical problems. Start with digital foundations, responsible AI and workflow projects.", courses: ["AI foundations", "Automation basics", "Data literacy"], href: "/learning" },
-  { title: "Software & Web Developer", dimensions: ["technical", "analytical", "practical"], description: "Build websites, applications and digital systems through structured technical practice and a project portfolio.", courses: ["Web development", "Programming fundamentals", "Database basics"], href: "/learning" },
-  { title: "Data Analyst", dimensions: ["analytical", "research", "technical"], description: "Turn information into useful insights with spreadsheets, data tools, visualisation and clear reasoning.", courses: ["Data analytics", "Statistics foundations", "Data visualisation"], href: "/learning" },
-  { title: "Digital Marketing Strategist", dimensions: ["business", "creative", "analytical", "communication"], description: "Combine customer understanding, content, campaigns and measurement to help products reach the right audience.", courses: ["Digital marketing", "Content strategy", "Marketing analytics"], href: "/learning" },
-  { title: "UI/UX & Product Designer", dimensions: ["design", "creative", "people", "analytical"], description: "Research user needs and shape clear, accessible digital experiences through design and testing.", courses: ["UI design", "UX research", "Product thinking"], href: "/learning" },
-  { title: "Entrepreneur / Product Founder", dimensions: ["business", "leadership", "independent", "creative"], description: "Find meaningful problems, validate solutions, communicate value and build products with disciplined experiments.", courses: ["Entrepreneurship", "Customer discovery", "Product management"], href: "/learning" },
-  { title: "Project & Operations Manager", dimensions: ["leadership", "people", "practical", "analytical"], description: "Coordinate people, timelines and processes to deliver reliable outcomes.", courses: ["Project management", "Operations basics", "Communication"], href: "/learning" },
-  { title: "Educator / Learning Facilitator", dimensions: ["helping", "communication", "research", "people"], description: "Help others learn through clear explanations, structured resources and supportive guidance.", courses: ["Instructional design", "Communication", "Learning design"], href: "/learning" },
-  { title: "Content Creator & Communicator", dimensions: ["creative", "communication", "design", "independent"], description: "Create useful stories, media and educational content for a defined audience and purpose.", courses: ["Content creation", "Storytelling", "Digital design"], href: "/learning" },
-  { title: "Business Development & Sales", dimensions: ["communication", "people", "business", "leadership"], description: "Understand customer needs, build relationships and connect useful solutions to real demand.", courses: ["Sales fundamentals", "Negotiation", "Business communication"], href: "/learning" },
-  { title: "Research & Insights Associate", dimensions: ["research", "analytical", "communication", "helping"], description: "Investigate questions, assess evidence and communicate findings that support better decisions.", courses: ["Research methods", "Data literacy", "Report writing"], href: "/learning" },
-  { title: "Skilled Technical Operations", dimensions: ["practical", "technical", "analytical", "independent"], description: "Apply technical knowledge, careful processes and troubleshooting to keep systems and services working.", courses: ["Technical foundations", "Quality and safety", "Troubleshooting"], href: "/learning" }
+  { title: "Technology & AI", category: "technology", description: "AI, software, automation aur digital systems ke through real problems solve karne wale career explore karein.", jobs: ["AI Specialist", "Software Developer", "Cybersecurity Analyst", "Cloud Engineer"], courses: ["AI Foundations", "Programming & Web Development", "Data and Cloud Basics"], nextSteps: ["Digital aur computer fundamentals strong karein.", "Ek beginner-friendly coding ya AI course complete karein.", "Ek chhota practical project bana kar portfolio mein rakhein."] },
+  { title: "Creative & Design", category: "creative", description: "Visual communication, product experience aur original ideas ko useful design mein badalne wale roles.", jobs: ["UI/UX Designer", "Graphic Designer", "Product Designer", "Content Creator"], courses: ["Graphic Design", "UI/UX Design", "Visual Storytelling"], nextSteps: ["Design basics aur visual principles seekhein.", "3 sample designs ya case studies banayein.", "Feedback lekar portfolio improve karein."] },
+  { title: "Business & Entrepreneurship", category: "business", description: "Customer problems samajhna, business opportunities pehchanna aur products ya services grow karna.", jobs: ["Entrepreneur", "Business Analyst", "Marketing Strategist", "Business Development Executive"], courses: ["Entrepreneurship", "Digital Marketing", "Product Management"], nextSteps: ["Ek real customer problem identify karein.", "Market aur customer research karein.", "Small low-cost experiment se idea validate karein."] },
+  { title: "Healthcare & Science", category: "healthcare", description: "Health, life sciences aur scientific problem-solving se judi study aur career directions.", jobs: ["Healthcare Professional", "Lab Technician", "Research Assistant", "Public Health Worker"], courses: ["Biology Foundations", "Health Sciences", "Research Methods"], nextSteps: ["Apni education eligibility aur required subjects check karein.", "Recognised healthcare/science pathways compare karein.", "Field ke qualified professionals se career reality samjhein."] },
+  { title: "Teaching & Social Service", category: "teaching", description: "Logon ko sikhana, guide karna aur communities ke learning ya wellbeing outcomes improve karna.", jobs: ["Teacher", "Learning Facilitator", "Trainer", "Community Program Associate"], courses: ["Communication Skills", "Instructional Design", "Education Foundations"], nextSteps: ["Communication aur subject knowledge improve karein.", "Kisi topic ko kisi learner ko samjha kar practice karein.", "Teaching ya social-work ki recognised qualifications research karein."] },
+  { title: "Government & Law", category: "government", description: "Public service, law, policy, governance aur structured decision-making se judi directions.", jobs: ["Civil Services Aspirant", "Legal Assistant", "Policy Researcher", "Compliance Associate"], courses: ["Civics & Constitution", "Legal Studies Foundations", "Public Administration"], nextSteps: ["Target role ki official eligibility aur exam pattern dekhein.", "Reading, reasoning aur writing ki daily practice karein.", "Official syllabus ke hisaab se realistic study plan banayein."] },
+  { title: "Finance & Analytics", category: "finance", description: "Numbers, financial systems, data aur evidence ke basis par organisations ko decisions lene mein madad karna.", jobs: ["Financial Analyst", "Accountant", "Data Analyst", "Risk Analyst"], courses: ["Financial Literacy", "Excel & Data Analytics", "Accounting Foundations"], nextSteps: ["Maths, spreadsheets aur data basics practise karein.", "Ek sample budget ya data analysis project banayein.", "Role ke hisaab se recognised certifications aur qualifications compare karein."] }
 ];
 
-const scale = [
-  { value: 1, label: "Not like me" },
-  { value: 2, label: "A little" },
-  { value: 3, label: "Sometimes" },
-  { value: 4, label: "Mostly" },
-  { value: 5, label: "Very much" }
-];
-
-const STORAGE_KEY = "mission-sky-career-discovery-v1";
+const STORAGE_KEY = "mission-sky-career-discovery-v2";
+const MIN_ANSWERS = 80;
+const MAX_SKIPS = 40;
 
 export default function CareerDiscoveryPage() {
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [skipped, setSkipped] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
   const [showResults, setShowResults] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -191,8 +200,9 @@ export default function CareerDiscoveryPage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as { answers?: Record<number, number>; index?: number };
+        const parsed = JSON.parse(raw) as { answers?: Record<number, number>; skipped?: number[]; index?: number };
         if (parsed.answers) setAnswers(parsed.answers);
+        if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
         if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
         setSaved(true);
       }
@@ -200,77 +210,103 @@ export default function CareerDiscoveryPage() {
   }, []);
 
   const answeredCount = Object.keys(answers).length;
+  const skipCount = skipped.length;
   const current = questions[index];
-  const progress = Math.round(((index + 1) / questions.length) * 100);
+  const progress = Math.round(((answeredCount + skipCount) / questions.length) * 100);
+
   const scores = useMemo(() => {
-    const totals: Record<string, { score: number; count: number }> = {};
-    for (const [rawIndex, value] of Object.entries(answers)) {
+    const totals: Record<Category, number> = { technology: 0, creative: 0, business: 0, healthcare: 0, teaching: 0, government: 0, finance: 0 };
+    for (const [rawIndex, optionIndex] of Object.entries(answers)) {
       const question = questions[Number(rawIndex)];
-      if (!question) continue;
-      totals[question.dimension] ??= { score: 0, count: 0 };
-      totals[question.dimension].score += value;
-      totals[question.dimension].count += 1;
+      const option = question?.options[optionIndex];
+      if (!option) continue;
+      for (const [category, points] of Object.entries(option.points)) totals[category as Category] += points ?? 0;
     }
     return totals;
   }, [answers]);
 
-  const recommendations = useMemo(() => careers.map((career) => {
-    const available = career.dimensions.filter((dimension) => (scores[dimension]?.count ?? 0) > 0);
-    const score = available.length ? available.reduce((sum, dimension) => sum + ((scores[dimension]?.score ?? 0) / Math.max(scores[dimension]?.count ?? 1, 1)), 0) / available.length : 0;
-    return { ...career, score, confidence: available.length };
-  }).sort((a, b) => b.score - a.score), [scores]);
+  const recommendations = useMemo(() => {
+    const total = Object.values(scores).reduce((sum, score) => sum + score, 0);
+    return careers.map((career) => ({ ...career, score: total ? Math.round((scores[career.category] / total) * 100) : 0 }))
+      .sort((a, b) => b.score - a.score);
+  }, [scores]);
 
-  function choose(value: number) {
-    setAnswers((previous) => ({ ...previous, [index]: value }));
-    if (index < questions.length - 1) setIndex(index + 1);
-  }
-
-  function skip() {
-    if (index < questions.length - 1) setIndex(index + 1);
-  }
-
-  function saveProgress(nextIndex = index) {
+  function persist(nextAnswers = answers, nextSkipped = skipped, nextIndex = index) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index: nextIndex }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers: nextAnswers, skipped: nextSkipped, index: nextIndex }));
       setSaved(true);
     } catch { setSaved(false); }
   }
 
+  function choose(optionIndex: number) {
+    const nextAnswers = { ...answers, [index]: optionIndex };
+    const nextSkipped = skipped.filter((item) => item !== index);
+    setAnswers(nextAnswers);
+    setSkipped(nextSkipped);
+    const nextIndex = Math.min(index + 1, questions.length - 1);
+    setIndex(nextIndex);
+    persist(nextAnswers, nextSkipped, nextIndex);
+  }
+
+  function skip() {
+    if (skipped.includes(index) || skipCount >= MAX_SKIPS) return;
+    const nextAnswers = { ...answers };
+    delete nextAnswers[index];
+    const nextSkipped = [...skipped, index];
+    setAnswers(nextAnswers);
+    setSkipped(nextSkipped);
+    const nextIndex = Math.min(index + 1, questions.length - 1);
+    setIndex(nextIndex);
+    persist(nextAnswers, nextSkipped, nextIndex);
+  }
+
+  function previous() {
+    if (index === 0) return;
+    setIndex(index - 1);
+  }
+
   function finish() {
-    saveProgress();
+    if (answeredCount < MIN_ANSWERS || (answeredCount + skipCount) < questions.length) return;
+    persist();
     setShowResults(true);
   }
 
   function reset() {
     setAnswers({});
+    setSkipped([]);
     setIndex(0);
     setShowResults(false);
     setSaved(false);
-    localStorage.removeItem(STORAGE_KEY);
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* Ignore storage restrictions. */ }
   }
 
   if (showResults) {
-    const ranked = recommendations.filter((item) => item.confidence > 0).slice(0, 5);
+    const ranked = recommendations.slice(0, 3);
     return <main className="min-h-screen bg-[#f3f7fd] px-4 py-8 text-slate-900 sm:px-8"><div className="mx-auto max-w-5xl">
       <Link href="/" className="text-sm font-bold text-blue-700">← Mission Sky</Link>
-      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">YOUR CAREER DISCOVERY SNAPSHOT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Your next direction starts here.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">These are exploratory matches based on the answers you chose to share—not a fixed verdict or a guarantee. Try a path, learn, and refine your direction.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount} of 120 answered</span><span className="rounded-full bg-white/10 px-4 py-2">{Object.keys(scores).length} areas represented</span></div></section>
-      <div className="mt-8 grid gap-4">{ranked.length ? ranked.map((career, i) => <article key={career.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">Exploratory fit · {career.score.toFixed(1)}/5</span></div><p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{career.description}</p><p className="mt-4 text-xs font-bold text-slate-800">Suggested learning topics</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{course}</span>)}</div><Link href={career.href} className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Explore related courses →</Link></article>) : <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><h2 className="text-lg font-bold">Not enough answers yet</h2><p className="mt-2 text-sm text-slate-500">Answer a few questions to get a more useful starting point.</p><button onClick={() => setShowResults(false)} className="mt-4 rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white">Continue assessment</button></div>}</div>
-      <div className="mt-6 flex flex-wrap gap-3"><button onClick={() => { setShowResults(false); setIndex(0); }} className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Review answers</button><button onClick={reset} className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Start again</button><Link href="/learning" className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Browse all courses</Link></div>
+      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Yeh matches aapke diye gaye answers ke pattern par based hain. Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
+      <div className="mt-8 grid gap-4">{ranked.map((career, i) => <article key={career.category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-800">{career.score}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500" style={{ width: career.score + "%" }} /></div><p className="mt-4 text-sm leading-6 text-slate-600">{career.description}</p><div className="mt-4 flex flex-wrap gap-2">{career.jobs.map((job) => <span key={job} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{job}</span>)}</div><p className="mt-5 text-xs font-bold text-slate-800">Suggested courses</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs text-blue-800">{course}</span>)}</div>{i === 0 && <><p className="mt-5 text-xs font-bold text-slate-800">Aapke next steps</p><ol className="mt-2 list-inside list-decimal space-y-2 text-sm text-slate-600">{career.nextSteps.map((step) => <li key={step}>{step}</li>)}</ol></>}<Link href="/learning" className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Related courses explore karein →</Link></article>)}</div>
+      <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Har jawab ka reason dekhein</summary><div className="mt-4 space-y-3">{questions.map((question, qIndex) => { const optionIndex = answers[qIndex]; const option = typeof optionIndex === "number" ? question.options[optionIndex] : null; return <div key={qIndex} className="border-b border-slate-100 pb-3 last:border-0"><p className="text-xs font-bold text-slate-800">{qIndex + 1}. {question.prompt}</p><p className="mt-1 text-xs text-slate-600">{option ? option.label : "Skipped"}</p><p className="mt-1 text-[11px] text-blue-700">{option ? option.reason : "Is sawal ka answer skip kiya gaya, isliye koi points add nahi hue."}</p></div>; })}</div></details>
+      <p className="mt-6 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">Disclaimer: Yeh result educational guidance hai, final career decision, aptitude diagnosis ya guaranteed outcome nahi. Apni education eligibility, interests aur real-world options ko bhi zaroor check karein.</p>
+      <div className="mt-6 flex flex-wrap gap-3"><button onClick={reset} className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Assessment dobara dein</button><Link href="/learning" className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Sabhi courses dekhein</Link></div>
     </div></main>;
   }
 
+  const canFinish = answeredCount >= MIN_ANSWERS && answeredCount + skipCount === questions.length;
+  const currentAnswer = answers[index];
   return <main className="min-h-screen bg-[#f3f7fd] px-4 py-6 text-slate-900 sm:px-8 sm:py-10"><div className="mx-auto max-w-4xl">
     <div className="flex items-center justify-between gap-3"><Link href="/" className="text-sm font-extrabold text-slate-900">✦ Mission Sky</Link><Link href="/learning" className="text-xs font-semibold text-slate-500 hover:text-blue-700">Explore courses</Link></div>
-    <section className="mt-7 overflow-hidden rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-300">CAREER DISCOVERY · 120 QUESTIONS</p><h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">Get your future ready.</h1><p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">Discover career directions that may fit your interests, strengths and goals. Answer honestly—there are no right or wrong answers.</p><div className="mt-6 grid gap-3 text-xs text-slate-200 sm:grid-cols-3"><div className="rounded-xl bg-white/10 p-3">✓ 120 thoughtful prompts</div><div className="rounded-xl bg-white/10 p-3">✓ Skip any question</div><div className="rounded-xl bg-white/10 p-3">✓ Save and continue later</div></div></section>
-    <section className="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-900"><strong>Your choice matters:</strong> You can skip questions or stop whenever you like. Answers are saved only in this browser when you tap Save & continue; they are not sent to a server in this first version. Career matches are guidance for exploration, not a professional assessment.</section>
+    <section className="mt-7 overflow-hidden rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-300">MISSION SKY · CAREER DISCOVERY</p><h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">Get Your Future Ready</h1><p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">Aapki interests, strengths, work style aur goals samajhne ke liye 120 thoughtful questions. Sahi ya galat jawab nahi—apni asli preference chunein.</p><div className="mt-6 grid gap-3 text-xs text-slate-200 sm:grid-cols-3"><div className="rounded-xl bg-white/10 p-3">120 total questions</div><div className="rounded-xl bg-white/10 p-3">Maximum 40 skip</div><div className="rounded-xl bg-white/10 p-3">Result ke liye minimum 80 answers</div></div></section>
+    <section className="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-blue-900"><strong>Assessment rule:</strong> Aap 40 tak sawal skip kar sakte hain. Career result dekhne ke liye 80 ya usse zyada sawalon ka jawab dena aur sabhi 120 sawalon tak pahunchna zaroori hai. Answers is version mein isi browser/device par save hote hain.</section>
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">{current.section}</p><h2 className="mt-1 text-lg font-extrabold">Question {index + 1} <span className="font-medium text-slate-400">of 120</span></h2></div><span className="text-xs font-bold text-slate-500">{answeredCount} answered</span></div>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: progress + "%" }} /></div>
-      <p className="mt-8 text-xl font-bold leading-8 sm:text-2xl">{current.prompt}</p><p className="mt-2 text-xs text-slate-500">How much does this statement describe you?</p>
-      <div className="mt-6 grid gap-2 sm:grid-cols-5">{scale.map((option) => <button key={option.value} onClick={() => choose(option.value)} className={`rounded-xl border px-3 py-4 text-left transition hover:border-blue-400 hover:bg-blue-50 ${answers[index] === option.value ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white"}`}><span className="block text-lg font-extrabold text-blue-700">{option.value}</span><span className="mt-1 block text-[10px] font-semibold text-slate-600">{option.label}</span></button>)}</div>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={() => setIndex(index - 1)} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Previous</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip</button><button onClick={() => { const nextIndex = Math.min(index + 1, questions.length - 1); saveProgress(nextIndex); setIndex(nextIndex); }} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Save & continue</button><button onClick={finish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">See my career matches</button></div></div>
-      {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">Progress saved on this device.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">{current.section}</p><h2 className="mt-1 text-lg font-extrabold">Sawal {index + 1} <span className="font-medium text-slate-400">/ 120</span></h2></div><div className="text-right text-xs font-bold text-slate-500"><p>{answeredCount} answered</p><p>{skipCount}/40 skipped</p></div></div>
+      <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500 transition-all" style={{ width: progress + "%" }} /></div>
+      <p className="mt-8 text-xl font-bold leading-8 sm:text-2xl">{current.prompt}</p><p className="mt-2 text-xs text-slate-500">Aapke liye sabse natural choice kaunsi hai?</p>
+      <div className="mt-6 grid gap-3">{current.options.map((option, optionIndex) => <button key={option.label} onClick={() => choose(optionIndex)} className={`flex min-h-[68px] items-start gap-4 rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-400 hover:bg-blue-50 ${currentAnswer === optionIndex ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white"}`}><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-sm font-extrabold text-blue-700">{String.fromCharCode(65 + optionIndex)}</span><span className="pt-1 text-sm font-medium leading-6 text-slate-800">{option.label}</span></button>)}</div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={previous} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Pichla sawal</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={skipCount >= MAX_SKIPS || skipped.includes(index) || index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip karein ({MAX_SKIPS - skipCount} baaki)</button><button onClick={() => persist()} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Progress save karein</button>{index === questions.length - 1 && <button onClick={finish} disabled={!canFinish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Career result dekhein</button>}</div></div>
+      {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">Progress is device par save hai.</p>}
+      {index === questions.length - 1 && !canFinish && <p className="mt-3 text-right text-xs font-semibold text-amber-700">Result unlock karne ke liye kam se kam 80 answers aur maximum 40 skips complete karein.</p>}
     </section>
-    <p className="mt-5 text-center text-[11px] text-slate-500">You control your answers. Skipped questions are not counted against you.</p>
+    <p className="mt-5 text-center text-[11px] text-slate-500">Aapke answers ko score karne ke liye use kiya jayega. Skip kiye gaye sawal koi points nahi denge.</p>
   </div></main>;
 }
