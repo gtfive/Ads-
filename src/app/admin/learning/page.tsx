@@ -118,12 +118,12 @@ export default function LearningAdminPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
+    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Link href="/learning" className="text-xs font-semibold text-violet-700 hover:text-violet-900">← Learning Discovery</Link>
-            <p className="mt-5 text-[10px] font-extrabold tracking-[.2em] text-violet-700">MISSION SKY · ADMIN WORKSPACE</p>
+            <Link href="/learning" className="text-xs font-semibold text-blue-700 hover:text-blue-900">← Learning Discovery</Link>
+            <p className="mt-5 text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION SKY · ADMIN WORKSPACE</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Learning management</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Create and maintain learning paths, review draft status, and publish approved catalogue content.</p>
           </div>
@@ -132,7 +132,7 @@ export default function LearningAdminPage() {
 
         <div className="mt-7 grid gap-3 sm:grid-cols-4">
           {(["all", "draft", "published", "archived"] as const).map((key) => (
-            <button key={key} type="button" onClick={() => setFilter(key)} className={`rounded-xl border p-4 text-left transition ${filter === key ? "border-violet-300 bg-violet-50 ring-1 ring-violet-100" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+            <button key={key} type="button" onClick={() => setFilter(key)} className={`rounded-xl border p-4 text-left transition ${filter === key ? "border-blue-300 bg-blue-50 ring-1 ring-blue-100" : "border-slate-200 bg-white hover:border-slate-300"}`}>
               <span className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{key === "all" ? "All paths" : key}</span>
               <span className="mt-2 block text-2xl font-semibold tabular-nums">{counts[key]}</span>
             </button>
@@ -163,13 +163,13 @@ export default function LearningAdminPage() {
           </section>
 
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between"><div><p className="text-[10px] font-extrabold tracking-[.16em] text-violet-700">AUTHORING</p><h2 className="mt-1 text-lg font-semibold">{editing ? "Edit learning path" : "Create learning path"}</h2></div><span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{editing ? "EDIT" : "DRAFT"}</span></div>
+            <div className="flex items-center justify-between"><div><p className="text-[10px] font-extrabold tracking-[.16em] text-blue-700">AUTHORING</p><h2 className="mt-1 text-lg font-semibold">{editing ? "Edit learning path" : "Create learning path"}</h2></div><span className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{editing ? "EDIT" : "DRAFT"}</span></div>
             <form onSubmit={saveTrack} className="mt-5 space-y-4">
-              <label className="block"><span className="text-xs font-semibold text-slate-700">Title</span><input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-violet-400" placeholder="e.g. AI Product Foundations" /></label>
-              <label className="block"><span className="text-xs font-semibold text-slate-700">URL slug</span><input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-violet-400" placeholder="ai-product-foundations" /></label>
-              <label className="block"><span className="text-xs font-semibold text-slate-700">Description</span><textarea required maxLength={1000} rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-violet-400" placeholder="What will a learner be able to do?" /></label>
+              <label className="block"><span className="text-xs font-semibold text-slate-700">Title</span><input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" placeholder="e.g. AI Product Foundations" /></label>
+              <label className="block"><span className="text-xs font-semibold text-slate-700">URL slug</span><input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" placeholder="ai-product-foundations" /></label>
+              <label className="block"><span className="text-xs font-semibold text-slate-700">Description</span><textarea required maxLength={1000} rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-blue-400" placeholder="What will a learner be able to do?" /></label>
               <label className="block"><span className="text-xs font-semibold text-slate-700">Level</span><select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} className="mt-2 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Founder</option></select></label>
-              <div className="flex gap-2"><button type="submit" disabled={saving} className="flex-1 rounded-xl bg-violet-700 px-4 py-3 text-xs font-bold text-white hover:bg-violet-800 disabled:opacity-50">{saving ? "Saving…" : editing ? "Save changes" : "Create draft"}</button><button type="button" onClick={startCreate} className="rounded-xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">Clear</button></div>
+              <div className="flex gap-2"><button type="submit" disabled={saving} className="flex-1 rounded-xl bg-blue-700 px-4 py-3 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-50">{saving ? "Saving…" : editing ? "Save changes" : "Create draft"}</button><button type="button" onClick={startCreate} className="rounded-xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">Clear</button></div>
             </form>
             <p className="mt-4 text-[11px] leading-5 text-slate-500">Publishing is role-protected by the server. This screen never treats a local preview as a saved record.</p>
           </aside>
