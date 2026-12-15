@@ -28,7 +28,7 @@ export default function ProfilePage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   async function logout() {
     setBusy(true);
