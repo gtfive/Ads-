@@ -34,9 +34,9 @@ export default function SignInPage() {
 
   return (
     <main className="grid min-h-[calc(100vh-48px)] bg-[#f3f7fd] lg:grid-cols-[1fr_.9fr]">
-      <section className="hidden flex-col justify-between bg-[#0b1020] p-12 text-white lg:flex">
+      <section className="hidden flex-col justify-between bg-[#071b34] p-12 text-white lg:flex">
         <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 font-black">S</span><span className="text-sm font-extrabold tracking-[.18em]">MISSION SKY</span></Link>
-        <div className="max-w-xl pb-12"><p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-300">Your learning journey</p><h1 className="mt-5 text-5xl font-semibold leading-[1.06] tracking-tight">Build skills that move you forward.</h1><p className="mt-5 max-w-lg text-sm leading-7 text-slate-300">Sign in to continue learning, track your progress and keep your work in one place.</p></div>
+        <div className="max-w-xl pb-12"><p className="text-xs font-bold uppercase tracking-[.2em] text-sky-300">Your learning journey</p><h1 className="mt-5 text-5xl font-semibold leading-[1.06] tracking-tight">Build skills that move you forward.</h1><p className="mt-5 max-w-lg text-sm leading-7 text-slate-300">Sign in to continue learning, track your progress and keep your work in one place.</p></div>
         <p className="text-xs text-slate-500">Mission Sky · Learning Discovery</p>
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-8">
