@@ -1,205 +1,153 @@
-import Link from "next/link";
-import { AppShell } from "@/components/app-shell";
-import { demoCampaigns, formatCompactNumber, formatCurrency } from "@/lib/demo-campaigns";
+"use client";
 
-const activeCampaigns = demoCampaigns.filter((campaign) => campaign.status === "Active");
-const totalSpend = demoCampaigns.reduce((sum, campaign) => sum + campaign.spend, 0);
-const totalConversions = demoCampaigns.reduce((sum, campaign) => sum + campaign.conversions, 0);
-const totalImpressions = demoCampaigns.reduce((sum, campaign) => sum + campaign.impressions, 0);
-const averageCpa = totalConversions ? totalSpend / totalConversions : 0;
-const statusSummary = [
-  { label: "Active", count: demoCampaigns.filter((campaign) => campaign.status === "Active").length, color: "bg-emerald-500", width: "50%" },
-  { label: "Paused", count: demoCampaigns.filter((campaign) => campaign.status === "Paused").length, color: "bg-amber-400", width: "25%" },
-  { label: "Draft", count: demoCampaigns.filter((campaign) => campaign.status === "Draft").length, color: "bg-slate-300", width: "25%" },
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+type Track = {
+  id: string;
+  slug?: string;
+  name: string;
+  category: string;
+  level: string;
+  duration: string;
+  description: string;
+};
+
+const sampleTracks: Track[] = [
+  { id: "digital-marketing", name: "Digital Marketing", category: "Business", level: "Beginner", duration: "6 modules", description: "Learn SEO, social media, content strategy and campaign measurement." },
+  { id: "web-development", name: "Web Development", category: "Technology", level: "Beginner", duration: "8 modules", description: "Turn your ideas into real websites with modern web fundamentals." },
+  { id: "data-literacy", name: "Data Analytics", category: "Technology", level: "Intermediate", duration: "7 modules", description: "Explore data, build dashboards and make confident decisions." },
+  { id: "ai-foundations", name: "AI & Machine Learning", category: "Artificial Intelligence", level: "Beginner", duration: "10 modules", description: "Understand AI concepts and build practical intelligent workflows." },
+  { id: "digital-design", name: "Digital Design", category: "Creative", level: "Intermediate", duration: "6 modules", description: "Create clear, engaging digital experiences and visual systems." },
+  { id: "project-management", name: "Project Management", category: "Business", level: "Intermediate", duration: "5 modules", description: "Plan work, align teams and deliver projects with confidence." },
 ];
 
-function Trend({ children }: { children: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-        <path d="m3 10 4-4 3 3 3-4M9.5 5H13v3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {children}
-    </span>
-  );
-}
+const courseImages = [
+  "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1000&q=85",
+];
 
-function MetricCard({
-  label,
-  value,
-  trend,
-  icon,
-  iconTone,
-}: {
-  label: string;
-  value: string;
-  trend: string;
-  icon: React.ReactNode;
-  iconTone: string;
-}) {
-  return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-5">
-      <div className="flex items-start justify-between">
-        <p className="text-[13px] font-medium text-slate-500">{label}</p>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${iconTone}`}>{icon}</span>
-      </div>
-      <p className="mt-4 text-[28px] font-bold tracking-[-0.04em] text-slate-900">{value}</p>
-      <div className="mt-2 flex items-center gap-2">
-        <Trend>{trend}</Trend>
-        <span className="text-[11px] text-slate-400">vs previous 30 days</span>
-      </div>
-    </article>
-  );
-}
+const features = [
+  { icon: "▣", title: "Expert-led courses", detail: "Learn from industry resources" },
+  { icon: "◉", title: "Interactive learning", detail: "Hands-on, practical skills" },
+  { icon: "✧", title: "AI-powered assistant", detail: "Your personal learning copilot" },
+  { icon: "▤", title: "Track your progress", detail: "Stay focused on your goals" },
+];
 
-function SpendChart() {
-  const spendLine = "0,114 42,102 84,108 126,78 168,86 210,70 252,78 294,50 336,63 378,42 420,50 462,26 504,35 546,12";
-  const clicksLine = "0,136 42,130 84,134 126,120 168,126 210,112 252,117 294,98 336,106 378,88 420,94 462,76 504,83 546,68";
-  return (
-    <div className="mt-5">
-      <div className="flex items-center gap-5 text-[11px] font-medium text-slate-500">
-        <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-600" />Spend</span>
-        <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-violet-400" />Conversions</span>
-      </div>
-      <div className="mt-4 overflow-hidden">
-        <svg role="img" aria-labelledby="spend-chart-title spend-chart-description" viewBox="0 0 546 180" className="h-[190px] w-full overflow-visible">
-          <title id="spend-chart-title">Campaign spend and conversion trend</title>
-          <desc id="spend-chart-description">Illustrative trend data across the last 30 days.</desc>
-          {[20, 60, 100, 140].map((y) => <line key={y} x1="0" x2="546" y1={y} y2={y} stroke="#edf0f3" strokeDasharray="3 5" />)}
-          <polygon points={`0,160 ${spendLine} 546,160`} fill="url(#spend-fill)" />
-          <defs>
-            <linearGradient id="spend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#13845d" stopOpacity=".16" />
-              <stop offset="100%" stopColor="#13845d" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polyline points={spendLine} fill="none" stroke="#13845d" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={clicksLine} fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 5" />
-          <circle cx="546" cy="12" r="4" fill="white" stroke="#13845d" strokeWidth="2" />
-        </svg>
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] font-medium text-slate-400">
-        <span>Nov 14</span><span>Nov 19</span><span>Nov 24</span><span>Nov 29</span><span>Dec 4</span><span>Dec 13</span>
-      </div>
-    </div>
-  );
-}
-
-function StatusPill({ status }: { status: "Active" | "Paused" | "Draft" }) {
-  const classes = {
-    Active: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-    Paused: "bg-amber-50 text-amber-700 ring-amber-600/15",
-    Draft: "bg-slate-100 text-slate-600 ring-slate-500/10",
-  };
-  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${classes[status]}`}><span className={`h-1.5 w-1.5 rounded-full ${status === "Active" ? "bg-emerald-500" : status === "Paused" ? "bg-amber-400" : "bg-slate-400"}`} />{status}</span>;
+function Brand() {
+  return <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Sky home"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white shadow-lg shadow-blue-900/20">✦</span><span className="text-[15px] font-extrabold tracking-tight text-slate-900">Mission Sky</span></Link>;
 }
 
 export default function Home() {
+  const [tracks, setTracks] = useState<Track[]>(sampleTracks);
+  const [query, setQuery] = useState("");
+  const [level, setLevel] = useState("All");
+  const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/learning/tracks", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) throw new Error("Catalogue unavailable");
+        const data = payload?.data ?? payload;
+        const rows = Array.isArray(data) ? data : data?.tracks ?? [];
+        if (!active) return;
+        if (rows.length) {
+          setTracks(rows.map((item: Record<string, unknown>, index: number) => ({
+            id: String(item.id ?? item.slug ?? index),
+            slug: String(item.slug ?? item.id ?? ""),
+            name: String(item.title ?? item.name ?? "Learning path"),
+            category: String(item.category ?? "Learning"),
+            level: String(item.level ?? "Beginner"),
+            duration: item.modulesCount ? String(item.modulesCount) + " modules" : "Self-paced",
+            description: String(item.description ?? "Build practical skills through structured learning."),
+          })));
+          setCatalogueMode("live");
+        } else {
+          setTracks(sampleTracks);
+          setCatalogueMode("sample");
+        }
+      })
+      .catch(() => { if (active) { setTracks(sampleTracks); setCatalogueMode("sample"); } });
+    return () => { active = false; };
+  }, []);
+
+  const visibleTracks = useMemo(() => tracks.filter((track) => {
+    const matchesQuery = (track.name + " " + track.category + " " + track.description).toLowerCase().includes(query.toLowerCase());
+    return matchesQuery && (level === "All" || track.level.toLowerCase() === level.toLowerCase());
+  }), [tracks, query, level]);
+
   return (
-    <AppShell active="overview">
-      <main>
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[13px] font-medium text-slate-500">Sunday, December 13, 2026</p>
-            <h1 className="mt-1.5 text-[28px] font-bold tracking-[-0.04em] text-slate-900 sm:text-[32px]">Campaign overview</h1>
-            <p className="mt-1 text-sm text-slate-500">Here’s how your campaigns are performing.</p>
-          </div>
+    <main className="min-h-screen bg-[#f6f9ff] text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[70px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10">
+          <Brand />
+          <nav className="hidden items-center gap-7 text-[12px] font-semibold text-slate-600 lg:flex">
+            <Link href="/" className="text-blue-700">Home</Link><Link href="/learning" className="hover:text-blue-700">Learning</Link><Link href="/ai-assistant" className="hover:text-blue-700">AI Assistant</Link><Link href="/analytics" className="hover:text-blue-700">Analytics</Link><a href="#about" className="hover:text-blue-700">About</a>
+          </nav>
           <div className="flex items-center gap-2">
-            <span aria-label="Reporting period: last 30 days" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm">
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 text-slate-500"><rect x="3" y="4.5" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M6.5 2.5v4M13.5 2.5v4M3 8h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-              Last 30 days
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5 text-slate-400"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </span>
-            <Link href="/campaigns/new" className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              New campaign
-            </Link>
+            <label className="hidden w-44 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 xl:flex"><span className="text-slate-400">⌕</span><input aria-label="Search courses" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 w-full bg-transparent text-[11px] outline-none placeholder:text-slate-400" /></label>
+            <Link href="/sign-in" className="rounded-full border border-slate-300 px-4 py-2.5 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700">Sign in</Link>
+            <Link href="/sign-up" className="rounded-full bg-blue-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700">Sign up</Link>
           </div>
         </div>
+      </header>
 
-        <section aria-label="Campaign performance metrics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-          <MetricCard label="Total ad spend" value={formatCurrency(totalSpend)} trend="12.8%" iconTone="bg-emerald-50 text-emerald-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M10 2.5v15M14.5 6H8.75a2.75 2.75 0 1 0 0 5.5h2.5a2.75 2.75 0 1 1 0 5.5H5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
-          <MetricCard label="Impressions" value={formatCompactNumber(totalImpressions)} trend="8.2%" iconTone="bg-violet-50 text-violet-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5Z" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="10" r="2" stroke="currentColor" strokeWidth="1.6" /></svg>} />
-          <MetricCard label="Conversions" value={totalConversions.toLocaleString("en-US")} trend="16.4%" iconTone="bg-sky-50 text-sky-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M3 14.5 7 10l3 2.5L17 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /><path d="M12.5 5H17v4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>} />
-          <MetricCard label="Average cost per conversion" value={formatCurrency(averageCpa)} trend="4.6%" iconTone="bg-orange-50 text-orange-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.6" /><path d="M10 6v4l2.5 1.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
-        </section>
-
-        <section className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Performance over time</h2>
-                <p className="mt-1 text-xs text-slate-500">Spend and conversions across all campaigns</p>
-              </div>
-              <button type="button" aria-label="More performance options" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4"><circle cx="4" cy="10" r="1.4" /><circle cx="10" cy="10" r="1.4" /><circle cx="16" cy="10" r="1.4" /></svg>
-              </button>
-            </div>
-            <SpendChart />
-          </article>
-
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-[15px] font-bold text-slate-900">Campaign status</h2>
-                <p className="mt-1 text-xs text-slate-500">Your campaigns by status</p>
-              </div>
-              <Link href="/campaigns" className="text-xs font-semibold text-emerald-700 hover:text-emerald-900">View all</Link>
-            </div>
-            <div className="mt-7 flex h-36 items-center justify-center">
-              <div className="relative flex h-36 w-36 items-center justify-center rounded-full" style={{ background: "conic-gradient(#10a36a 0 50%, #f5b942 50% 75%, #cbd5e1 75% 100%)" }} role="img" aria-label="4 active, 2 paused, 2 draft campaigns">
-                <div className="flex h-[106px] w-[106px] flex-col items-center justify-center rounded-full bg-white">
-                  <span className="text-3xl font-bold tracking-tight text-slate-900">{demoCampaigns.length}</span>
-                  <span className="text-[10px] font-medium text-slate-500">campaigns</span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 space-y-3">
-              {statusSummary.map((status) => (
-                <div key={status.label}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-2 text-slate-600"><i className={`h-2 w-2 rounded-full ${status.color}`} />{status.label}</span>
-                    <span className="font-semibold text-slate-800">{status.count}</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${status.color}`} style={{ width: status.width }} /></div>
-                </div>
-              ))}
-            </div>
-          </article>
-        </section>
-
-        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <div>
-              <h2 className="text-[15px] font-bold text-slate-900">Top campaigns</h2>
-              <p className="mt-1 text-xs text-slate-500">Performance highlights for the selected period</p>
-            </div>
-            <Link href="/campaigns" className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
-              All campaigns
-              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5"><path d="M3 8h10M8 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </Link>
+      <section className="relative isolate min-h-[470px] overflow-hidden bg-[#071b34] sm:min-h-[520px] lg:min-h-[590px]">
+        <div className="absolute inset-0 -z-20 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=2400&q=90')" }} />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/70 to-[#06172f]/15" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06172f]/65 via-transparent to-[#06172f]/10" />
+        <div className="mx-auto flex min-h-[470px] max-w-[1440px] items-center px-5 py-16 sm:min-h-[520px] sm:px-10 lg:min-h-[590px] lg:px-16">
+          <div className="max-w-[660px] text-white">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[10px] font-bold tracking-[.16em] text-sky-100 backdrop-blur">✦ LEARN · BUILD · GROW</span>
+            <h1 className="mt-7 text-[clamp(2.65rem,6vw,5.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">Learn Today.<br />Build Tomorrow.<br /><span className="text-sky-400">With Mission Sky.</span></h1>
+            <p className="mt-6 max-w-[530px] text-sm leading-7 text-slate-200 sm:text-base sm:leading-8">Discover world-class learning paths, build real skills, and create your future with AI-powered education.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><Link href="/learning" className="rounded-full bg-blue-600 px-7 py-3.5 text-xs font-extrabold text-white shadow-xl shadow-blue-950/40 transition hover:-translate-y-0.5 hover:bg-blue-500">Start Learning <span className="ml-2">→</span></Link><Link href="/learning" className="rounded-full border border-white/45 bg-white/10 px-7 py-3.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20">Explore Courses</Link><Link href="/career-discovery" className="rounded-full border border-sky-300/70 bg-sky-400/15 px-7 py-3.5 text-xs font-extrabold text-sky-100 shadow-lg shadow-sky-950/20 backdrop-blur transition hover:bg-sky-400/25">Get Your Future Ready <span className="ml-2">✦</span></Link></div>
+            <div className="mt-9 flex items-center gap-3 text-[10px] font-semibold text-slate-300"><span className="flex -space-x-2"><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-sky-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-indigo-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-emerald-300" /></span><span>Practical paths. Clear progress. Learning for everyone.</span></div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-xs">
-              <thead className="bg-slate-50/80 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                <tr><th className="px-6 py-3">Campaign</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Channel</th><th className="px-4 py-3 text-right">Spend</th><th className="px-4 py-3 text-right">Conversions</th><th className="px-6 py-3 text-right">CPA</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {activeCampaigns.slice(0, 4).map((campaign) => (
-                  <tr key={campaign.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5"><Link href={`/campaigns/${campaign.id}`} className="font-semibold text-slate-800 hover:text-emerald-700">{campaign.name}</Link></td>
-                    <td className="px-4 py-3.5"><StatusPill status={campaign.status} /></td>
-                    <td className="px-4 py-3.5 text-slate-500">{campaign.channel}</td>
-                    <td className="px-4 py-3.5 text-right font-medium text-slate-700">{formatCurrency(campaign.spend)}</td>
-                    <td className="px-4 py-3.5 text-right font-medium text-slate-700">{campaign.conversions.toLocaleString("en-US")}</td>
-                    <td className="px-6 py-3.5 text-right font-medium text-slate-700">{formatCurrency(campaign.spend / campaign.conversions)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </AppShell>
+        </div>
+      </section>
+
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-[1440px] gap-5 px-5 py-7 sm:grid-cols-2 sm:px-10 lg:grid-cols-4 lg:px-12">
+          {features.map((feature) => <div key={feature.title} className="flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-700">{feature.icon}</span><span><span className="block text-xs font-bold text-slate-900">{feature.title}</span><span className="mt-1 block text-[10px] text-slate-500">{feature.detail}</span></span></div>)}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 lg:px-12 lg:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">YOUR NEXT CHAPTER STARTS HERE</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Popular Learning Paths</h2><p className="mt-2 text-sm text-slate-500">Explore practical skills designed around real-world goals.</p></div><Link href="/learning" className="text-xs font-bold text-blue-700 hover:text-blue-900">View all learning paths →</Link></div>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          {["All", "Beginner", "Intermediate", "Advanced", "Founder"].map((item) => <button key={item} type="button" onClick={() => setLevel(item)} className={`rounded-full px-4 py-2 text-[10px] font-bold transition ${level === item ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}>{item === "All" ? "All levels" : item}</button>)}
+        </div>
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleTracks.slice(0, 6).map((track, index) => <article key={track.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,35,70,.045)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(15,35,70,.11)]">
+            <div className="relative h-[150px] overflow-hidden bg-slate-100"><div className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-105" style={{ backgroundImage: `url("${courseImages[index % courseImages.length]}")` }} /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 to-transparent" /><span className="absolute bottom-3 left-4 rounded-full border border-white/25 bg-slate-950/45 px-3 py-1 text-[9px] font-bold text-white backdrop-blur">{track.category}</span></div>
+            <div className="p-5"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold text-blue-700">{track.level}</span><span className="text-[10px] text-slate-400">{track.duration}</span></div><h3 className="mt-2 text-[15px] font-extrabold tracking-tight text-slate-900">{track.name}</h3><p className="mt-2 min-h-[42px] text-[11px] leading-5 text-slate-500">{track.description}</p><Link href={`/learning/${encodeURIComponent(track.slug || track.id)}`} className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-blue-600 py-2.5 text-[10px] font-extrabold text-white transition hover:bg-blue-700">Explore Path <span className="ml-2">→</span></Link></div>
+          </article>)}
+        </div>
+        {visibleTracks.length === 0 && <p className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No paths match your search. Try a different keyword or level.</p>}
+        <p className="mt-5 text-center text-[10px] text-slate-400">{catalogueMode === "live" ? "Showing published learning paths" : catalogueMode === "sample" ? "Preview catalogue · sample learning paths shown until the catalogue is connected" : "Loading learning paths…"}</p>
+      </section>
+
+      <section className="bg-[#edf4ff]">
+        <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-12 sm:px-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-12 lg:py-16">
+          <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">LEARN WITH CONFIDENCE</p><h2 className="mt-3 max-w-lg text-3xl font-extrabold leading-tight tracking-tight text-slate-900">A clearer path from curiosity to capability.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Explore structured learning, practice useful skills and keep your progress in one place. Your next step is easier when the path is clear.</p><Link href="/learning" className="mt-6 inline-flex rounded-full bg-blue-700 px-6 py-3 text-xs font-bold text-white hover:bg-blue-800">Explore Learning Discovery →</Link></div>
+          <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">✧</span><h3 className="mt-3 text-sm font-extrabold">Practical by design</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Learn concepts through useful examples and projects.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">◉</span><h3 className="mt-3 text-sm font-extrabold">Your pace, your path</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Build a routine that works with your schedule.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">▤</span><h3 className="mt-3 text-sm font-extrabold">Visible progress</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Keep track of lessons and completed milestones.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">⌘</span><h3 className="mt-3 text-sm font-extrabold">Connected learning</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Bring your learning activity into one workspace.</p></div></div>
+        </div>
+      </section>
+
+      <footer id="about" className="bg-[#071b34] text-white">
+        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-5 py-10 sm:px-10 lg:flex-row lg:items-center lg:px-12">
+          <div><Brand /><p className="mt-3 text-xs text-slate-400">Learn · Build · Grow</p><p className="mt-4 text-[10px] text-slate-500">© 2026 Mission Sky. All rights reserved.</p></div>
+          <div className="grid grid-cols-2 gap-x-10 gap-y-3 text-[11px] text-slate-300 sm:grid-cols-3"><Link href="/learning" className="hover:text-sky-300">Learning Discovery</Link><Link href="/ai-assistant" className="hover:text-sky-300">AI Assistant</Link><Link href="/analytics" className="hover:text-sky-300">Analytics</Link><Link href="/sign-in" className="hover:text-sky-300">Sign in</Link><Link href="/sign-up" className="hover:text-sky-300">Create account</Link><Link href="/support" className="hover:text-sky-300">Help & support</Link></div>
+          <div className="text-[11px] text-slate-400"><p className="font-bold text-white">Mission Sky</p><p className="mt-1">Your future. Our mission.</p><p className="mt-3">Founder: Vikas Kumar</p></div>
+        </div>
+      </footer>
+    </main>
   );
 }

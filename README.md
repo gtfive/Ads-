@@ -1,205 +1,63 @@
-# ADS Campaign Management
+# Mission Agni
 
-ADS is a new ad campaign management dashboard. The repository now includes an
-initial Next.js frontend, campaign validation, local PostgreSQL migration assets,
-and quality tooling. Authentication, persisted campaign APIs, and external integrations
-remain to be implemented.
+**Mission Agni is an AI-powered Learning Discovery Platform.** The first launch focus is a useful, accessible learning discovery experience. The wider AI ecosystem is being developed in stages.
 
-## Repository audit
+## Product status
 
-### Current status
+- **Learning Discovery:** primary launch product; current catalogue and learning-path UI include sample/preview content. Do not treat sample tracks as a production course library.
+- **AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center:** roadmap products; capabilities must be labelled as in development or coming soon until implemented and verified.
+- Legacy campaign-management routes may remain in the repository during transition, but they are not the Mission Agni product identity or launch focus.
 
-- **Branch:** `main`
-- **Worktree:** feature implementation in progress
-- **Source code:** Next.js dashboard and validation foundation
-- **Framework:** Next.js, React, and TypeScript
-- **Database:** PostgreSQL migration asset; local service can be run with Docker
-- **Authentication:** not configured
-- **Tests:** none
-- **CI/CD:** none
-- **Deployment configuration:** none
-- **External integrations:** none
+## Current technical foundation
 
-The initial commit added only this README. The implementation is now based on that
-minimal starting point and does not overwrite existing product work.
+- Next.js App Router, React, TypeScript and Tailwind CSS
+- Zod validation library
+- PostgreSQL migration assets and Docker Compose for local development
+- Vitest and React Testing Library
+- GitHub Actions frontend checks
 
-### Initial MVP
+## Current implementation boundaries
 
-The selected product direction is an **ad campaign management dashboard**.
+- The Learning Discovery UI currently contains sample learning tracks and path previews. Real lesson delivery, enrollment, durable learner progress and production learning APIs are not yet confirmed implemented.
+- Sign-in and sign-up screens are UI only until a real authentication provider and server-side session flow are connected.
+- AI Assistant interactions and inference adapter are local/mock previews; no live model inference is implied.
+- AI architecture and GPU hosting pages are proposals, not deployed infrastructure.
+- No external model provider, paid GPU, or production integration should be activated without founder approval.
 
-The first implementation will include:
+## Development principles
 
-- responsive dashboard overview
-- campaign list and filtering
-- campaign detail view
-- create and edit campaign workflows
-- campaign status management
-- typed API boundaries
-- PostgreSQL persistence
-- authentication and role-based authorization
-- validation, logging, rate limiting, and tests
-- deployment and environment documentation
-
-## Recommended architecture
-
-Use a modular monolith initially:
-
-- **Frontend:** Next.js with React and TypeScript
-- **Backend:** Next.js Route Handlers
-- **Database:** PostgreSQL
-- **ORM/migrations:** Prisma
-- **Authentication:** Auth.js
-- **Validation:** Zod
-- **Testing:** Vitest and React Testing Library
-- **Styling:** Tailwind CSS
-- **Observability:** structured application logging, with an external provider added later
-
-This stack keeps frontend and backend responsibilities clear while avoiding separate
-deployment infrastructure until the product has enough load or domain complexity to
-justify service extraction.
-
-## Database design
-
-Initial entities:
-
-- `User`
-- `Account` and `Session` for authentication
-- `Organization`
-- `OrganizationMember`
-- `Campaign`
-- `CampaignMetric`
-- `AuditLog`
-
-Campaigns should track name, status, objective, budget, currency, start date, end date,
-owner, and organization. Metrics should be time-bucketed and provider-agnostic so that
-future advertising-network adapters can populate them without coupling core models to a
-specific platform.
-
-## Frontend structure
-
-- `/` - dashboard overview
-- `/campaigns` - campaign list and filters
-- `/campaigns/new` - create campaign
-- `/campaigns/[id]` - campaign detail
-- `/campaigns/[id]/edit` - edit campaign
-- `/settings` - organization settings
-- `/sign-in` - authentication
-
-Core states must include loading, empty, error, unauthorized, and form validation.
-
-## Integration policy
-
-External integrations will be introduced as opt-in adapters. No paid service or external
-account may be activated without authorization.
-
-Near-term evaluation candidates:
-
-- GitHub for source and workflow automation
-- Google Analytics for optional first-party analytics
-- Meta Ads and Google Ads for future campaign import and publishing
-- AI model providers for optional copy and optimization assistance
-- Email/notification providers for alerts
-
-Credentials must come from environment variables. Each adapter will require purpose
-documentation, scoped permissions, retry limits, rate limiting, error translation, and
-test coverage. No credentials or successful external integrations are assumed.
-
-## AI agent architecture
-
-AI features are deferred until core campaign management is implemented and approved.
-If introduced, the first agent should be an isolated `Campaign Copy Assistant` that only
-drafts copy for explicitly selected campaigns. It will require human approval before
-publishing, have campaign/organization-scoped access, use structured input/output schemas,
-and log actions without storing secrets or unrestricted data.
-
-## Delivery roadmap
-
-1. Repository audit and implementation plan
-2. Next.js, TypeScript, Tailwind, and quality-tooling foundation
-3. PostgreSQL, Prisma, authentication, and authorization foundation
-4. Campaign API and management workflows
-5. Testing, security review, and performance checks
-6. Optional integrations behind feature flags
-7. Deployment, monitoring, and operations documentation
-
-## Major risks
-
-- Product scope is still light: the MVP is based on the chosen campaign-dashboard direction.
-- Advertising APIs are heterogeneous and usually require account approval.
-- PostgreSQL lifecycle and migrations require a production database decision.
-- AI and analytics integrations can introduce privacy, cost, and authorization risks.
-- Complexity is moderate due to a full-stack product with authentication and persistence.
+1. Work only in the existing repository and the approved feature branch.
+2. Prefer a modular monolith and serverless/on-demand infrastructure while usage is small.
+3. Keep static learning content and browser-side discovery fast; use server APIs only for durable accounts, sync and feedback.
+4. Validate every input, enforce authorization on the server, and minimize personal data collection.
+5. Label sample data and unfinished capabilities honestly.
+6. Do not merge to `main`, deploy, spend money, or delete project resources without explicit approval.
 
 ## Development setup
 
-Requirements:
-
-- Node.js 20 or newer
-- npm
-- Docker with Compose for local PostgreSQL
-
-Install and run:
+Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-The application is available at `http://localhost:3000`.
-
-Start the local database with:
+Quality commands:
 
 ```bash
-cp .env.example .env
-docker compose up -d postgres
-```
-
-Quality checks:
-
-```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
 npm run check
 ```
 
-The UI is implemented. PostgreSQL migrations and authentication are the next backend
-foundation tasks; the campaign data currently shown in the interface is illustrative
-and must not be treated as persisted production data.
+The application runs locally at `http://localhost:3000`.
 
-## Frontend architecture
+## Release roadmap
 
-- App Router pages are separated from reusable shell and UI components.
-- `src/lib/api-client.ts` is the centralized browser API client.
-- API requests use secure browser credentials via `credentials: "include"`; the project
-  does not store session tokens in browser storage.
-- `src/mocks/demo-enterprise.ts` is development-only and disabled in production builds.
-- `src/types/frontend.ts` contains shared frontend data contracts.
-- Campaign, account, analytics, report, team and activity surfaces are not real writes
-  until a backend API contract exists.
-
-## Frontend pages
-
-- `/sign-in` and `/sign-up`
-- `/` campaign overview
-- `/campaigns`, `/campaigns/new`, `/campaigns/[id]` and `/campaigns/[id]/edit`
-- `/accounts`
-- `/analytics`
-- `/reports`
-- `/organization`
-- `/notifications`
-- `/profile`
-
-## Missing backend API contracts
-
-The repository has no existing API routes or authentication implementation. The backend
-team must provide, document and test:
-
-- Session login, registration, logout and current-user endpoints
-- Organization/workspace list and active-workspace selection
-- Campaign list, detail, create, update and status-change endpoints
-- Campaign metrics and time-series analytics endpoints
-- Platform OAuth and account-sync endpoints for Meta, Google, TikTok and LinkedIn
-- Report creation, export and report-history endpoints
-- Organization member and invitation management endpoints
-- Profile update, notification and audit activity endpoints
-
-These surfaces display backend requirements explicitly and do not claim real success
-for unsupported operations.
+1. Stabilize the existing frontend and CI.
+2. Complete the first real Learning Discovery learning journey and content.
+3. Add minimum secure backend capabilities for accounts and synced progress where needed.
+4. Add feedback, privacy documentation, security checks and production monitoring.
+5. Expand the own-AI, Knowledge Engine and Agent capabilities after the learning product is validated.

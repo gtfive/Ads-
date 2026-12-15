@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f9;
+  --background: #f3f7fd;
   --foreground: #14171a;
 }
 
@@ -10,8 +10,8 @@
   --color-foreground: var(--foreground);
   --color-surface: #ffffff;
   --color-border: #e4e7ec;
-  --color-primary: #1f6f54;
-  --color-primary-strong: #175840;
+  --color-primary: #2563eb;
+  --color-primary-strong: #1d4ed8;
   --color-muted: #68737d;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", monospace;
