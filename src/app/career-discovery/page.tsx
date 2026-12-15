@@ -140,17 +140,17 @@ const groups: { section: string; dimension: Dimension; prompts: string[] }[] = [
     "I want to build products or services that solve real problems.",
     "I feel satisfied when someone benefits from my contribution."
   ]},
-  { section: "Independence & Work Style", dimension: "independent", prompts: [
-    "I enjoy planning my own work and deciding how to approach it.",
-    "I can stay motivated without someone checking every step.",
-    "I value flexibility in where or when I work, when possible.",
-    "I enjoy taking a project from an early idea to a finished result.",
-    "I am comfortable learning from mistakes and adjusting my plan.",
-    "I prefer having clear outcomes while choosing my own working method.",
-    "I can organize my time around more than one responsibility.",
-    "I would enjoy freelance, remote or self-directed work.",
-    "I am willing to build a portfolio that demonstrates my skills.",
-    "I want my future work to offer room for personal growth and autonomy."
+  { section: "Goals & Future Expectations", dimension: "independent", prompts: [
+    "I have a clear idea of what I want my working life to look like in five years.",
+    "A stable income is an important part of my future career goal.",
+    "I would like to build a career that can grow into a business or independent work.",
+    "I am willing to study consistently for several months to reach a meaningful goal.",
+    "I want a career with opportunities to work internationally or remotely.",
+    "I care about having enough time for family and personal responsibilities.",
+    "I prefer a career path with clear milestones and measurable progress.",
+    "I am open to starting with an entry-level role while building advanced skills.",
+    "I want my future work to offer room for personal growth and autonomy.",
+    "I am willing to adapt my career plan as I discover new strengths and opportunities."
   ]}
 ];
 
@@ -216,7 +216,7 @@ export default function CareerDiscoveryPage() {
 
   const recommendations = useMemo(() => careers.map((career) => {
     const available = career.dimensions.filter((dimension) => (scores[dimension]?.count ?? 0) > 0);
-    const score = available.length ? available.reduce((sum, dimension) => sum + (scores[dimension].score / scores[dimension].count), 0) / available.length : 0;
+    const score = available.length ? available.reduce((sum, dimension) => sum + ((scores[dimension]?.score ?? 0) / Math.max(scores[dimension]?.count ?? 1, 1)), 0) / available.length : 0;
     return { ...career, score, confidence: available.length };
   }).sort((a, b) => b.score - a.score), [scores]);
 
@@ -268,7 +268,7 @@ export default function CareerDiscoveryPage() {
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: progress + "%" }} /></div>
       <p className="mt-8 text-xl font-bold leading-8 sm:text-2xl">{current.prompt}</p><p className="mt-2 text-xs text-slate-500">How much does this statement describe you?</p>
       <div className="mt-6 grid gap-2 sm:grid-cols-5">{scale.map((option) => <button key={option.value} onClick={() => choose(option.value)} className={`rounded-xl border px-3 py-4 text-left transition hover:border-blue-400 hover:bg-blue-50 ${answers[index] === option.value ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white"}`}><span className="block text-lg font-extrabold text-blue-700">{option.value}</span><span className="mt-1 block text-[10px] font-semibold text-slate-600">{option.label}</span></button>)}</div>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={() => setIndex(index - 1)} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Previous</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip</button><button onClick={saveProgress} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Save & continue</button><button onClick={finish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">See my career matches</button></div></div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={() => setIndex(index - 1)} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Previous</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip</button><button onClick={() => { saveProgress(); if (index < questions.length - 1) setIndex(index + 1); }} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Save & continue</button><button onClick={finish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">See my career matches</button></div></div>
       {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">Progress saved on this device.</p>}
     </section>
     <p className="mt-5 text-center text-[11px] text-slate-500">You control your answers. Skipped questions are not counted against you.</p>
