@@ -11,7 +11,7 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
     note: "This directory is a product roadmap and frontend preview. The Marketing Analytics workspace is an evolving product preview; live data integrations are not connected yet. Other products are previews; their live services and backend connections are not active.",
     items: [
       ["Learning Discovery", "Guided learning, skill paths and practical projects.", "/learning", "Preview"],
-      ["Marketing Analytics Intelligence", "Cross-platform marketing analytics, attribution, performance intelligence and reporting.", "/ads", "Analytics preview"],
+      ["Marketing Analytics Intelligence", "Cross-platform marketing analytics, attribution, performance intelligence and reporting.", "/analytics", "Analytics preview"],
       ["AI Studio", "Creative image, video, writing and design workflows.", "/ai-studio", "Planned preview"],
       ["AI Assistant", "Task-focused AI conversations, knowledge and productivity.", "/ai-assistant", "Planned preview"],
       ["API & Integrations", "A future hub for connecting approved external services.", "/integrations", "Planned preview"],
