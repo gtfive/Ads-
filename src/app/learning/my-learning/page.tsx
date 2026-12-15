@@ -29,6 +29,7 @@ export default function MyLearningPage() {
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || (response.status === 401 ? "Sign in to view your learning." : "Unable to load your learning."));
       const data = payload?.data ?? payload;
+      if (!data || typeof data !== "object") throw new Error("The learning response was empty.");
       setItems(Array.isArray(data) ? data : data?.enrollments ?? []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load your learning.");
