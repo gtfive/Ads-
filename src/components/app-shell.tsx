@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 type AppShellProps = {
   active:
     | "overview"
-    | "campaigns"
     | "accounts"
     | "analytics"
     | "reports"
@@ -31,10 +30,8 @@ const productNavigation = [
 ] as const;
 
 const navigation = [
-  { label: "Overview", href: "/ads", key: "overview" },
-  { label: "Campaigns", href: "/campaigns", key: "campaigns" },
+  { label: "Intelligence", href: "/analytics", key: "overview" },
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
-  { label: "Analytics", href: "/analytics", key: "analytics" },
   { label: "Reports", href: "/reports", key: "reports" },
   { label: "Team", href: "/organization", key: "organization" },
   { label: "Notifications", href: "/notifications", key: "notifications" },
@@ -108,8 +105,8 @@ export function AppShell({ active, children }: AppShellProps) {
                 >
                   <NavIcon name={item.key} />
                   {item.label}
-                  {item.key === "campaigns" && (
-                    <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">13</span>
+                  {item.key === "overview" && (
+                    <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">Read only</span>
                   )}
                 </Link>
               );
@@ -144,10 +141,9 @@ export function AppShell({ active, children }: AppShellProps) {
               Workspace <span className="px-2 text-slate-300">/</span>
               <span className="font-semibold text-slate-800">
                 {{
-                  overview: "Overview",
-                  campaigns: "Campaigns",
-                  accounts: "Ad accounts",
-                  analytics: "Analytics",
+                  overview: "Marketing Analytics Intelligence",
+                  accounts: "Data sources",
+                  analytics: "Marketing Analytics Intelligence",
                   reports: "Reports",
                   organization: "Team",
                   notifications: "Notifications",
