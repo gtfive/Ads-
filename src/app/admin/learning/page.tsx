@@ -32,8 +32,6 @@ export default function LearningAdminPage() {
   const [form, setForm] = useState({ title: "", slug: "", description: "", level: "Beginner" });
 
   const loadTracks = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await fetch(endpoint, { credentials: "same-origin", cache: "no-store" });
       const payload = await response.json().catch(() => null);
@@ -148,7 +146,7 @@ export default function LearningAdminPage() {
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div><h2 className="text-sm font-bold">Learning catalogue</h2><p className="mt-1 text-xs text-slate-500">Live records from the Mission Sky API</p></div>
-              <button type="button" onClick={() => void loadTracks()} disabled={loading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Refresh</button>
+              <button type="button" onClick={() => { setLoading(true); void loadTracks(); }} disabled={loading} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Refresh</button>
             </div>
             {loading ? <div className="p-8 text-center text-sm text-slate-500">Loading learning paths…</div> :
               visibleTracks.length === 0 ? <div className="p-9 text-center"><p className="text-sm font-semibold">No learning paths in this view</p><p className="mt-2 text-xs text-slate-500">Create a draft or select another status filter.</p></div> :
