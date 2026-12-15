@@ -62,6 +62,33 @@ async function session(req) {
   );
   return result.rows[0] || null;
 }
+
+async function authRateLimited(req, route, email, limit = 8) {
+  const address = req.socket.remoteAddress || "unknown";
+  const keys = [
+    sha256(`auth:${route}:ip:${address}`),
+    sha256(`auth:${route}:email:${String(email).trim().toLowerCase()}`),
+  ];
+  for (const key of keys) {
+    const result = await pool.query(
+      `INSERT INTO auth_rate_limits(key_hash,window_started_at,attempts)
+       VALUES($1,now(),1)
+       ON CONFLICT(key_hash) DO UPDATE SET
+         attempts=CASE WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE auth_rate_limits.attempts+1 END,
+         window_started_at=CASE WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE auth_rate_limits.window_started_at END,
+         blocked_until=CASE
+           WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN NULL
+           WHEN auth_rate_limits.attempts+1 > $2 THEN now()+interval '15 minutes'
+           ELSE auth_rate_limits.blocked_until END,
+         updated_at=now()
+       RETURNING attempts,blocked_until`,
+      [key, limit],
+    );
+    if (result.rows[0].blocked_until && new Date(result.rows[0].blocked_until).getTime() > Date.now()) return true;
+  }
+  return false;
+}
+
 async function requireSession(req) {
   const current = await session(req);
   if (!current) throw Object.assign(new Error("Authentication required"), { status: 401 });
@@ -117,6 +144,7 @@ async function handler(req, res) {
     if (method === "POST" && url.pathname === "/v1/auth/register") {
       assertSameOrigin(req);
       const input = await body(req);
+      if (emailValid(input.email) && await authRateLimited(req, "register", input.email, 6)) return json(res, 429, { error: "Too many registration attempts. Try again in 15 minutes.", requestId }, { "retry-after": "900" });
       if (!emailValid(input.email) || !text(input.fullName, 2, 120) || typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128) {
         return json(res, 400, { error: "Provide a valid email, full name, and password (12–128 characters).", requestId });
       }
@@ -140,6 +168,7 @@ async function handler(req, res) {
       assertSameOrigin(req);
       const input = await body(req);
       if (!emailValid(input.email) || typeof input.password !== "string") return json(res, 400, { error: "Invalid email or password.", requestId });
+      if (await authRateLimited(req, "login", input.email, 8)) return json(res, 429, { error: "Too many login attempts. Try again in 15 minutes.", requestId }, { "retry-after": "900" });
       const found = await pool.query("SELECT id,email,full_name,password_hash,status FROM users WHERE email_normalized = lower(trim($1))", [input.email]);
       const user = found.rows[0];
       if (!user || user.status !== "active" || !(await verifyPassword(input.password, user.password_hash))) return json(res, 401, { error: "Invalid email or password.", requestId });
