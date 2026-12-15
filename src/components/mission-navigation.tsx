@@ -49,9 +49,13 @@ export function MissionNavigation() {
         <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
           {primary.filter((item) => item.href !== "/").map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ${active(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>{item.label}</Link>)}
         </div>
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <Link href="/sign-in" className="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700">Sign in</Link>
+          <Link href="/sign-up" className="rounded-lg bg-blue-700 px-3 py-2 text-[11px] font-bold text-white hover:bg-blue-800">Sign up</Link>
+        </div>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open ? "Close" : "Menu"} <span aria-hidden="true">{open ? "×" : "☰"}</span></button>
       </div>
-      {open && <nav aria-label="Mobile product navigation" className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}</nav>}
+      {open && <nav aria-label="Mobile product navigation" className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}<Link onClick={() => setOpen(false)} href="/sign-in" className="rounded-lg border border-slate-200 px-3 py-2.5 text-center text-xs font-bold text-slate-700">Sign in</Link><Link onClick={() => setOpen(false)} href="/sign-up" className="rounded-lg bg-blue-700 px-3 py-2.5 text-center text-xs font-bold text-white">Sign up</Link></nav>}
       {links && <nav aria-label={section + " section navigation"} className="border-t border-slate-100 bg-slate-50/80"><div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6">{links.map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${active(item.href) ? "bg-white text-blue-800 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}</div></nav>}
     </div>
   );
