@@ -27,7 +27,7 @@ Production rollout is blocked until a VPS, firewall, TLS domain, secret values, 
 
 ## Mission Sky Learning Discovery API
 
-The Learning Discovery domain reuses the shared `users` and `auth_sessions` identity tables; it does not create a second learner login system. Migration `006_learning_discovery.sql` adds tracks, modules, lessons, HTTPS learning resources, enrollments, and lesson progress.
+Authentication registration and login attempts are rate-limited in PostgreSQL using hashed IP/email keys with a 15-minute window; raw IP/email values are not stored in the rate-limit table.\n\nThe Learning Discovery domain reuses the shared `users` and `auth_sessions` identity tables; it does not create a second learner login system. Migration `006_learning_discovery.sql` adds tracks, modules, lessons, HTTPS learning resources, enrollments, and lesson progress.
 
 Routes:
 - Public catalogue: `GET /v1/learning/tracks`; `GET /v1/learning/tracks/:slug`.
