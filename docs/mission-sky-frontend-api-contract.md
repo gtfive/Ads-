@@ -19,7 +19,7 @@ This document is the integration contract for the Mission Sky Learning Discovery
 
 - `GET /api/v1/learning/tracks`
   - Return published tracks only. Each track: `id, slug, title, description, level, category, modulesCount`.
-- `GET /api/v1/learning/tracks/:trackId`
+- `GET /api/v1/learning/tracks/:trackIdOrSlug`
   - Return a published track with ordered modules, lessons and resource metadata.
 - `POST /api/v1/learning/enrollments`
   - Request: `{ "trackId": string }`. Idempotent for the authenticated learner.
@@ -35,6 +35,9 @@ Every admin endpoint must enforce the admin role on the server. Hiding a link in
 - `GET /api/v1/admin/learning/tracks` — list tracks, including draft and archived.
 - `POST /api/v1/admin/learning/tracks` — create a draft from `{ title, slug, description, level }`.
 - `PATCH /api/v1/admin/learning/tracks/:trackId` — update draft metadata.
+- `GET /api/v1/admin/learning/tracks/:trackId` — load a track with ordered modules and lessons for authoring.
+- `POST /api/v1/admin/learning/tracks/:trackId/modules` — create a module from `{ title, description }`.
+- `POST /api/v1/admin/learning/modules/:moduleId/lessons` — create a lesson from `{ title, description, contentUrl }`.
 - `POST /api/v1/admin/learning/tracks/:trackId/publish` — validate and publish.
 - `POST /api/v1/admin/learning/tracks/:trackId/archive` — archive without deleting learner history.
 
