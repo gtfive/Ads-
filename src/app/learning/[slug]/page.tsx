@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 type Lesson = { id: string; title: string; description?: string; durationMinutes?: number; status?: string; resources?: { title: string; url: string }[] };
 type Module = { id: string; title: string; description?: string; lessons: Lesson[] };
 type Track = { id: string; slug: string; title: string; description: string; level?: string; modules: Module[] };
 type Payload = { track?: Track } | Track;
 
-export default function LearningTrackPage() {
+function LearningTrackContent() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
   const [track, setTrack] = useState<Track | null>(null);
@@ -104,4 +104,9 @@ export default function LearningTrackPage() {
       </div>
     </main>
   );
+}
+
+
+export default function LearningTrackPage() {
+  return <Suspense fallback={<main className="min-h-[70vh] p-12 text-center text-sm text-slate-500">Loading learning path…</main>}><LearningTrackContent /></Suspense>;
 }
