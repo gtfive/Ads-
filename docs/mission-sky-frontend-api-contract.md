@@ -10,6 +10,9 @@ This document is the integration contract for the Mission Sky Learning Discovery
 - `POST /api/v1/auth/login`
   - Request: `{ "email": string, "password": string }`
   - Success: `200` with safe account summary. Set the opaque session cookie server-side (HttpOnly, Secure in production, SameSite=Lax).
+- `POST /api/v1/auth/verify-email` — request: `{ "token": string }`; consume a single-use, expiring verification token.
+- `POST /api/v1/auth/password-reset/request` — request: `{ "email": string }`; always return a neutral response that does not reveal whether the email exists.
+- `POST /api/v1/auth/password-reset/confirm` — request: `{ "token": string, "password": string }`; consume a single-use, expiring token and revoke existing sessions.
 - `POST /api/v1/auth/logout`
   - Success: `204`; revoke the current server-side session and clear its cookie.
 - `GET /api/v1/profile`
