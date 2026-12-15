@@ -196,7 +196,6 @@ export default function CareerDiscoveryPage() {
   const [showResults, setShowResults] = useState(false);
   const [saved, setSaved] = useState(false);
   const [language, setLanguage] = useState("hinglish");
-  const [languageOpen, setLanguageOpen] = useState(false);
 
   useEffect(() => {
     try {
