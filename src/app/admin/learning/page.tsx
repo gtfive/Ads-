@@ -46,7 +46,7 @@ export default function LearningAdminPage() {
     }
   }, []);
 
-  useEffect(() => { void loadTracks(); }, [loadTracks]);
+  useEffect(() => { void Promise.resolve().then(() => loadTracks()); }, [loadTracks]);
 
   function startCreate() {
     setEditing(null);
