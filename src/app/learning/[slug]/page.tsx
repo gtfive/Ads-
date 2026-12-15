@@ -39,7 +39,7 @@ export default function LearningTrackPage() {
     }
   }, [slug]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   async function enroll() {
     if (!track) return;
