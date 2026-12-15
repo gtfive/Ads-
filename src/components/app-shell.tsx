@@ -4,15 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 type AppShellProps = {
-  active:
-    | "overview"
-    | "campaigns"
-    | "accounts"
-    | "analytics"
-    | "reports"
-    | "organization"
-    | "notifications"
-    | "profile";
+  active: "overview" | "accounts" | "reports" | "organization" | "notifications" | "profile";
   children: ReactNode;
 };
 
@@ -143,9 +135,7 @@ export function AppShell({ active, children }: AppShellProps) {
               <span className="font-semibold text-slate-800">
                 {{
                   overview: "Marketing Analytics",
-                  campaigns: "Campaigns",
                   accounts: "Data sources",
-                  analytics: "Analytics",
                   reports: "Reports",
                   organization: "Team",
                   notifications: "Notifications",
