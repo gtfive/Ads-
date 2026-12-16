@@ -28,6 +28,8 @@ const required = [
   "learning_lesson_resources",
   "learning_enrollments",
   "learning_lesson_progress",
+  "career_assessments",
+  "career_assessment_answers",
 ];
 
 try {
