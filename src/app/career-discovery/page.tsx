@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { rankCareersFromServer } from "@/lib/career-results";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Dimension = "creative" | "analytical" | "technical" | "people" | "business" | "practical" | "research" | "communication" | "leadership" | "design" | "helping" | "independent";
@@ -8,6 +9,7 @@ type Category = "technology" | "creative" | "business" | "healthcare" | "teachin
 type AnswerOption = { label: string; points: Partial<Record<Category, number>>; reason: string };
 type Question = { section: string; dimension: Dimension; prompt: string; options: AnswerOption[] };
 type Career = { title: string; category: Category; description: string; jobs: string[]; courses: string[]; nextSteps: string[] };
+type ServerCareerMatch = { category: string; score: number };
 
 const groups: { section: string; dimension: Dimension; prompts: string[] }[] = [
   { section: "Interests & Curiosity", dimension: "creative", prompts: [
@@ -200,6 +202,7 @@ export default function CareerDiscoveryPage() {
   const [remoteAssessmentId, setRemoteAssessmentId] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
   const [syncError, setSyncError] = useState("");
+  const [serverMatches, setServerMatches] = useState<ServerCareerMatch[] | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const remoteSaveFailed = useRef(false);
 
@@ -246,7 +249,7 @@ export default function CareerDiscoveryPage() {
           if (!response.ok) throw new Error("Unable to load the new assessment.");
           payload = await response.json();
         }
-        const assessment = payload.assessment as { id?: string; status?: string } | null;
+        const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[] } | null } | null;
         if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
         const nextAnswers: Record<number, number> = {};
         const nextSkipped: number[] = [];
@@ -271,6 +274,7 @@ export default function CareerDiscoveryPage() {
           setSyncError("");
           remoteSaveFailed.current = false;
           try { localStorage.removeItem(STORAGE_KEY); } catch { /* Account progress remains on the server. */ }
+          if (Array.isArray(assessment.result?.matches)) setServerMatches(assessment.result.matches);
           if (assessment.status === "submitted") setShowResults(true);
         }
       } catch {
@@ -391,6 +395,10 @@ export default function CareerDiscoveryPage() {
         setSyncError("Your assessment could not be submitted to your account. Please retry.");
         return;
       }
+      const submittedPayload = await response.json().catch(() => null);
+      const matches = submittedPayload?.assessment?.result?.matches;
+      if (Array.isArray(matches)) setServerMatches(matches);
+      else setSyncError("The server saved your assessment, but its result is not available yet. Showing the local estimate for now.");
     }
     setShowResults(true);
   }
@@ -402,6 +410,7 @@ export default function CareerDiscoveryPage() {
     setShowResults(false);
     setSaved(false);
     setSyncError("");
+    setServerMatches(null);
     remoteSaveFailed.current = false;
     saveQueue.current = Promise.resolve();
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* Ignore storage restrictions. */ }
@@ -416,14 +425,15 @@ export default function CareerDiscoveryPage() {
   }
 
   if (showResults) {
-    const ranked = recommendations.slice(0, 3);
+    const serverRanked = serverMatches ? rankCareersFromServer(careers, serverMatches) : [];
+    const ranked = serverRanked.length ? serverRanked : recommendations.slice(0, 3);
     return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e0edff_0%,_#f7f9fd_42%,_#f4f6fb_100%)] px-4 py-7 text-slate-900 sm:px-8"><div className="mx-auto max-w-5xl">
       <Link href="/" className="text-sm font-bold text-blue-700">← Mission Sky</Link>
-      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Yeh matches aapke diye gaye answers ke pattern par based hain. Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
+      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{serverRanked.length ? "Yeh matches aapke account par server-side calculate kiye gaye hain." : "Yeh local estimate aapke answers ke pattern par based hai."} Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
       <div className="mt-8 grid gap-4">{ranked.map((career, i) => <article key={career.category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-800">{career.score}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500" style={{ width: career.score + "%" }} /></div><p className="mt-4 text-sm leading-6 text-slate-600">{career.description}</p><div className="mt-4 flex flex-wrap gap-2">{career.jobs.map((job) => <span key={job} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{job}</span>)}</div><p className="mt-5 text-xs font-bold text-slate-800">Suggested courses</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs text-blue-800">{course}</span>)}</div>{i === 0 && <><p className="mt-5 text-xs font-bold text-slate-800">Aapke next steps</p><ol className="mt-2 list-inside list-decimal space-y-2 text-sm text-slate-600">{career.nextSteps.map((step) => <li key={step}>{step}</li>)}</ol></>}<Link href="/learning" className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Related courses explore karein →</Link></article>)}</div>
       <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Har jawab ka reason dekhein</summary><div className="mt-4 space-y-3">{questions.map((question, qIndex) => { const optionIndex = answers[qIndex]; const option = typeof optionIndex === "number" ? question.options[optionIndex] : null; return <div key={qIndex} className="border-b border-slate-100 pb-3 last:border-0"><p className="text-xs font-bold text-slate-800">{question.prompt}</p><p className="mt-1 text-xs text-slate-600">{option ? option.label : "Skipped"}</p><p className="mt-1 text-[11px] text-blue-700">{option ? option.reason : "Is sawal ka answer skip kiya gaya, isliye koi points add nahi hue."}</p></div>; })}</div></details>
       <p className="mt-6 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">Disclaimer: Yeh result educational guidance hai, final career decision, aptitude diagnosis ya guaranteed outcome nahi. Apni education eligibility, interests aur real-world options ko bhi zaroor check karein.</p>
-      <div className="mt-6 flex flex-wrap gap-3"><button onClick={reset} className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Assessment dobara dein</button><Link href="/learning" className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Sabhi courses dekhein</Link></div>
+      <div className="mt-6 flex flex-wrap gap-3"><span className="rounded-full bg-white/10 px-4 py-2 text-xs">{serverRanked.length ? "Account result" : "Device estimate"}</span><button onClick={reset} className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Assessment dobara dein</button><Link href="/learning" className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Sabhi courses dekhein</Link></div>
     </div></main>;
   }
 
