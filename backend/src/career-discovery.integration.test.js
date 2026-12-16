@@ -171,8 +171,10 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const submitData = await submitted.json();
   assert.equal(submitData.assessment.answered, 80);
   assert.equal(submitData.assessment.skipped, 40);
-  assert.equal(submitData.assessment.result.version, "career-discovery-v1");
-  assert.equal(submitData.assessment.result.matches.length, 3);
+  assert.equal(submitData.assessment.result.version, "career-discovery-v2");
+  assert.equal(submitData.assessment.result.primaryGoal, "freelancing");
+  assert.equal(submitData.assessment.result.recommendationMode, "independent_services");
+  assert.ok(submitData.assessment.result.matches.every((match) => ["technology", "creative", "business", "finance"].includes(match.category)));
 
   // Milestone 43: a submitted assessment cannot be submitted or rewritten again.
   const repeatedSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, {
