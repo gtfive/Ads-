@@ -47,7 +47,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
 
 
   const headers = { cookie, "content-type": "application/json", origin };
-  const phone = "+91" + randomUUID().replace(/-/g, "").slice(0, 10);
+  const phone = "+91" + String(Date.now()).slice(-10);
   const otpSend = await fetch(`${baseUrl}/v1/auth/phone/send-otp`, {
     method: "POST", headers, body: JSON.stringify({ phone }),
   });
