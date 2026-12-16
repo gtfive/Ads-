@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { pool } from "./db.js";
+import { createSessionToken, sha256 } from "./security.js";
 
 const port = 18083;
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -81,7 +82,17 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   });
   assert.equal(locked.status, 404);
 
-  const outsiderCookie = await register(`outsider-${randomUUID()}@example.test`);
+  const outsiderId = randomUUID();
+  const outsiderToken = createSessionToken();
+  await pool.query(
+    "INSERT INTO users(id,email,full_name,password_hash) VALUES($1,$2,$3,$4)",
+    [outsiderId, `outsider-${randomUUID()}@example.test`, "Outsider", "test-only-not-used-for-login"],
+  );
+  await pool.query(
+    "INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 day')",
+    [randomUUID(), outsiderId, sha256(outsiderToken)],
+  );
+  const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
   const outsider = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
   assert.equal((await outsider.json()).assessment, null);
 });
