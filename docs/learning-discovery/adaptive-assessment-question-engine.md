@@ -21,5 +21,9 @@ Replace the idea of forcing every learner through an identical long questionnair
 ## Compatibility and safeguards
 Existing assessment records and answer rows are preserved. Question assignments snapshot question versions so later edits do not silently alter an in-progress assessment. Rules must be deterministic, testable and explainable.
 
-## Current implementation boundary
-This milestone adds the schema and product policy foundation only. It does not yet replace the current fixed question UI or activate adaptive selection in the API. Server-side consent enforcement is implemented, and the learner-facing consent gate is now available; adaptive selection and question-bank activation remain future work.
+## Implementation status
+
+- **Milestone 60:** migration 021 seeds the reviewed 120-question English catalogue into the versioned bank. Assessment creation snapshots the exact question key, version and locale; assignments remain stable when a draft is resumed.
+- **Milestone 61:** the server chooses the available learner language (falling back to English) and orders the snapshot using a transparent primary-goal dimension priority. Every assignment includes a plain-language selection reason. The current release still assigns the full 120-question set; answer-triggered branching and shorter adaptive assessments are not yet activated.
+- **Milestone 62:** Career Discovery reads the server-assigned sequence and displays the bank's section and prompt. Existing question identifiers, answer ownership, 80-answer minimum, 40-skip cap and immutable submission rules remain enforced.
+- Adaptive question rules remain a reviewed foundation and are not automatically executed. New rules or locales require tests and review before activation.
