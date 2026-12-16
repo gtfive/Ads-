@@ -5,7 +5,7 @@ import { MissionNavigation } from "@/components/mission-navigation";
 
 export const metadata: Metadata = {
   title: "Mission Sky | Global AI Ecosystem",
-  description: "Mission Sky is a global AI technology ecosystem, beginning with Learning Discovery.",
+  description: "Mission Sky brings Ads Management, AI tools, business analytics and operations into one workspace.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
