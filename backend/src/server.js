@@ -1166,6 +1166,98 @@ async function handler(req, res) {
       return json(res, 200, { accepted: true, acceptedAt: existing.acceptedAt, versions: { termsVersion: ASSESSMENT_TERMS_VERSION, privacyNoticeVersion: ASSESSMENT_PRIVACY_VERSION, acknowledgementVersion: ASSESSMENT_ACKNOWLEDGEMENT_VERSION } });
     }
 
+    // Learner context is explicitly opt-in and scoped to the authenticated account.
+    if (method === "GET" && url.pathname === "/v1/learning/context") {
+      const current = await requireSession(req);
+      const result = await pool.query(
+        `SELECT primary_goal AS "primaryGoal", interest_areas AS "interestAreas",
+          current_position AS "currentPosition", education_level AS "educationLevel",
+          current_skill_levels AS "currentSkillLevels", weekly_learning_hours AS "weeklyLearningHours",
+          monthly_learning_budget_minor AS "monthlyLearningBudgetMinor", currency_code AS "currencyCode",
+          device_access AS "deviceAccess", internet_reliability AS "internetReliability",
+          preferred_languages AS "preferredLanguages", location_region_code AS "locationRegionCode",
+          constraints, risk_comfort AS "riskComfort", context_version AS "contextVersion",
+          consented_at AS "consentedAt", updated_at AS "updatedAt"
+         FROM learner_learning_contexts WHERE user_id=$1`,
+        [current.user_id],
+      );
+      return json(res, 200, { context: result.rows[0] || null });
+    }
+
+    if (method === "PUT" && url.pathname === "/v1/learning/context") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (!input || typeof input !== "object" || Array.isArray(input)) return json(res, 400, { error: "A learner context object is required.", code: "INVALID_LEARNER_CONTEXT", requestId });
+      const goals = ["employment","entrepreneurship","freelancing","creator_digital_business","investing_trading_education","research_innovation","public_service","skilled_trade_services","social_impact","exploring"];
+      const positions = ["school_student","college_student","working","unemployed","self_employed","business_owner","career_break","career_changer","unspecified"];
+      const devices = ["mobile_only","computer_access","shared_device","none","unspecified"];
+      const internet = ["limited","reliable","intermittent","offline_often","unspecified"];
+      const risks = ["low","moderate","high","unspecified"];
+      const isShortStringArray = (value, maxItems, maxLength) =>
+        Array.isArray(value) && value.length <= maxItems &&
+        value.every((item) => typeof item === "string" && item.trim().length > 0 && item.trim().length <= maxLength);
+      const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+      const interests = input.interestAreas ?? [];
+      const skills = input.currentSkillLevels ?? {};
+      const languages = input.preferredLanguages ?? [];
+      const constraints = input.constraints ?? [];
+      const weeklyHours = input.weeklyLearningHours ?? null;
+      const budgetMinor = input.monthlyLearningBudgetMinor ?? null;
+      const currency = input.currencyCode ?? "INR";
+      const education = input.educationLevel ?? "unspecified";
+      const region = input.locationRegionCode ?? null;
+      const skillEntries = isObject(skills) ? Object.entries(skills) : [];
+      const validSkills = isObject(skills) && skillEntries.length <= 20 &&
+        skillEntries.every(([key, value]) => /^[a-zA-Z0-9_-]{1,60}$/.test(key) &&
+          ["not_started","beginner","intermediate","advanced","unknown"].includes(value));
+      if (input.consentToContext !== true || !goals.includes(input.primaryGoal) ||
+          !positions.includes(input.currentPosition ?? "unspecified") ||
+          !devices.includes(input.deviceAccess ?? "unspecified") ||
+          !internet.includes(input.internetReliability ?? "unspecified") ||
+          !risks.includes(input.riskComfort ?? "unspecified") ||
+          !isShortStringArray(interests, 10, 60) ||
+          !isShortStringArray(languages, 8, 20) ||
+          !isShortStringArray(constraints, 10, 100) ||
+          !validSkills ||
+          (weeklyHours !== null && (typeof weeklyHours !== "number" || !Number.isFinite(weeklyHours) || weeklyHours < 0 || weeklyHours > 168)) ||
+          (budgetMinor !== null && (!Number.isSafeInteger(budgetMinor) || budgetMinor < 0 || budgetMinor > 1000000000000)) ||
+          typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency) ||
+          typeof education !== "string" || education.trim().length > 80 ||
+          (region !== null && (typeof region !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(region)))) {
+        return json(res, 400, { error: "Invalid learner context or explicit context consent missing.", code: "INVALID_LEARNER_CONTEXT", requestId });
+      }
+      const result = await pool.query(
+        `INSERT INTO learner_learning_contexts(
+          user_id,primary_goal,interest_areas,current_position,education_level,current_skill_levels,
+          weekly_learning_hours,monthly_learning_budget_minor,currency_code,device_access,
+          internet_reliability,preferred_languages,location_region_code,constraints,risk_comfort,consented_at
+        ) VALUES($1,$2,$3::jsonb,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12::jsonb,$13,$14::jsonb,$15,now())
+        ON CONFLICT(user_id) DO UPDATE SET
+          primary_goal=EXCLUDED.primary_goal, interest_areas=EXCLUDED.interest_areas,
+          current_position=EXCLUDED.current_position, education_level=EXCLUDED.education_level,
+          current_skill_levels=EXCLUDED.current_skill_levels, weekly_learning_hours=EXCLUDED.weekly_learning_hours,
+          monthly_learning_budget_minor=EXCLUDED.monthly_learning_budget_minor, currency_code=EXCLUDED.currency_code,
+          device_access=EXCLUDED.device_access, internet_reliability=EXCLUDED.internet_reliability,
+          preferred_languages=EXCLUDED.preferred_languages, location_region_code=EXCLUDED.location_region_code,
+          constraints=EXCLUDED.constraints, risk_comfort=EXCLUDED.risk_comfort,
+          consented_at=now(), context_version=learner_learning_contexts.context_version+1, updated_at=now()
+        RETURNING primary_goal AS "primaryGoal", interest_areas AS "interestAreas",
+          current_position AS "currentPosition", education_level AS "educationLevel",
+          current_skill_levels AS "currentSkillLevels", weekly_learning_hours AS "weeklyLearningHours",
+          monthly_learning_budget_minor AS "monthlyLearningBudgetMinor", currency_code AS "currencyCode",
+          device_access AS "deviceAccess", internet_reliability AS "internetReliability",
+          preferred_languages AS "preferredLanguages", location_region_code AS "locationRegionCode",
+          constraints, risk_comfort AS "riskComfort", context_version AS "contextVersion",
+          consented_at AS "consentedAt", updated_at AS "updatedAt"`,
+        [current.user_id,input.primaryGoal,JSON.stringify(interests),input.currentPosition ?? "unspecified",
+          education.trim() || "unspecified",JSON.stringify(skills),weeklyHours,budgetMinor,currency,
+          input.deviceAccess ?? "unspecified",input.internetReliability ?? "unspecified",
+          JSON.stringify(languages),region,JSON.stringify(constraints),input.riskComfort ?? "unspecified"],
+      );
+      return json(res, 200, { context: result.rows[0], saved: true });
+    }
+
     // Career Discovery: private, resumable assessment answers. The server owns the 120-question policy.
     if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
       assertSameOrigin(req);
