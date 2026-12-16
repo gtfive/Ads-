@@ -337,6 +337,7 @@ export default function CareerDiscoveryPage() {
           if (!response.ok) throw new Error("Unable to reload the assigned assessment questions.");
           payload = await response.json();
           assessment = payload.assessment;
+          if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The restored assessment response was invalid.");
         }
         const assignments = Array.isArray(payload.questions) ? payload.questions as AssignedQuestion[] : [];
         const assignedIds = assignments.length
