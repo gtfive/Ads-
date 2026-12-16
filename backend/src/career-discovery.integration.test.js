@@ -89,8 +89,6 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   assert.equal(savedContextData.primaryGoal, "entrepreneurship");
   assert.equal(savedContextData.deviceAccess, "mobile_only");
   assert.equal(savedContextData.contextVersion, 1);
-  const privateContext = await fetch(`${baseUrl}/v1/learning/context`, { headers: { cookie: outsiderCookie || "" } });
-  assert.equal(privateContext.status, 401);
   const loadedContext = await fetch(`${baseUrl}/v1/learning/context`, { headers });
   assert.equal((await loadedContext.json()).context.primaryGoal, "entrepreneurship");
   const updatedContext = await fetch(`${baseUrl}/v1/learning/context`, {
@@ -204,6 +202,8 @@ test("Career Discovery assessment saves privately, resumes, validates submission
     [randomUUID(), outsiderId, sha256(outsiderToken)],
   );
   const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
+  const outsiderContext = await fetch(`${baseUrl}/v1/learning/context`, { headers: { cookie: outsiderCookie } });
+  assert.equal((await outsiderContext.json()).context, null);
   const outsiderHeaders = { cookie: outsiderCookie, origin, "content-type": "application/json" };
   const outsiderConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers: outsiderHeaders, body: JSON.stringify({ ...consentVersions, accepted: true, locale: "en" }) });
   assert.equal(outsiderConsent.status, 200);
