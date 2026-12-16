@@ -1,0 +1,448 @@
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import { pool, transaction } from "./db.js";
+import { createSessionToken, hashPassword, sha256, verifyPassword } from "./security.js";
+
+const PORT = Number(process.env.PORT || 8080);
+const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
+const SESSION_DAYS = 14;
+const MAX_BODY = 32 * 1024;
+const origins = new Set((process.env.ALLOWED_ORIGINS || "").split(",").map((v) => v.trim()).filter(Boolean));
+
+function json(res, status, body, headers = {}) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...headers });
+  res.end(JSON.stringify(body));
+}
+function cookies(req) {
+  return Object.fromEntries((req.headers.cookie || "").split(";").map((v) => v.trim()).filter(Boolean).map((v) => {
+    const i = v.indexOf("=");
+    if (i < 0) return [v, ""];
+    let value = "";
+    try { value = decodeURIComponent(v.slice(i + 1)); } catch {}
+    return [v.slice(0, i), value];
+  }));
+}
+function cookie(token, maxAge) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+async function body(req) {
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw Object.assign(new Error("Request body too large"), { status: 413 });
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw Object.assign(new Error("Invalid JSON body"), { status: 400 }); }
+}
+function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
+function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
+function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+function safeUser(row) { return { id: row.id ?? row.user_id, email: row.email, fullName: row.full_name, status: row.status }; }
+function assertSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (process.env.NODE_ENV === "production" && !origin) throw Object.assign(new Error("Origin header is required"), { status: 403 });
+  if (origin && !origins.has(origin)) throw Object.assign(new Error("Origin not allowed"), { status: 403 });
+}
+async function session(req) {
+  const token = cookies(req)[COOKIE];
+  if (!token || token.length > 200) return null;
+  const result = await pool.query(
+    `SELECT s.id AS session_id, s.user_id, u.email, u.full_name, u.status, u.email_verified_at
+     FROM auth_sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`,
+    [sha256(token)],
+  );
+  return result.rows[0] || null;
+}
+async function requireSession(req) {
+  const current = await session(req);
+  if (!current) throw Object.assign(new Error("Authentication required"), { status: 401 });
+  return current;
+}
+async function orgRole(userId, orgId) {
+  if (!validUuid(orgId)) return null;
+  const result = await pool.query("SELECT role FROM organization_members WHERE user_id = $1 AND organization_id = $2", [userId, orgId]);
+  return result.rows[0]?.role || null;
+}
+async function audit(client, orgId, actorId, action, entityType, entityId, requestId, metadata = {}) {
+  await client.query(
+    "INSERT INTO audit_logs(id, organization_id, actor_user_id, action, entity_type, entity_id, request_id, metadata) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+    [randomUUID(), orgId, actorId, action, entityType, entityId, requestId, JSON.stringify(metadata)],
+  );
+}
+function campaign(row) {
+  return {
+    id: row.id, organizationId: row.organization_id, name: row.name, objective: row.objective,
+    status: row.status, budget: Number(row.budget), currency: row.currency.trim(),
+    startDate: row.start_date, endDate: row.end_date, channel: row.channel,
+    createdAt: row.created_at, updatedAt: row.updated_at, version: row.version,
+  };
+}
+const selectCampaign = `SELECT id, organization_id, name, objective, status, budget, currency, start_date::text AS start_date,
+  end_date::text AS end_date, channel, created_at, updated_at, version FROM campaigns`;
+
+async function handler(req, res) {
+  const requestId = randomUUID();
+  res.setHeader("x-request-id", requestId);
+  const url = new URL(req.url || "/", "http://localhost");
+  const method = req.method || "GET";
+  if (method === "OPTIONS") {
+    const origin = req.headers.origin;
+    if (origin && origins.has(origin)) {
+      res.writeHead(204, { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type", vary: "Origin" });
+      return res.end();
+    }
+    return json(res, 403, { error: "Origin not allowed", requestId });
+  }
+  if (req.headers.origin && origins.has(req.headers.origin)) {
+    res.setHeader("access-control-allow-origin", req.headers.origin);
+    res.setHeader("access-control-allow-credentials", "true");
+    res.setHeader("vary", "Origin");
+  }
+  try {
+    if (method === "GET" && url.pathname === "/health/live") return json(res, 200, { status: "ok" });
+    if (method === "GET" && url.pathname === "/health/ready") {
+      await pool.query("SELECT 1");
+      return json(res, 200, { status: "ready", database: "connected" });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/register") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      if (!emailValid(input.email) || !text(input.fullName, 2, 120) || typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128) {
+        return json(res, 400, { error: "Provide a valid email, full name, and password (12–128 characters).", requestId });
+      }
+      const userId = randomUUID(), orgId = randomUUID(), sessionId = randomUUID();
+      const token = createSessionToken(), passwordHash = await hashPassword(input.password);
+      const result = await transaction(async (client) => {
+        const user = await client.query(
+          "INSERT INTO users(id,email,full_name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,email,full_name,status",
+          [userId, input.email.trim(), input.fullName.trim(), passwordHash],
+        );
+        await client.query("INSERT INTO organizations(id,name) VALUES($1,$2)", [orgId, `${input.fullName.trim()}'s workspace`]);
+        await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'owner')", [orgId, userId]);
+        await client.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [sessionId, userId, sha256(token), SESSION_DAYS]);
+        await audit(client, orgId, userId, "auth.register", "user", userId, requestId);
+        return user.rows[0];
+      });
+      return json(res, 201, { user: safeUser(result), organizationId: orgId }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/login") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      if (!emailValid(input.email) || typeof input.password !== "string") return json(res, 400, { error: "Invalid email or password.", requestId });
+      const found = await pool.query("SELECT id,email,full_name,password_hash,status FROM users WHERE email_normalized = lower(trim($1))", [input.email]);
+      const user = found.rows[0];
+      if (!user || user.status !== "active" || !(await verifyPassword(input.password, user.password_hash))) return json(res, 401, { error: "Invalid email or password.", requestId });
+      const token = createSessionToken();
+      await pool.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [randomUUID(), user.id, sha256(token), SESSION_DAYS]);
+      await pool.query("UPDATE users SET last_login_at=now() WHERE id=$1", [user.id]);
+      return json(res, 200, { user: safeUser(user) }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/logout") {
+      assertSameOrigin(req);
+      const token = cookies(req)[COOKIE];
+      if (token) await pool.query("UPDATE auth_sessions SET revoked_at=now() WHERE token_hash=$1 AND revoked_at IS NULL", [sha256(token)]);
+      return json(res, 200, { success: true }, { "set-cookie": cookie("", 0) });
+    }
+
+    if (method === "GET" && url.pathname === "/v1/auth/me") {
+      const current = await requireSession(req);
+      const memberships = await pool.query("SELECT o.id,o.name,om.role FROM organization_members om JOIN organizations o ON o.id=om.organization_id WHERE om.user_id=$1 ORDER BY o.created_at", [current.user_id]);
+      return json(res, 200, { user: safeUser(current), organizations: memberships.rows.map((r) => ({ id: r.id, name: r.name, role: r.role })) });
+    }
+
+
+    const invitationCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/invitations$/i);
+    const invitationRevoke = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/invitations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/revoke$/i);
+
+    if (invitationCollection && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = invitationCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      if (!emailValid(input.email) || !["admin", "member", "viewer"].includes(input.role)) return json(res, 400, { error: "Valid email and invitation role are required.", requestId });
+      const token = createSessionToken();
+      const invitationId = randomUUID();
+      const result = await transaction(async (client) => {
+        const inserted = await client.query(
+          "INSERT INTO organization_invitations(id,organization_id,email_normalized,role,token_hash,invited_by,expires_at) VALUES($1,$2,lower(trim($3)),$4,$5,$6,now()+interval '7 days') RETURNING id,email_normalized,role,expires_at,created_at",
+          [invitationId, orgId, input.email, input.role, sha256(token), current.user_id],
+        );
+        await audit(client, orgId, current.user_id, "organization.invitation_created", "invitation", invitationId, requestId, { role: input.role });
+        return inserted.rows[0];
+      });
+      return json(res, 201, { invitation: { id: result.id, email: result.email_normalized, role: result.role, expiresAt: result.expires_at, createdAt: result.created_at, token } });
+    }
+
+    if (invitationCollection && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = invitationCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await pool.query("SELECT id,email_normalized AS email,role,invited_by,expires_at,accepted_at,revoked_at,created_at FROM organization_invitations WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100", [orgId]);
+      return json(res, 200, { invitations: result.rows });
+    }
+
+    if (invitationRevoke && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = invitationRevoke[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await transaction(async (client) => {
+        const revoked = await client.query("UPDATE organization_invitations SET revoked_at=now() WHERE id=$1 AND organization_id=$2 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() RETURNING id", [invitationRevoke[2], orgId]);
+        if (revoked.rowCount) await audit(client, orgId, current.user_id, "organization.invitation_revoked", "invitation", invitationRevoke[2], requestId);
+        return revoked.rowCount;
+      });
+      return json(res, result ? 200 : 404, result ? { success: true } : { error: "Pending invitation not found", requestId });
+    }
+
+    if (url.pathname === "/v1/invitations/accept" && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      if (!current.email_verified_at) return json(res, 403, { error: "Verify your email before accepting an organization invitation.", requestId });
+      const input = await body(req);
+      if (!text(input.token, 20, 200)) return json(res, 400, { error: "Invitation token is required.", requestId });
+      const accepted = await transaction(async (client) => {
+        const found = await client.query("SELECT id,organization_id,email_normalized,role FROM organization_invitations WHERE token_hash=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE", [sha256(input.token)]);
+        if (!found.rowCount) return { error: "invalid" };
+        const invitation = found.rows[0];
+        if (invitation.email_normalized !== String(current.email).trim().toLowerCase()) return { error: "email" };
+        await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT (organization_id,user_id) DO NOTHING", [invitation.organization_id, current.user_id, invitation.role]);
+        await client.query("UPDATE organization_invitations SET accepted_at=now() WHERE id=$1", [invitation.id]);
+        await audit(client, invitation.organization_id, current.user_id, "organization.invitation_accepted", "invitation", invitation.id, requestId);
+        return { organizationId: invitation.organization_id, role: invitation.role };
+      });
+      if (accepted.error === "email") return json(res, 403, { error: "Invitation email does not match the signed-in account.", requestId });
+      if (accepted.error) return json(res, 404, { error: "Invitation is invalid, expired, or already used.", requestId });
+      return json(res, 200, { success: true, ...accepted });
+    }
+
+
+    const platformAccountCollection = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/ad-platform-accounts$/i);
+    const platformAccountItem = url.pathname.match(/^\/v1\/organizations\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/ad-platform-accounts\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+
+    if (platformAccountCollection && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = platformAccountCollection[1];
+      if (!(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const result = await pool.query(
+        "SELECT id,platform,external_account_id AS externalAccountId,account_name AS accountName,currency,timezone,status,last_sync_at AS lastSyncAt,created_at AS createdAt,updated_at AS updatedAt FROM ad_platform_accounts WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 100",
+        [orgId],
+      );
+      return json(res, 200, { accounts: result.rows });
+    }
+
+    if (platformAccountCollection && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountCollection[1];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      const platform = ["meta", "google", "tiktok", "linkedin"].includes(input.platform) ? input.platform : null;
+      if (!platform || !text(input.externalAccountId, 1, 200) || !text(input.accountName, 1, 160) ||
+          (input.currency !== undefined && !/^[A-Z]{3}$/.test(input.currency)) ||
+          (input.timezone !== undefined && !text(input.timezone, 1, 80))) {
+        return json(res, 400, { error: "Provide a supported platform, external account ID, account name, and valid optional currency/timezone.", requestId });
+      }
+      const id = randomUUID();
+      try {
+        const result = await transaction(async (client) => {
+          const inserted = await client.query(
+            "INSERT INTO ad_platform_accounts(id,organization_id,platform,external_account_id,account_name,currency,timezone,status) VALUES($1,$2,$3,$4,$5,$6,$7,'disconnected') RETURNING id,platform,external_account_id AS \"externalAccountId\",account_name AS \"accountName\",currency,timezone,status,created_at AS \"createdAt\"",
+            [id, orgId, platform, input.externalAccountId.trim(), input.accountName.trim(), input.currency || "USD", input.timezone || "UTC"],
+          );
+          await audit(client, orgId, current.user_id, "ad_platform_account.created", "ad_platform_account", id, requestId, { platform });
+          return inserted.rows[0];
+        });
+        return json(res, 201, { account: result });
+      } catch (error) {
+        if (error.code === "23505") return json(res, 409, { error: "This external account is already registered in the organization.", requestId });
+        throw error;
+      }
+    }
+
+    if (platformAccountItem && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountItem[1], accountId = platformAccountItem[2];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const input = await body(req);
+      if (!["paused", "disconnected", "reconnect_required"].includes(input.status)) return json(res, 400, { error: "Only paused, disconnected, or reconnect_required can be set manually. OAuth controls connected status.", requestId });
+      const result = await transaction(async (client) => {
+        const updated = await client.query(
+          "UPDATE ad_platform_accounts SET status=$1, credential_ciphertext=CASE WHEN $1='disconnected' THEN NULL ELSE credential_ciphertext END, credential_nonce=CASE WHEN $1='disconnected' THEN NULL ELSE credential_nonce END, credential_auth_tag=CASE WHEN $1='disconnected' THEN NULL ELSE credential_auth_tag END, credential_key_version=CASE WHEN $1='disconnected' THEN NULL ELSE credential_key_version END WHERE id=$2 AND organization_id=$3 RETURNING id,status,updated_at AS \"updatedAt\"",
+          [input.status, accountId, orgId],
+        );
+        if (updated.rowCount) await audit(client, orgId, current.user_id, "ad_platform_account.status_changed", "ad_platform_account", accountId, requestId, { status: input.status });
+        return updated.rows[0] || null;
+      });
+      return json(res, result ? 200 : 404, result ? { account: result } : { error: "Ad platform account not found", requestId });
+    }
+
+    if (platformAccountItem && method === "DELETE") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const orgId = platformAccountItem[1], accountId = platformAccountItem[2];
+      const role = await orgRole(current.user_id, orgId);
+      if (!role) return json(res, 404, { error: "Organization not found", requestId });
+      if (!["owner", "admin"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const result = await transaction(async (client) => {
+        const removed = await client.query("DELETE FROM ad_platform_accounts WHERE id=$1 AND organization_id=$2 RETURNING id", [accountId, orgId]);
+        if (removed.rowCount) await audit(client, orgId, current.user_id, "ad_platform_account.deleted", "ad_platform_account", accountId, requestId);
+        return removed.rowCount;
+      });
+      return json(res, result ? 200 : 404, result ? { success: true } : { error: "Ad platform account not found", requestId });
+    }
+
+    if (url.pathname === "/v1/overview" && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const from = url.searchParams.get("from");
+      const to = url.searchParams.get("to");
+      if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from > to)) return json(res, 400, { error: "Invalid date range", requestId });
+      const result = await pool.query(
+        `SELECT COUNT(DISTINCT c.id)::int AS campaign_count,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'active')::int AS active_count,
+          COUNT(DISTINCT c.id) FILTER (WHERE c.status = 'paused')::int AS paused_count,
+          COALESCE(SUM(m.spend),0)::text AS spend, COALESCE(SUM(m.impressions),0)::text AS impressions,
+          COALESCE(SUM(m.clicks),0)::text AS clicks, COALESCE(SUM(m.conversions),0)::text AS conversions
+         FROM campaigns c LEFT JOIN campaign_metrics m ON m.campaign_id = c.id
+          AND ($2::date IS NULL OR m.bucket_start >= $2::date)
+          AND ($3::date IS NULL OR m.bucket_start < ($3::date + interval '1 day'))
+         WHERE c.organization_id = $1 AND c.archived_at IS NULL`,
+        [orgId, from || null, to || null],
+      );
+      const row = result.rows[0];
+      return json(res, 200, { overview: { campaignCount: row.campaign_count, activeCount: row.active_count, pausedCount: row.paused_count, spend: Number(row.spend), impressions: Number(row.impressions), clicks: Number(row.clicks), conversions: Number(row.conversions) } });
+    }
+
+    if (url.pathname === "/v1/campaigns" && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId) return json(res, 400, { error: "organizationId is required", requestId });
+      if (!(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const status = url.searchParams.get("status");
+      const values = [orgId];
+      let where = "organization_id=$1 AND archived_at IS NULL";
+      if (status) { if (!["draft","active","paused","completed"].includes(status)) return json(res, 400, { error: "Invalid status", requestId }); values.push(status); where += " AND status=$2"; }
+      const result = await pool.query(`${selectCampaign} WHERE ${where} ORDER BY created_at DESC LIMIT 100`, values);
+      return json(res, 200, { campaigns: result.rows.map(campaign) });
+    }
+
+    if (url.pathname === "/v1/campaigns" && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const orgId = input.organizationId;
+      if (!validUuid(orgId) || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Organization not found", requestId });
+      const role = await orgRole(current.user_id, orgId);
+      if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      const name = typeof input.name === "string" ? input.name.trim() : input.name;
+      const objective = input.objective;
+      const budget = Number(input.budget);
+      const currency = input.currency || "INR";
+      const startDate = input.startDate;
+      const endDate = input.endDate || null;
+      const channel = input.channel || "Search";
+      if (!text(name,2,120) || !["conversions","awareness","traffic","engagement"].includes(objective) || !Number.isFinite(budget) || budget < 0 || budget > 999999999999 || !["INR","USD","EUR","GBP"].includes(currency) || !validDate(startDate) || (endDate && (!validDate(endDate) || endDate < startDate)) || !["Search","Social","Display","Video"].includes(channel)) {
+        return json(res, 400, { error: "Campaign details are invalid.", requestId });
+      }
+      const id = randomUUID();
+      const result = await transaction(async (client) => {
+        const inserted = await client.query(
+          `INSERT INTO campaigns(id,organization_id,owner_user_id,name,objective,budget,currency,start_date,end_date,channel)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          [id,orgId,current.user_id,name,objective,budget,currency,startDate,endDate,channel],
+        );
+        await audit(client,orgId,current.user_id,"campaign.created","campaign",id,requestId,{objective,currency});
+        const row = await client.query(`${selectCampaign} WHERE id=$1`,[inserted.rows[0].id]);
+        return row.rows[0];
+      });
+      return json(res, 201, { campaign: campaign(result) });
+    }
+
+    const match = url.pathname.match(/^\/v1\/campaigns\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(?:\/(metrics))?$/i);
+    if (match && !match[2] && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
+      const result = await pool.query(`${selectCampaign} WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL`, [match[1], orgId]);
+      if (!result.rowCount) return json(res, 404, { error: "Campaign not found", requestId });
+      return json(res, 200, { campaign: campaign(result.rows[0]) });
+    }
+    if (match && match[2] === "metrics" && method === "GET") {
+      const current = await requireSession(req);
+      const orgId = url.searchParams.get("organizationId");
+      if (!orgId || !(await orgRole(current.user_id, orgId))) return json(res, 404, { error: "Campaign not found", requestId });
+      const exists = await pool.query("SELECT 1 FROM campaigns WHERE id=$1 AND organization_id=$2 AND archived_at IS NULL", [match[1], orgId]);
+      if (!exists.rowCount) return json(res, 404, { error: "Campaign not found", requestId });
+      const metrics = await pool.query("SELECT bucket_start, spend::text, impressions::text, clicks::text, conversions::text FROM campaign_metrics WHERE campaign_id=$1 ORDER BY bucket_start DESC LIMIT 500", [match[1]]);
+      return json(res, 200, { metrics: metrics.rows.map((row) => ({ bucketStart: row.bucket_start, spend: Number(row.spend), impressions: Number(row.impressions), clicks: Number(row.clicks), conversions: Number(row.conversions) })) });
+    }
+
+    if (match && !match[2] && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const orgId = input.organizationId;
+      const role = orgId ? await orgRole(current.user_id, orgId) : null;
+      if (!role) return json(res, 404, { error: "Campaign not found", requestId });
+      if (!["owner","admin","member"].includes(role)) return json(res, 403, { error: "Insufficient permissions", requestId });
+      if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) return json(res, 428, { error: "expectedVersion is required to prevent overwriting newer changes", requestId });
+      const changes = [];
+      const values = [match[1],orgId,input.expectedVersion];
+      if (input.status !== undefined) {
+        if (!["draft","active","paused","completed"].includes(input.status)) return json(res,400,{error:"Invalid status",requestId});
+        values.push(input.status); changes.push(`status=$${values.length}`);
+      }
+      if (input.name !== undefined) {
+        if (!text(input.name,2,120)) return json(res,400,{error:"Invalid campaign name",requestId});
+        values.push(input.name.trim()); changes.push(`name=$${values.length}`);
+      }
+      if (!changes.length) return json(res,400,{error:"No supported changes supplied",requestId});
+      changes.push("version=version+1","updated_at=now()");
+      const result = await transaction(async (client) => {
+        const updated = await client.query(`UPDATE campaigns SET ${changes.join(",")} WHERE id=$1 AND organization_id=$2 AND version=$3 AND archived_at IS NULL RETURNING id`,values);
+        if (!updated.rowCount) return { conflict: true };
+        await audit(client,orgId,current.user_id,"campaign.updated","campaign",match[1],requestId,{fields:Object.keys(input).filter((k)=>["status","name"].includes(k))});
+        const row = await client.query(`${selectCampaign} WHERE id=$1`,[match[1]]);
+        return row.rows[0];
+      });
+      if (!result) return json(res,404,{error:"Campaign not found",requestId});
+      if (result.conflict) return json(res,409,{error:"Campaign was changed by another request. Reload it and retry.",requestId});
+      return json(res,200,{campaign:campaign(result)});
+    }
+
+    return json(res, 404, { error: "Route not found", requestId });
+  } catch (error) {
+    const status = Number.isInteger(error.status) ? error.status : (error.code === "23505" ? 409 : 500);
+    if (status >= 500) process.stderr.write(JSON.stringify({ level:"error", requestId, message:error.message }) + "\n");
+    return json(res, status, { error: status >= 500 ? "Internal server error" : (status === 409 ? "A record with these details already exists." : error.message), requestId });
+  }
+}
+
+const server = createServer((req,res) => { void handler(req,res); });
+server.listen(PORT, "0.0.0.0", () => process.stdout.write(JSON.stringify({ event:"api_started", port:PORT }) + "\n"));
+for (const signal of ["SIGTERM","SIGINT"]) process.on(signal, () => server.close(async () => { await pool.end(); process.exit(0); }));
