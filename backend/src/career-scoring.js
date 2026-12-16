@@ -17,7 +17,7 @@ export function scoreCareerAssessment(rows) {
   if (!Array.isArray(rows) || rows.length !== 120) throw new Error("A complete 120-question assessment is required.");
   const byQuestion = new Map();
   for (const row of rows) {
-    const match = /^Q(\\d{3})$/.exec(row.questionId || "");
+    const match = /^Q(\d{3})$/.exec(row.questionId || "");
     if (!match) throw new Error("Assessment contains an invalid question identifier.");
     const questionIndex = Number(match[1]) - 1;
     if (questionIndex < 0 || questionIndex >= 120 || byQuestion.has(questionIndex)) throw new Error("Assessment contains a duplicate or invalid question.");
