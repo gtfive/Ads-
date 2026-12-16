@@ -135,6 +135,8 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
   assert.equal(dashboard.status, 200);
   const dashboardData = (await dashboard.json()).enrollments;
   assert.equal(dashboardData[0].completedLessons, 1);
+  assert.equal(dashboardData[0].totalLessons, 1);
+  assert.equal(dashboardData[0].progressPercent, 100);
   assert.equal(dashboardData[0].status, "completed");
 
   const progress = await fetch(`${baseUrl}/v1/learning/enrollments/${enrollment.id}/progress`, { headers: learnerHeaders });
