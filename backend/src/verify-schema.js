@@ -86,6 +86,14 @@ try {
       "goal_alignment_score", "feasibility_score", "evidence_quality_score", "freshness_score",
       "risk_fit_score", "prerequisite_gaps", "evidence_snapshot",
     ],
+    learning_resources: [
+      "resource_key", "provider_id", "resource_type", "canonical_url", "language_codes",
+      "freshness_status", "review_status", "reviewed_by", "reviewed_at", "is_published",
+      "source_record_url", "verified_by", "last_verified_at",
+    ],
+    learning_resource_import_batches: [
+      "imported_by", "source_label", "submitted_count", "accepted_count", "rejected_count", "status",
+    ],
   };
 
   for (const [table, columns] of Object.entries(requiredColumnsByTable)) {
