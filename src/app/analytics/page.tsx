@@ -32,6 +32,11 @@ export default function AnalyticsPage() {
           <div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-violet-800">No campaign write actions</span><span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-violet-800">Source-attributed reporting</span><span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-violet-800">Data ownership first</span></div>
         </div>
 
+        <section className="mt-6 grid gap-4 md:grid-cols-2">
+          <Link href="/analytics/power-bi" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-amber-300 hover:shadow-sm"><span className="text-[10px] font-extrabold tracking-[.16em] text-amber-700">POWER BI</span><h2 className="mt-2 text-lg font-semibold text-slate-900">Business intelligence reports</h2><p className="mt-2 text-xs leading-5 text-slate-500">Connect Microsoft Power BI workspaces and datasets when secure OAuth integration is available.</p><span className="mt-4 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800">Not connected · Open workspace →</span></Link>
+          <Link href="/analytics/sql" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-300 hover:shadow-sm"><span className="text-[10px] font-extrabold tracking-[.16em] text-blue-700">SQL EXPLORER</span><h2 className="mt-2 text-lg font-semibold text-slate-900">Deeper data understanding</h2><p className="mt-2 text-xs leading-5 text-slate-500">Explore approved reporting views with a future permissioned, read-only PostgreSQL query service.</p><span className="mt-4 inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-800">Database not connected · Open SQL →</span></Link>
+        </section>
+
         <section className="mt-8">
           <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold tracking-[.16em] text-slate-500">INTELLIGENCE WORKSPACES</p><h2 className="mt-2 text-xl font-semibold">What you can analyze</h2></div><Link href="/reports" className="text-xs font-bold text-violet-700 hover:text-violet-900">Reporting workspace →</Link></div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
