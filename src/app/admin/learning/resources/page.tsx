@@ -112,7 +112,7 @@ export default function ResourceAdminPage() {
     }
   }, [filter]);
 
-  useEffect(() => { void loadResources(); }, [loadResources]);
+  useEffect(() => { void Promise.resolve().then(() => loadResources()); }, [loadResources]);
 
   async function readImportFile(file?: File) {
     if (!file) return;
