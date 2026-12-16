@@ -543,6 +543,7 @@ async function handler(req, res) {
         }
         oauthRedirect(res, "/learning/my-learning", null, cookie(result.token, SESSION_DAYS * 86400));
       } catch (error) {
+        if (process.env.NODE_ENV === "test") process.stderr.write(`OAuth test failure (${provider}): ${error.stack || error.message}\\n`);
         const safeCode = error.status === 409 ? "account_exists" : error.status === 403 ? "account_unavailable" : "oauth_failed";
         oauthRedirect(res, "/sign-in", safeCode);
       }
