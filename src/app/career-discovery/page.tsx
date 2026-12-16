@@ -326,11 +326,23 @@ export default function CareerDiscoveryPage() {
           if (!response.ok) throw new Error("Unable to load the new assessment.");
           payload = await response.json();
         }
-        const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[]; primaryGoal?: LearnerGoal } | null } | null;
-        if (!assessment?.id || !Array.isArray(payload.answers) || !Array.isArray(payload.questions)) throw new Error("The saved assessment response was invalid.");
-        const assignments = payload.questions as AssignedQuestion[];
-        const assignedIds = assignments.map((question) => question.questionKey);
-        if (assignments.length !== questions.length ||
+        let assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[]; primaryGoal?: LearnerGoal } | null } | null;
+        if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
+        if (assessment.status === "draft" && (!Array.isArray(payload.questions) || payload.questions.length !== questions.length)) {
+          const resumed = await fetch("/api/v1/career-discovery/assessments", {
+            method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
+          });
+          if (!resumed.ok) throw new Error("Unable to restore the assigned question snapshot.");
+          response = await fetch("/api/v1/career-discovery/assessments/current", { credentials: "same-origin", cache: "no-store" });
+          if (!response.ok) throw new Error("Unable to reload the assigned assessment questions.");
+          payload = await response.json();
+          assessment = payload.assessment;
+        }
+        const assignments = Array.isArray(payload.questions) ? payload.questions as AssignedQuestion[] : [];
+        const assignedIds = assignments.length
+          ? assignments.map((question) => question.questionKey)
+          : assessment.status === "submitted" ? questions.map((question) => question.questionId) : [];
+        if (assignedIds.length !== questions.length ||
             new Set(assignedIds).size !== questions.length ||
             assignedIds.some((questionId) => !/^Q(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$/.test(questionId))) {
           throw new Error("The server assessment question snapshot was incomplete or invalid.");
