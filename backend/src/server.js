@@ -448,6 +448,94 @@ async function handler(req, res) {
       return json(res, 200, { success: true, message: "Phone number verified and linked to your account." });
     }
 
+
+    const oauthStartMatch = url.pathname.match(/^\\/v1\\/auth\\/oauth\\/(google|facebook)$/);
+    if (method === "GET" && oauthStartMatch) {
+      const provider = oauthStartMatch[1];
+      const config = oauthProviderConfig(provider);
+      if (!config.clientId || !config.clientSecret) return json(res, 503, { error: "This sign-in provider is not configured yet.", requestId });
+      if (await authRateLimited(req, "oauth-start", provider, 10)) return json(res, 429, { error: "Too many sign-in attempts. Try again later.", requestId }, { "retry-after": "900" });
+      const intent = url.searchParams.get("intent") === "link" ? "link" : "login";
+      let current = null;
+      if (intent === "link") current = await requireSession(req);
+      const state = randomBytes(32).toString("base64url");
+      const nonce = randomBytes(32).toString("base64url");
+      const verifier = randomBytes(32).toString("base64url");
+      const encrypted = encryptOAuthVerifier(verifier);
+      const stateId = randomUUID();
+      await pool.query("DELETE FROM oauth_login_states WHERE expires_at<now() OR consumed_at IS NOT NULL");
+      await pool.query(
+        "INSERT INTO oauth_login_states(id,provider,intent,user_id,session_id,state_hash,nonce_hash,verifier_ciphertext,verifier_iv,verifier_tag,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now()+interval '10 minutes')",
+        [stateId, provider, intent, current?.user_id || null, current?.session_id || null, sha256(state), sha256(nonce), encrypted.ciphertext, encrypted.iv, encrypted.tag],
+      );
+      const redirectUri = oauthCallbackUri(provider);
+      let authorization;
+      if (provider === "google") {
+        authorization = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        authorization.search = new URLSearchParams({
+          client_id: config.clientId, redirect_uri: redirectUri, response_type: "code",
+          scope: "openid email profile", state, nonce,
+          code_challenge: sha256(verifier).toString("base64url"), code_challenge_method: "S256",
+          prompt: "select_account",
+        }).toString();
+      } else {
+        const graphVersion = process.env.FACEBOOK_GRAPH_VERSION || "v24.0";
+        authorization = new URL(`https://www.facebook.com/${graphVersion}/dialog/oauth`);
+        authorization.search = new URLSearchParams({
+          client_id: config.clientId, redirect_uri: redirectUri, response_type: "code",
+          scope: "email,public_profile", state,
+        }).toString();
+      }
+      res.writeHead(302, { location: authorization.toString(), "cache-control": "no-store", "referrer-policy": "no-referrer" });
+      return res.end();
+    }
+
+    const oauthCallbackMatch = url.pathname.match(/^\\/v1\\/auth\\/oauth\\/(google|facebook)\\/callback$/);
+    if (method === "GET" && oauthCallbackMatch) {
+      const provider = oauthCallbackMatch[1];
+      const state = url.searchParams.get("state") || "";
+      const code = url.searchParams.get("code") || "";
+      if (!state || state.length > 200 || url.searchParams.has("error")) {
+        oauthRedirect(res, "/sign-in", "oauth_cancelled");
+        return;
+      }
+      const stateRow = await transaction(async (client) => {
+        const found = await client.query(
+          "SELECT id,provider,intent,user_id,session_id,nonce_hash,verifier_ciphertext,verifier_iv,verifier_tag FROM oauth_login_states WHERE state_hash=$1 AND provider=$2 AND consumed_at IS NULL AND expires_at>now() FOR UPDATE",
+          [sha256(state), provider],
+        );
+        if (!found.rowCount) return null;
+        await client.query("UPDATE oauth_login_states SET consumed_at=now() WHERE id=$1", [found.rows[0].id]);
+        return found.rows[0];
+      });
+      if (!stateRow) {
+        oauthRedirect(res, "/sign-in", "oauth_state_expired");
+        return;
+      }
+      if (stateRow.intent === "link") {
+        const current = await session(req);
+        if (!current || current.user_id !== stateRow.user_id || current.session_id !== stateRow.session_id) {
+          oauthRedirect(res, "/sign-in", "oauth_session_changed");
+          return;
+        }
+      }
+      try {
+        const config = oauthProviderConfig(provider);
+        if (!config.clientId || !config.clientSecret || !code) throw new Error("OAuth provider configuration or code is missing");
+        const profile = await fetchOAuthProfile(provider, code, oauthCallbackUri(provider), stateRow, config);
+        const result = await completeOAuthIdentity(provider, profile, stateRow.intent, stateRow.user_id);
+        if (result.linked) {
+          oauthRedirect(res, "/learning/my-learning", null, null);
+          return;
+        }
+        oauthRedirect(res, "/learning/my-learning", null, cookie(result.token, SESSION_DAYS * 86400));
+      } catch (error) {
+        const safeCode = error.status === 409 ? "account_exists" : error.status === 403 ? "account_unavailable" : "oauth_failed";
+        oauthRedirect(res, "/sign-in", safeCode);
+      }
+      return;
+    }
+
     if (method === "POST" && url.pathname === "/v1/auth/logout") {
       assertSameOrigin(req);
       const token = cookies(req)[COOKIE];
