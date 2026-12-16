@@ -101,6 +101,17 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   assert.equal(created.status, 201);
   const assessment = (await created.json()).assessment;
 
+  // Milestone 60: the server snapshots the exact question-bank versions for this assessment.
+  const assignedQuestionsResponse = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal(assignedQuestionsResponse.status, 200);
+  const assignedQuestionsData = await assignedQuestionsResponse.json();
+  assert.equal(assignedQuestionsData.questions.length, 120);
+  assert.equal(assignedQuestionsData.questions[0].questionKey, "Q001");
+  assert.equal(assignedQuestionsData.questions[0].sequenceNumber, 1);
+  assert.equal(assignedQuestionsData.questions[0].locale, "en");
+  assert.ok(assignedQuestionsData.questions.every((question, index) => question.sequenceNumber === index + 1));
+  assert.match(assignedQuestionsData.questions[0].selectionReason, /freelancing/);
+
   // Milestone 42: reject malformed answer payloads without persisting them.
   const invalidAnswerPayloads = [
     { isSkipped: "false", answer: { optionIndex: 1 } },
