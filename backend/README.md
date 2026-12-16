@@ -16,7 +16,7 @@ This backend is designed for infrastructure controlled by the project owner. Pos
 - GitHub Actions workflow runs migrations on a clean PostgreSQL 18 service, verifies required tables, executes unit/API integration tests, and builds the Docker image.
 
 ## Routes
-GET /health/live; GET /health/ready; POST /v1/auth/register; POST /v1/auth/login; POST /v1/auth/logout; GET /v1/auth/me; POST /v1/organizations/:id/invitations; GET /v1/organizations/:id/invitations; POST /v1/organizations/:id/invitations/:invitationId/revoke; POST /v1/invitations/accept; GET /v1/overview?organizationId=...; GET /v1/campaigns?organizationId=...; GET /v1/campaigns/:id?organizationId=...; GET /v1/campaigns/:id/metrics?organizationId=...; POST /v1/campaigns; PATCH /v1/campaigns/:id.
+GET /health/live; GET /health/ready; POST /v1/auth/register; POST /v1/auth/login; POST /v1/auth/logout; GET /v1/auth/me; POST /v1/auth/phone/send-otp; POST /v1/auth/phone/verify-otp; POST /v1/auth/phone/link; POST /v1/organizations/:id/invitations; GET /v1/organizations/:id/invitations; POST /v1/organizations/:id/invitations/:invitationId/revoke; POST /v1/invitations/accept; GET /v1/overview?organizationId=...; GET /v1/campaigns?organizationId=...; GET /v1/campaigns/:id?organizationId=...; GET /v1/campaigns/:id/metrics?organizationId=...; POST /v1/campaigns; PATCH /v1/campaigns/:id.
 
 Registration creates the first user and a personal owner workspace. Passwords must be at least 12 characters. The frontend must retain the returned organization ID and use it for scoped campaign requests. Invitation create/list/revoke APIs exist; invitation acceptance is deliberately blocked until email verification is implemented. Ad-account, ad-group, creative, ad, sync-job, report-job, and API-key tables are schema foundations only; matching API workflows and workers remain to be implemented.
 
@@ -52,4 +52,13 @@ The integration test `backend/src/learning.integration.test.js` covers admin pub
 - `GET /v1/career-discovery/assessments/current`: retrieve the latest assessment and its saved answers for that user only.
 - `PUT /v1/career-discovery/assessments/:assessmentId/answers/:questionId`: save or update an answer; use `{ "answer": ..., "isSkipped": false }` or `{ "isSkipped": true }`.
 - `POST /v1/career-discovery/assessments/:assessmentId/submit`: submit only after at least 80 answers and no more than 40 skipped questions.
-- The schema fixes the assessment length at 120 questions, stores answers as private JSONB records, permits one draft per user, and locks edits after submission. These endpoints persist answers only; scoring, career matching, translations and report generation are separate work and are not claimed as implemented.
+- The schema fixes the assessment length at 120 questions, stores answers as private JSONB records, permits one draft per user, and locks edits after submission. Submission stores a versioned, server-computed category score and top-three career matches. The current scoring model is exploratory guidance, not a validated psychometric assessment or guaranteed job outcome.
+
+
+## Phone OTP authentication
+- `POST /v1/auth/phone/send-otp` sends a six-digit code to an E.164 phone number. Codes expire after five minutes, are stored only as HMAC-SHA256 digests, and resend requests are rate-limited.
+- `POST /v1/auth/phone/verify-otp` consumes a valid code once and creates the same HTTP-only session used by email/password login. The phone must already be verified and linked to an active account.
+- `POST /v1/auth/phone/link` lets an authenticated account link a phone after proving control of that number. A phone number can belong to only one account.
+- Configure `PHONE_OTP_PEPPER` with a unique random secret of at least 32 characters and configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` in the private server environment. These values are never stored in source control.
+- Codes are limited to five verification attempts, have a 60-second resend cooldown, and authentication routes use hashed persistent rate-limit keys. Test mode uses a fixed test-only code and never sends SMS; production does not return OTP values.
+- Production SMS delivery is not active until the owner configures valid Twilio credentials and tests delivery from the deployed API.

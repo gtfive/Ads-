@@ -6,6 +6,8 @@ import { useState, type FormEvent } from "react";
 
 type LoginMethod = "email" | "phone";
 
+function normalizePhone(value: string) { return value.replace(/[\s()-]/g, ""); }
+
 export default function SignInPage() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -55,7 +57,7 @@ export default function SignInPage() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim() }),
+        body: JSON.stringify({ phone: normalizePhone(phone) }),
       });
       if (!response.ok) throw new Error(await readError(response, "We couldn't send a verification code. Please try again."));
       setOtpSent(true);
@@ -75,7 +77,7 @@ export default function SignInPage() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim(), otp: otp.trim() }),
+        body: JSON.stringify({ phone: normalizePhone(phone), otp: otp.trim() }),
       });
       if (!response.ok) throw new Error(await readError(response, "That code couldn't be verified. Check it and try again."));
       router.replace("/learning/my-learning");

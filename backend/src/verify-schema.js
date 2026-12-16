@@ -30,6 +30,7 @@ const required = [
   "learning_lesson_progress",
   "career_assessments",
   "career_assessment_answers",
+  "phone_otp_challenges",
 ];
 
 try {
