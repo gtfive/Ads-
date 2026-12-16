@@ -764,7 +764,7 @@ async function handler(req, res) {
       return json(res, 200, { assessment, answers: answers.rows });
     }
 
-    const careerAnswerMatch = url.pathname.match(/^\\/v1\\/career-discovery\\/assessments\\/([0-9a-f-]{36})\\/answers\\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})$/i);
+    const careerAnswerMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/answers\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})$/i);
     if (method === "PUT" && careerAnswerMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -784,6 +784,14 @@ async function handler(req, res) {
           [careerAnswerMatch[1], current.user_id],
         );
         if (!assessment.rowCount) return { error: "not_found" };
+        const existingAnswer = await client.query(
+          "SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1 AND question_id=$2",
+          [careerAnswerMatch[1], careerAnswerMatch[2]],
+        );
+        if (!existingAnswer.rowCount) {
+          const total = await client.query("SELECT COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1", [careerAnswerMatch[1]]);
+          if (total.rows[0].total >= assessment.rows[0].total_questions) return { error: "limit" };
+        }
         await client.query(
           "INSERT INTO career_assessment_answers(assessment_id,question_id,answer,is_skipped) VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(assessment_id,question_id) DO UPDATE SET answer=EXCLUDED.answer,is_skipped=EXCLUDED.is_skipped,updated_at=now()",
           [careerAnswerMatch[1], careerAnswerMatch[2], encodedAnswer, input.isSkipped],
@@ -792,7 +800,6 @@ async function handler(req, res) {
           "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped,COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1",
           [careerAnswerMatch[1]],
         );
-        if (counts.rows[0].total > assessment.rows[0].total_questions) return { error: "limit" };
         return counts.rows[0];
       });
       if (saved.error === "not_found") return json(res, 404, { error: "Draft assessment not found.", requestId });
@@ -800,7 +807,7 @@ async function handler(req, res) {
       return json(res, 200, { saved: true, counts: saved });
     }
 
-    const careerSubmitMatch = url.pathname.match(/^\\/v1\\/career-discovery\\/assessments\\/([0-9a-f-]{36})\\/submit$/i);
+    const careerSubmitMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/submit$/i);
     if (method === "POST" && careerSubmitMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
