@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { pool, transaction } from "./db.js";
 import { createSessionToken, hashPassword, sha256, verifyPassword } from "./security.js";
+import { scoreCareerAssessment } from "./career-scoring.js";
 
 const PORT = Number(process.env.PORT || 8080);
 const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
@@ -752,7 +753,7 @@ async function handler(req, res) {
     if (method === "GET" && url.pathname === "/v1/career-discovery/assessments/current") {
       const current = await requireSession(req);
       const result = await pool.query(
-        "SELECT id,status,total_questions AS \"totalQuestions\",submitted_at AS \"submittedAt\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+        "SELECT id,status,total_questions AS \"totalQuestions\",submitted_at AS \"submittedAt\",result,created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
         [current.user_id],
       );
       if (!result.rowCount) return json(res, 200, { assessment: null, answers: [] });
@@ -772,7 +773,7 @@ async function handler(req, res) {
       if (typeof input.isSkipped !== "boolean") return json(res, 400, { error: "isSkipped must be a boolean.", requestId });
       let encodedAnswer = null;
       if (!input.isSkipped) {
-        if (!Object.prototype.hasOwnProperty.call(input, "answer") || input.answer === null) return json(res, 400, { error: "A non-empty answer is required unless the question is skipped.", requestId });
+        if (!input.answer || !Number.isInteger(input.answer.optionIndex) || input.answer.optionIndex < 0 || input.answer.optionIndex > 3) return json(res, 400, { error: "answer.optionIndex must be an integer from 0 to 3.", requestId });
         try { encodedAnswer = JSON.stringify(input.answer); } catch { return json(res, 400, { error: "Answer must be valid JSON.", requestId }); }
         if (Buffer.byteLength(encodedAnswer, "utf8") > 4096) return json(res, 413, { error: "Answer is too large.", requestId });
       } else if (input.answer !== undefined && input.answer !== null) {
@@ -824,11 +825,16 @@ async function handler(req, res) {
         );
         const { answered, skipped } = counts.rows[0];
         if (answered < 80 || skipped > 40 || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
-        const result = await client.query(
-          "UPDATE career_assessments SET status='submitted',submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
+        const answerRows = await client.query(
+          "SELECT question_id AS \\"questionId\\",answer,is_skipped AS \\"isSkipped\\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
           [careerSubmitMatch[1]],
         );
-        return { answered, skipped, submittedAt: result.rows[0].submittedAt };
+        const computedResult = scoreCareerAssessment(answerRows.rows);
+        const savedResult = await client.query(
+          "UPDATE career_assessments SET status='submitted',result=$2::jsonb,submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \\"submittedAt\\"",
+          [careerSubmitMatch[1], JSON.stringify(computedResult)],
+        );
+        return { answered, skipped, submittedAt: savedResult.rows[0].submittedAt, result: computedResult };
       });
       if (submitted.error === "not_found") return json(res, 404, { error: "Assessment not found.", requestId });
       if (submitted.error === "closed") return json(res, 409, { error: "This assessment has already been submitted.", requestId });
