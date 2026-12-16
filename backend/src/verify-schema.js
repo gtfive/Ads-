@@ -49,8 +49,12 @@ try {
       "question_key", "question_version", "locale", "question_type", "prompt",
       "allow_skip", "sensitivity_class", "is_active",
     ],
+    career_assessment_question_rules: [
+      "trigger_question_key", "trigger_question_version", "trigger_locale", "trigger_answer_match",
+      "target_question_key", "target_question_version", "target_locale", "rationale",
+    ],
     career_assessment_question_assignments: [
-      "assessment_id", "question_key", "question_version", "sequence_number", "selection_reason",
+      "assessment_id", "question_key", "question_version", "locale", "sequence_number", "selection_reason",
     ],
   };
 
@@ -63,7 +67,19 @@ try {
     const missingColumns = columns.filter((column) => !present.has(column));
     if (missingColumns.length) throw new Error(`Missing columns on ${table}: ${missingColumns.join(", ")}`);
   }
-  process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length }) + "\n");
+  const adaptiveForeignKeys = await pool.query(
+    `SELECT c.conrelid::regclass::text AS table_name, count(*)::int AS foreign_keys
+       FROM pg_constraint c
+      WHERE c.contype = 'f'
+        AND c.conrelid IN ('career_assessment_question_rules'::regclass, 'career_assessment_question_assignments'::regclass)
+      GROUP BY c.conrelid`,
+  );
+  const foreignKeysByTable = new Map(adaptiveForeignKeys.rows.map((row) => [row.table_name, row.foreign_keys]));
+  if ((foreignKeysByTable.get("career_assessment_question_rules") || 0) < 2 ||
+      (foreignKeysByTable.get("career_assessment_question_assignments") || 0) < 2) {
+    throw new Error("Adaptive assessment rules and assignments must reference exact question versions and their owning assessment");
+  }
+  process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4 }) + "\n");
 
   const requiredSourceKeys = [
     "india_mospi_plfs_api", "india_ncs_occupation_shortage_index", "india_plfs_microdata_catalog",
