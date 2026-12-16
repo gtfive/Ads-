@@ -107,6 +107,26 @@ try {
   }
   process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4 }) + "\n");
 
+  const freshnessGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learning_resources_verified_requires_terms_chk", "learning_tracks_current_requires_review_chk"]],
+  );
+  const freshnessConstraintNames = new Set(freshnessGuardrails.rows.map((row) => row.conname));
+  if (!freshnessConstraintNames.has("learning_resources_verified_requires_terms_chk") ||
+      !freshnessConstraintNames.has("learning_tracks_current_requires_review_chk")) {
+    throw new Error("Course freshness verification guardrails are missing");
+  }
+
+  const recommendationGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learner_recommendation_policy_snapshot_chk", "career_pathway_goal_eligibility_pathway_id_goal_type_key"]],
+  );
+  const recommendationConstraintNames = new Set(recommendationGuardrails.rows.map((row) => row.conname));
+  if (!recommendationConstraintNames.has("learner_recommendation_policy_snapshot_chk") ||
+      !recommendationConstraintNames.has("career_pathway_goal_eligibility_pathway_id_goal_type_key")) {
+    throw new Error("Personalized recommendation integrity guardrails are missing");
+  }
+
   const requiredSourceKeys = [
     "india_mospi_plfs_api", "india_ncs_occupation_shortage_index", "india_plfs_microdata_catalog",
     "global_ilostat", "global_oecd_employment_database", "india_msde_future_skills_report",
