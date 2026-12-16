@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Dimension = "creative" | "analytical" | "technical" | "people" | "business" | "practical" | "research" | "communication" | "leadership" | "design" | "helping" | "independent";
 type Category = "technology" | "creative" | "business" | "healthcare" | "teaching" | "government" | "finance";
@@ -196,22 +196,95 @@ export default function CareerDiscoveryPage() {
   const [showResults, setShowResults] = useState(false);
   const [saved, setSaved] = useState(false);
   const [language, setLanguage] = useState("hinglish");
+  const [persistenceMode, setPersistenceMode] = useState<"loading" | "account" | "device">("loading");
+  const [remoteAssessmentId, setRemoteAssessmentId] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(true);
+  const [syncError, setSyncError] = useState("");
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const remoteSaveFailed = useRef(false);
 
   useEffect(() => {
-    let frame = 0;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { answers?: Record<number, number>; skipped?: number[]; index?: number };
-        frame = window.requestAnimationFrame(() => {
-          if (parsed.answers) setAnswers(parsed.answers);
-          if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
-          if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
+    let cancelled = false;
+    function restoreLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { answers?: Record<number, number>; skipped?: number[]; index?: number };
+          if (!cancelled) {
+            if (parsed.answers) setAnswers(parsed.answers);
+            if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
+            if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
+            setSaved(true);
+          }
+        }
+      } catch { /* Ignore invalid local draft. */ }
+    }
+    async function restoreAccountProgress() {
+      try {
+        let response = await fetch("/api/v1/career-discovery/assessments/current", { credentials: "same-origin", cache: "no-store" });
+        if (response.status === 401) {
+          restoreLocal();
+          if (!cancelled) setPersistenceMode("device");
+          return;
+        }
+        if (response.status === 503 || response.status === 502) {
+          restoreLocal();
+          if (!cancelled) {
+            setPersistenceMode("device");
+            setSyncError("Account sync is not configured yet. Your progress is saved on this device.");
+          }
+          return;
+        }
+        if (!response.ok) throw new Error("Unable to load your saved assessment.");
+        let payload = await response.json();
+        if (!payload.assessment) {
+          const created = await fetch("/api/v1/career-discovery/assessments", {
+            method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
+          });
+          if (!created.ok) throw new Error("Unable to start an account assessment.");
+          response = await fetch("/api/v1/career-discovery/assessments/current", { credentials: "same-origin", cache: "no-store" });
+          if (!response.ok) throw new Error("Unable to load the new assessment.");
+          payload = await response.json();
+        }
+        const assessment = payload.assessment as { id?: string; status?: string } | null;
+        if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
+        const nextAnswers: Record<number, number> = {};
+        const nextSkipped: number[] = [];
+        for (const item of payload.answers as Array<{ questionId?: string; answer?: { optionIndex?: number } | null; isSkipped?: boolean }>) {
+          const match = /^Q(\d{3})$/.exec(item.questionId || "");
+          if (!match) continue;
+          const questionIndex = Number(match[1]) - 1;
+          if (questionIndex < 0 || questionIndex >= questions.length) continue;
+          if (item.isSkipped) nextSkipped.push(questionIndex);
+          else if (Number.isInteger(item.answer?.optionIndex) && item.answer!.optionIndex! >= 0 && item.answer!.optionIndex! < 4) {
+            nextAnswers[questionIndex] = item.answer!.optionIndex!;
+          }
+        }
+        const firstOpen = questions.findIndex((_, i) => nextAnswers[i] === undefined && !nextSkipped.includes(i));
+        if (!cancelled) {
+          setRemoteAssessmentId(assessment.id);
+          setAnswers(nextAnswers);
+          setSkipped(nextSkipped);
+          setIndex(firstOpen < 0 ? questions.length - 1 : firstOpen);
+          setPersistenceMode("account");
           setSaved(true);
-        });
+          setSyncError("");
+          remoteSaveFailed.current = false;
+          try { localStorage.removeItem(STORAGE_KEY); } catch { /* Account progress remains on the server. */ }
+          if (assessment.status === "submitted") setShowResults(true);
+        }
+      } catch {
+        restoreLocal();
+        if (!cancelled) {
+          setPersistenceMode("device");
+          setSyncError("Could not sync your account progress. Continuing with this device's saved progress.");
+        }
+      } finally {
+        if (!cancelled) setIsRestoring(false);
       }
-    } catch { /* Ignore invalid local draft. */ }
-    return () => { if (frame) window.cancelAnimationFrame(frame); };
+    }
+    void restoreAccountProgress();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -250,10 +323,30 @@ export default function CareerDiscoveryPage() {
   }, [scores]);
 
   function persist(nextAnswers = answers, nextSkipped = skipped, nextIndex = index) {
+    if (persistenceMode === "account") {
+      setSaved(true);
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers: nextAnswers, skipped: nextSkipped, index: nextIndex }));
       setSaved(true);
     } catch { setSaved(false); }
+  }
+
+  function enqueueRemoteSave(questionIndex: number, optionIndex: number | null) {
+    if (persistenceMode !== "account" || !remoteAssessmentId) return;
+    const questionId = `Q${String(questionIndex + 1).padStart(3, "0")}`;
+    const payload = optionIndex === null ? { isSkipped: true } : { answer: { optionIndex }, isSkipped: false };
+    const task = saveQueue.current.then(async () => {
+      const response = await fetch(`/api/v1/career-discovery/assessments/${remoteAssessmentId}/answers/${questionId}`, {
+        method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("Answer could not be synced.");
+    });
+    saveQueue.current = task.catch(() => {
+      remoteSaveFailed.current = true;
+      setSyncError("One or more answers could not be synced. Please retry before submitting.");
+    });
   }
 
   function choose(optionIndex: number) {
@@ -264,6 +357,7 @@ export default function CareerDiscoveryPage() {
     const nextIndex = Math.min(index + 1, questions.length - 1);
     setIndex(nextIndex);
     persist(nextAnswers, nextSkipped, nextIndex);
+    enqueueRemoteSave(index, optionIndex);
   }
 
   function skip() {
@@ -276,6 +370,7 @@ export default function CareerDiscoveryPage() {
     const nextIndex = Math.min(index + 1, questions.length - 1);
     setIndex(nextIndex);
     persist(nextAnswers, nextSkipped, nextIndex);
+    enqueueRemoteSave(index, null);
   }
 
   function previous() {
@@ -283,19 +378,41 @@ export default function CareerDiscoveryPage() {
     setIndex(index - 1);
   }
 
-  function finish() {
-    if (answeredCount < MIN_ANSWERS || (answeredCount + skipCount) < questions.length) return;
+  async function finish() {
+    if (answeredCount < MIN_ANSWERS || (answeredCount + skipCount) !== questions.length) return;
     persist();
+    if (persistenceMode === "account" && remoteAssessmentId) {
+      await saveQueue.current;
+      if (remoteSaveFailed.current) return;
+      const response = await fetch(`/api/v1/career-discovery/assessments/${remoteAssessmentId}/submit`, {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
+      });
+      if (!response.ok) {
+        setSyncError("Your assessment could not be submitted to your account. Please retry.");
+        return;
+      }
+    }
     setShowResults(true);
   }
 
-  function reset() {
+  async function reset() {
     setAnswers({});
     setSkipped([]);
     setIndex(0);
     setShowResults(false);
     setSaved(false);
+    setSyncError("");
+    remoteSaveFailed.current = false;
+    saveQueue.current = Promise.resolve();
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* Ignore storage restrictions. */ }
+    if (persistenceMode === "account") {
+      const response = await fetch("/api/v1/career-discovery/assessments", {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.ok && payload?.assessment?.id) setRemoteAssessmentId(payload.assessment.id);
+      else setSyncError("A new account assessment could not be started. Please try again.");
+    }
   }
 
   if (showResults) {
@@ -304,7 +421,7 @@ export default function CareerDiscoveryPage() {
       <Link href="/" className="text-sm font-bold text-blue-700">← Mission Sky</Link>
       <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Yeh matches aapke diye gaye answers ke pattern par based hain. Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
       <div className="mt-8 grid gap-4">{ranked.map((career, i) => <article key={career.category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-800">{career.score}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500" style={{ width: career.score + "%" }} /></div><p className="mt-4 text-sm leading-6 text-slate-600">{career.description}</p><div className="mt-4 flex flex-wrap gap-2">{career.jobs.map((job) => <span key={job} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{job}</span>)}</div><p className="mt-5 text-xs font-bold text-slate-800">Suggested courses</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs text-blue-800">{course}</span>)}</div>{i === 0 && <><p className="mt-5 text-xs font-bold text-slate-800">Aapke next steps</p><ol className="mt-2 list-inside list-decimal space-y-2 text-sm text-slate-600">{career.nextSteps.map((step) => <li key={step}>{step}</li>)}</ol></>}<Link href="/learning" className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Related courses explore karein →</Link></article>)}</div>
-      <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Har jawab ka reason dekhein</summary><div className="mt-4 space-y-3">{questions.map((question, qIndex) => { const optionIndex = answers[qIndex]; const option = typeof optionIndex === "number" ? question.options[optionIndex] : null; return <div key={qIndex} className="border-b border-slate-100 pb-3 last:border-0"><p className="text-xs font-bold text-slate-800">{qIndex + 1}. {question.prompt}</p><p className="mt-1 text-xs text-slate-600">{option ? option.label : "Skipped"}</p><p className="mt-1 text-[11px] text-blue-700">{option ? option.reason : "Is sawal ka answer skip kiya gaya, isliye koi points add nahi hue."}</p></div>; })}</div></details>
+      <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Har jawab ka reason dekhein</summary><div className="mt-4 space-y-3">{questions.map((question, qIndex) => { const optionIndex = answers[qIndex]; const option = typeof optionIndex === "number" ? question.options[optionIndex] : null; return <div key={qIndex} className="border-b border-slate-100 pb-3 last:border-0"><p className="text-xs font-bold text-slate-800">{question.prompt}</p><p className="mt-1 text-xs text-slate-600">{option ? option.label : "Skipped"}</p><p className="mt-1 text-[11px] text-blue-700">{option ? option.reason : "Is sawal ka answer skip kiya gaya, isliye koi points add nahi hue."}</p></div>; })}</div></details>
       <p className="mt-6 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">Disclaimer: Yeh result educational guidance hai, final career decision, aptitude diagnosis ya guaranteed outcome nahi. Apni education eligibility, interests aur real-world options ko bhi zaroor check karein.</p>
       <div className="mt-6 flex flex-wrap gap-3"><button onClick={reset} className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Assessment dobara dein</button><Link href="/learning" className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Sabhi courses dekhein</Link></div>
     </div></main>;
@@ -317,12 +434,12 @@ export default function CareerDiscoveryPage() {
     <section className="relative mt-6 overflow-hidden rounded-[30px] border border-white/80 bg-white p-6 shadow-[0_24px_70px_-35px_rgba(30,64,175,.28)] sm:p-9"><div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-100/80 blur-3xl"/><div className="pointer-events-none absolute -bottom-24 right-24 h-52 w-52 rounded-full bg-fuchsia-100/70 blur-3xl"/><div className="relative"><div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-[10px] font-extrabold tracking-[.16em] text-blue-700"><span className="h-1.5 w-1.5 rounded-full bg-blue-600"/> PERSONAL CAREER ASSESSMENT</div><h1 className="mt-5 max-w-2xl text-[2rem] font-black leading-[1.12] tracking-tight text-slate-950 sm:text-5xl">Apna future samjhein.<br/><span className="bg-gradient-to-r from-blue-700 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">Sahi direction chunein.</span></h1><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">Aapki pasand, skills, goals aur work style ko samajhne ke liye ek thoughtful 120-question journey. Har jawab aapki career direction ko behtar samajhne mein madad karega.</p><div className="mt-7 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3"><div className="rounded-2xl bg-slate-50 p-3 sm:p-4"><p className="text-xl font-black text-slate-900 sm:text-2xl">120</p><p className="mt-1 text-[10px] font-semibold leading-4 text-slate-500 sm:text-xs">Total sawal</p></div><div className="rounded-2xl bg-slate-50 p-3 sm:p-4"><p className="text-xl font-black text-slate-900 sm:text-2xl">40</p><p className="mt-1 text-[10px] font-semibold leading-4 text-slate-500 sm:text-xs">Maximum skip</p></div><div className="rounded-2xl bg-slate-50 p-3 sm:p-4"><p className="text-xl font-black text-slate-900 sm:text-2xl">80+</p><p className="mt-1 text-[10px] font-semibold leading-4 text-slate-500 sm:text-xs">Minimum answers</p></div></div><div className="mt-6 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 font-bold text-emerald-700">✓ No right or wrong answer</span><span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1.5 font-bold text-indigo-700">✦ Personalised career direction</span></div></div></section>
     <section className="mt-4 flex items-start gap-3 rounded-2xl border border-blue-100/80 bg-blue-50/80 p-4 text-xs leading-5 text-blue-950"><span className="mt-0.5 text-base">ⓘ</span><p><strong>Assessment kaise kaam karega:</strong> Aap maximum 40 sawal skip kar sakte hain. Result unlock karne ke liye 80 ya usse zyada answers aur poore 120 sawalon ka flow complete hona zaroori hai. Progress filhaal isi device aur browser par save hoti hai.</p></section>
     <section className="mt-5 rounded-[26px] border border-white bg-white p-5 shadow-[0_20px_60px_-35px_rgba(15,23,42,.25)] sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-blue-700">{current.section}</p><h2 className="mt-1 text-lg font-black tracking-tight text-slate-950">Sawal {index + 1} <span className="font-semibold text-slate-400">/ 120</span></h2></div><div className="flex gap-2 text-[10px] font-bold"><span className="rounded-full bg-emerald-50 px-3 py-2 text-emerald-700">{answeredCount} answered</span><span className="rounded-full bg-amber-50 px-3 py-2 text-amber-700">{skipCount}/40 skipped</span></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-blue-700">{current.section}</p><h2 className="mt-1 text-lg font-black tracking-tight text-slate-950">Assessment progress</h2></div><div className="flex gap-2 text-[10px] font-bold"><span className="rounded-full bg-emerald-50 px-3 py-2 text-emerald-700">{answeredCount} answered</span><span className="rounded-full bg-amber-50 px-3 py-2 text-amber-700">{skipCount}/40 skipped</span></div></div>
       <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-fuchsia-500 transition-all duration-500" style={{ width: progress + "%" }} /></div><p className="mt-2 text-right text-[10px] font-semibold text-slate-400">{progress}% journey complete</p>
       <p className="mt-7 max-w-3xl text-xl font-extrabold leading-8 tracking-tight text-slate-900 sm:text-[1.65rem] sm:leading-10">{current.prompt}</p><p className="mt-2 text-xs leading-5 text-slate-500">Jo option aapko sabse zyada represent karta hai, use chunein.</p>
-      <div className="mt-6 grid gap-3">{current.options.map((option, optionIndex) => <button key={option.label} onClick={() => choose(optionIndex)} className={`group flex min-h-[68px] items-start gap-4 rounded-2xl border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 ${currentAnswer === optionIndex ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100 shadow-blue-100" : "border-slate-200/90 bg-white"}`}><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-extrabold text-slate-600 transition group-hover:bg-blue-100 group-hover:text-blue-700">{String.fromCharCode(65 + optionIndex)}</span><span className="pt-1 text-sm font-medium leading-6 text-slate-800">{option.label}</span></button>)}</div>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={previous} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Pichla sawal</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={skipCount >= MAX_SKIPS || skipped.includes(index) || index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip karein ({MAX_SKIPS - skipCount} baaki)</button><button onClick={() => persist()} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800">Progress save karein</button>{index === questions.length - 1 && <button onClick={finish} disabled={!canFinish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Career result dekhein</button>}</div></div>
-      {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">Progress is device par save hai.</p>}
+      <div className="mt-6 grid gap-3">{current.options.map((option, optionIndex) => <button key={option.label} onClick={() => choose(optionIndex)} disabled={isRestoring} className={`group flex min-h-[68px] items-start gap-4 rounded-2xl border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 ${currentAnswer === optionIndex ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100 shadow-blue-100" : "border-slate-200/90 bg-white"}`}><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-extrabold text-slate-600 transition group-hover:bg-blue-100 group-hover:text-blue-700">{String.fromCharCode(65 + optionIndex)}</span><span className="pt-1 text-sm font-medium leading-6 text-slate-800">{option.label}</span></button>)}</div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={previous} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Pichla sawal</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={isRestoring || skipCount >= MAX_SKIPS || skipped.includes(index) || index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip karein ({MAX_SKIPS - skipCount} baaki)</button><button onClick={() => persist()} disabled={isRestoring} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800 disabled:opacity-40">Progress save karein</button>{index === questions.length - 1 && <button onClick={finish} disabled={!canFinish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Career result dekhein</button>}</div></div>
+      {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">{persistenceMode === "account" ? "Progress aapke account mein save hai." : "Progress is device par save hai."}</p>}
       {index === questions.length - 1 && !canFinish && <p className="mt-3 text-right text-xs font-semibold text-amber-700">Result unlock karne ke liye kam se kam 80 answers aur maximum 40 skips complete karein.</p>}
     </section>
     <p className="mt-5 text-center text-[11px] text-slate-500">Aapke answers ko score karne ke liye use kiya jayega. Skip kiye gaye sawal koi points nahi denge.</p>
