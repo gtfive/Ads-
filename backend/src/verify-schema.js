@@ -14,7 +14,8 @@ const required = [
   "learner_learning_contexts", "learner_recommendation_runs", "learner_recommendation_items",
   "career_regions", "career_regional_trend_snapshots", "career_regional_trend_summaries",
   "career_assessment_question_bank", "career_assessment_question_rules",
-  "career_assessment_question_assignments",
+  "career_assessment_question_assignments", "learning_freshness_reviews",
+  "career_recommendation_policies", "career_pathway_goal_eligibility",
 ];
 
 try {
@@ -56,6 +57,31 @@ try {
     career_assessment_question_assignments: [
       "assessment_id", "question_key", "question_version", "locale", "sequence_number", "selection_reason",
     ],
+    learning_tracks: [
+      "content_version", "freshness_status", "last_reviewed_at", "next_review_at", "freshness_reviewed_by",
+    ],
+    learning_lesson_resources: [
+      "verification_status", "terms_review_status", "source_published_at", "last_verified_at",
+      "next_verification_at", "verification_note",
+    ],
+    learning_freshness_reviews: [
+      "track_id", "resource_id", "review_scope", "outcome", "check_method", "terms_review_status",
+      "checked_at", "next_review_at", "reviewed_by",
+    ],
+    career_recommendation_policies: [
+      "policy_key", "policy_version", "status", "scoring_weights", "goal_alignment_rules",
+      "evidence_freshness_rules", "fairness_guardrails", "reviewed_by", "reviewed_at",
+    ],
+    career_pathway_goal_eligibility: [
+      "pathway_id", "goal_type", "fit_mode", "rationale", "status", "reviewed_by", "reviewed_at",
+    ],
+    learner_recommendation_runs: [
+      "primary_goal_snapshot", "policy_id", "policy_version", "evidence_snapshot_at",
+    ],
+    learner_recommendation_items: [
+      "goal_alignment_score", "feasibility_score", "evidence_quality_score", "freshness_score",
+      "risk_fit_score", "prerequisite_gaps", "evidence_snapshot",
+    ],
   };
 
   for (const [table, columns] of Object.entries(requiredColumnsByTable)) {
@@ -80,6 +106,26 @@ try {
     throw new Error("Adaptive assessment rules and assignments must reference exact question versions and their owning assessment");
   }
   process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4 }) + "\n");
+
+  const freshnessGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learning_resources_verified_requires_terms_chk", "learning_tracks_current_requires_review_chk"]],
+  );
+  const freshnessConstraintNames = new Set(freshnessGuardrails.rows.map((row) => row.conname));
+  if (!freshnessConstraintNames.has("learning_resources_verified_requires_terms_chk") ||
+      !freshnessConstraintNames.has("learning_tracks_current_requires_review_chk")) {
+    throw new Error("Course freshness verification guardrails are missing");
+  }
+
+  const recommendationGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learner_recommendation_policy_snapshot_chk", "career_pathway_goal_eligibility_pathway_id_goal_type_key"]],
+  );
+  const recommendationConstraintNames = new Set(recommendationGuardrails.rows.map((row) => row.conname));
+  if (!recommendationConstraintNames.has("learner_recommendation_policy_snapshot_chk") ||
+      !recommendationConstraintNames.has("career_pathway_goal_eligibility_pathway_id_goal_type_key")) {
+    throw new Error("Personalized recommendation integrity guardrails are missing");
+  }
 
   const requiredSourceKeys = [
     "india_mospi_plfs_api", "india_ncs_occupation_shortage_index", "india_plfs_microdata_catalog",
