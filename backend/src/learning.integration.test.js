@@ -68,9 +68,9 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
     body: JSON.stringify({ title: "Test Module", summary: "Automated test module", position: 1 }),
   });
   assert.equal(moduleResponse.status, 201);
-  const module = (await moduleResponse.json()).module;
+  const learningModule = (await moduleResponse.json()).module;
 
-  const lessonResponse = await fetch(`${baseUrl}/v1/admin/learning/modules/${module.id}/lessons`, {
+  const lessonResponse = await fetch(`${baseUrl}/v1/admin/learning/modules/${learningModule.id}/lessons`, {
     method: "POST", headers: adminHeaders,
     body: JSON.stringify({
       slug: "first-test-lesson", title: "First Test Lesson", summary: "Automated test lesson",
