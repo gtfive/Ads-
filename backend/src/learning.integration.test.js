@@ -112,6 +112,12 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
   assert.equal(enrollmentResponse.status, 201);
   const enrollment = (await enrollmentResponse.json()).enrollment;
 
+  const duplicateEnrollment = await fetch(`${baseUrl}/v1/learning/enrollments`, {
+    method: "POST", headers: learnerHeaders, body: JSON.stringify({ trackId: track.id }),
+  });
+  assert.equal(duplicateEnrollment.status, 201);
+  assert.equal((await duplicateEnrollment.json()).enrollment.id, enrollment.id);
+
   const lessonRead = await fetch(`${baseUrl}/v1/learning/lessons/${lesson.id}`, { headers: learnerHeaders });
   assert.equal(lessonRead.status, 200);
   const lessonPayload = await lessonRead.json();
@@ -140,6 +146,13 @@ test("Learning Discovery admin publishing, enrollment, lesson progress, and owne
     headers: { cookie: outsider.cookie },
   });
   assert.equal(forbidden.status, 404);
+
+  const forbiddenWrite = await fetch(`${baseUrl}/v1/learning/enrollments/${enrollment.id}/lessons/${lesson.id}/progress`, {
+    method: "PUT",
+    headers: { cookie: outsider.cookie, "content-type": "application/json", origin },
+    body: JSON.stringify({ status: "completed" }),
+  });
+  assert.equal(forbiddenWrite.status, 404);
 
   const nonAdmin = await fetch(`${baseUrl}/v1/admin/learning/tracks`, {
     method: "POST",
