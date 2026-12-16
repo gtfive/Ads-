@@ -24,6 +24,21 @@ Every record carries provider, canonical HTTPS URL, language, tags, goals, diffi
 ## Advertising rules
 Ads may appear before a learning session or after a lesson/session ends. Never interrupt a lesson, video, reading passage, quiz, live class or assessment. Do not use sensitive learner data for ad targeting. Contextual ads are the default; personalized ads require a separate opt-in. Ad events are limited to delivery measurement, not covert learner surveillance. Keep ad placements clearly separated from learning controls.
 
+## R2 implementation status
+
+The admin resource manager is available at `/admin/learning/resources` for authenticated platform administrators:
+- Import JSON arrays or CSV files in batches of up to 500 records.
+- Validate HTTPS resource/provider/source URLs, required metadata, supported resource types and language tags.
+- Reject duplicate canonical URLs within the batch and against the existing catalogue.
+- Store accepted records as unpublished `pending_review` drafts and record import-batch counts.
+- Review each record and approve or reject it with an optional note.
+- Approval requires a source-evidence URL and records the reviewer, review time and 90-day recheck date. The database constraint prevents publishing without verified review metadata.
+- All import, listing and review endpoints check the `platform_admins` allow-list on the server. Hiding the page in the UI is not treated as authorization.
+
+CSV headers: `providerKey,providerName,providerWebsite,resourceType,title,summary,url,languageCodes,topicTags,goalTypes,skillTags,difficulty,costModel,sourceRecordUrl,sourceLicense`. Use `|` or `;` to separate list values in CSV cells.
+
+Importing a record is not proof that it is accurate or licensed. Admins must inspect the real provider page and source evidence before approving. The manager never copies third-party lesson content.
+
 ## Initial delivery sequence
 - R1: provider/resource schema, capability registry, progress/notes/live-session data model, ad-safety boundaries.
 - R2: admin resource manager, CSV/JSON import, URL/duplicate validation, review/publish workflow.
