@@ -107,6 +107,19 @@ try {
   }
   process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4 }) + "\n");
 
+  const seededQuestions = await pool.query(
+    "SELECT COUNT(*)::int AS total FROM career_assessment_question_bank WHERE is_active=true AND locale='en' AND question_key ~ '^Q[0-9]{3}$'",
+  );
+  if (seededQuestions.rows[0].total < 120) {
+    throw new Error("Adaptive assessment question bank must contain at least 120 active English questions");
+  }
+  process.stdout.write(JSON.stringify({
+    event: "learning_discovery_schema_contracts_verified",
+    contracts: Object.keys(requiredColumnsByTable).length,
+    adaptiveQuestionForeignKeys: 4,
+    seededAssessmentQuestions: seededQuestions.rows[0].total,
+  }) + "\n");
+
   const freshnessGuardrails = await pool.query(
     "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
     [["learning_resources_verified_requires_terms_chk", "learning_tracks_current_requires_review_chk"]],
