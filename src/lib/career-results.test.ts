@@ -32,7 +32,7 @@ describe("rankCareersFromServer", () => {
     ];
     expect(rankCareersFromServer(extended, extended.map((career, index) => ({
       category: career.category, score: 90 - index * 10,
-    }))).toHaveLength(3);
+    })))).toHaveLength(3);
   });
 
 });
