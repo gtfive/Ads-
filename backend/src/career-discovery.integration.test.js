@@ -56,6 +56,49 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const acceptedConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers, body: JSON.stringify({ ...consentVersions, accepted: true, locale: "hi" }) });
   assert.equal(acceptedConsent.status, 200);
   assert.equal((await acceptedConsent.json()).accepted, true);
+
+  // Milestone 54: learner context is account-private, validated and explicitly opt-in.
+  const contextWithoutConsent = await fetch(`${baseUrl}/v1/learning/context`, { method: "PUT", headers, body: JSON.stringify({ primaryGoal: "entrepreneurship" }) });
+  assert.equal(contextWithoutConsent.status, 400);
+  const invalidContext = await fetch(`${baseUrl}/v1/learning/context`, {
+    method: "PUT", headers,
+    body: JSON.stringify({ consentToContext: true, primaryGoal: "employment", currentPosition: "unknown-role" }),
+  });
+  assert.equal(invalidContext.status, 400);
+  const savedContext = await fetch(`${baseUrl}/v1/learning/context`, {
+    method: "PUT", headers,
+    body: JSON.stringify({
+      consentToContext: true,
+      primaryGoal: "entrepreneurship",
+      interestAreas: ["AI tools", "digital products"],
+      currentPosition: "working",
+      educationLevel: "secondary",
+      currentSkillLevels: { communication: "beginner" },
+      weeklyLearningHours: 8,
+      monthlyLearningBudgetMinor: null,
+      currencyCode: "INR",
+      deviceAccess: "mobile_only",
+      internetReliability: "reliable",
+      preferredLanguages: ["hi", "en"],
+      constraints: ["limited study time"],
+      riskComfort: "moderate",
+    }),
+  });
+  assert.equal(savedContext.status, 200);
+  const savedContextData = (await savedContext.json()).context;
+  assert.equal(savedContextData.primaryGoal, "entrepreneurship");
+  assert.equal(savedContextData.deviceAccess, "mobile_only");
+  assert.equal(savedContextData.contextVersion, 1);
+  const privateContext = await fetch(`${baseUrl}/v1/learning/context`, { headers: { cookie: outsiderCookie || "" } });
+  assert.equal(privateContext.status, 401);
+  const loadedContext = await fetch(`${baseUrl}/v1/learning/context`, { headers });
+  assert.equal((await loadedContext.json()).context.primaryGoal, "entrepreneurship");
+  const updatedContext = await fetch(`${baseUrl}/v1/learning/context`, {
+    method: "PUT", headers,
+    body: JSON.stringify({ consentToContext: true, primaryGoal: "freelancing" }),
+  });
+  assert.equal(updatedContext.status, 200);
+  assert.equal((await updatedContext.json()).context.contextVersion, 2);
   const created = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
   assert.equal(created.status, 201);
   const assessment = (await created.json()).assessment;
