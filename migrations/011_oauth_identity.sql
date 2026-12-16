@@ -4,6 +4,7 @@ CREATE TABLE oauth_login_states (
   provider TEXT NOT NULL CHECK (provider IN ('google','facebook')),
   intent TEXT NOT NULL DEFAULT 'login' CHECK (intent IN ('login','link')),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  session_id UUID REFERENCES auth_sessions(id) ON DELETE CASCADE,
   state_hash BYTEA NOT NULL UNIQUE CHECK (octet_length(state_hash)=32),
   nonce_hash BYTEA NOT NULL CHECK (octet_length(nonce_hash)=32),
   verifier_ciphertext BYTEA,
