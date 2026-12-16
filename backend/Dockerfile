@@ -7,4 +7,4 @@ COPY backend/src ./src
 COPY migrations ./migrations
 USER node
 EXPOSE 8080
-CMD ["sh", "-c", "node src/migrate.js && node src/server.js"]
+CMD ["node", "src/server.js"]
