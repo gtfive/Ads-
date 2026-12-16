@@ -454,7 +454,10 @@ async function handler(req, res) {
     if (method === "GET" && oauthStartMatch) {
       const provider = oauthStartMatch[1];
       const config = oauthProviderConfig(provider);
-      if (!config.clientId || !config.clientSecret) return json(res, 503, { error: "This sign-in provider is not configured yet.", requestId });
+      if (!config.clientId || !config.clientSecret) {
+        try { oauthRedirect(res, "/sign-in", "provider_not_configured"); return; }
+        catch { return json(res, 503, { error: "This sign-in provider is not configured yet.", requestId }); }
+      }
       let redirectUri;
       let encrypted;
       let verifier;
@@ -463,7 +466,8 @@ async function handler(req, res) {
         verifier = randomBytes(32).toString("base64url");
         encrypted = encryptOAuthVerifier(verifier);
       } catch {
-        return json(res, 503, { error: "Social sign-in is not configured on this server yet.", requestId });
+        oauthRedirect(res, "/sign-in", "oauth_not_configured");
+        return;
       }
       if (await authRateLimited(req, "oauth-start", provider, 10)) return json(res, 429, { error: "Too many sign-in attempts. Try again later.", requestId }, { "retry-after": "900" });
       const intent = url.searchParams.get("intent") === "link" ? "link" : "login";
