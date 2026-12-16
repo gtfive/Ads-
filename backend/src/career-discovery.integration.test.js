@@ -118,6 +118,18 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   assert.equal(submitData.assessment.result.version, "career-discovery-v1");
   assert.equal(submitData.assessment.result.matches.length, 3);
 
+  // Milestone 43: a submitted assessment cannot be submitted or rewritten again.
+  const repeatedSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, {
+    method: "POST", headers, body: "{}",
+  });
+  assert.equal(repeatedSubmit.status, 409);
+  const persistedResult = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal(persistedResult.status, 200);
+  const persistedData = await persistedResult.json();
+  assert.equal(persistedData.assessment.status, "submitted");
+  assert.deepEqual(persistedData.assessment.result, submitData.assessment.result);
+  assert.equal(persistedData.assessment.submittedAt, submitData.assessment.submittedAt);
+
   const locked = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q001`, {
     method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: 1 }, isSkipped: false }),
   });
