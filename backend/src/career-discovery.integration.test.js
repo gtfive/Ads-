@@ -56,7 +56,7 @@ test("Career Discovery assessment saves privately, resumes, validates submission
 
   for (let i = 1; i <= 80; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
-      method: "PUT", headers, body: JSON.stringify({ answer: { choice: `option-${i % 4}` }, isSkipped: false }),
+      method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: i % 4 }, isSkipped: false }),
     });
     assert.equal(saved.status, 200);
   }
@@ -81,9 +81,11 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const submitData = await submitted.json();
   assert.equal(submitData.assessment.answered, 80);
   assert.equal(submitData.assessment.skipped, 40);
+  assert.equal(submitData.assessment.result.version, "career-discovery-v1");
+  assert.equal(submitData.assessment.result.matches.length, 3);
 
   const locked = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q001`, {
-    method: "PUT", headers, body: JSON.stringify({ answer: "changed", isSkipped: false }),
+    method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: 1 }, isSkipped: false }),
   });
   assert.equal(locked.status, 404);
 
