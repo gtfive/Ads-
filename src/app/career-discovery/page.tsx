@@ -11,6 +11,32 @@ type AnswerOption = { label: string; points: Partial<Record<Category, number>>; 
 type Question = { section: string; dimension: Dimension; prompt: string; options: AnswerOption[] };
 type Career = { title: string; category: Category; description: string; jobs: string[]; courses: string[]; nextSteps: string[] };
 type ServerCareerMatch = { category: string; score: number };
+type LearnerGoal = "employment" | "entrepreneurship" | "freelancing" | "creator_digital_business" | "investing_trading_education" | "research_innovation" | "public_service" | "skilled_trade_services" | "social_impact" | "exploring";
+const goalLabels: Record<LearnerGoal, string> = {
+  employment: "Employment / job pathway",
+  entrepreneurship: "Apna business / entrepreneurship",
+  freelancing: "Freelancing / independent services",
+  creator_digital_business: "Creator / digital business",
+  investing_trading_education: "Investing / trading education",
+  research_innovation: "Research / innovation",
+  public_service: "Public service",
+  skilled_trade_services: "Skilled trade / services",
+  social_impact: "Social impact",
+  exploring: "Exploring multiple directions",
+};
+const goalPathways: Record<LearnerGoal, string[]> = {
+  employment: [],
+  entrepreneurship: ["Customer problem discovery", "Business model and pricing", "Low-cost product/service validation", "First customers and repeatable delivery"],
+  freelancing: ["Choose a clear independent service", "Build a proof-based portfolio", "Find and serve first clients", "Set sustainable pricing and delivery"],
+  creator_digital_business: ["Choose a useful content niche", "Understand the audience", "Build original content and owned assets", "Test ethical digital products or services"],
+  investing_trading_education: ["Financial literacy foundations", "Risk management and capital protection", "Understand regulated products and disclosures", "Practice research without trading signals"],
+  research_innovation: ["Research methods and evidence review", "Define a real-world problem", "Design an experiment or prototype", "Share findings transparently"],
+  public_service: ["Understand public systems and eligibility", "Build communication and civic knowledge", "Explore community or policy projects", "Check official role requirements"],
+  skilled_trade_services: ["Practical competency assessment", "Recognised training or apprenticeship", "Safety and quality standards", "Supervised real-world practice"],
+  social_impact: ["Understand community needs", "Design a measurable intervention", "Build partnerships", "Measure outcomes and improve"],
+  exploring: ["Explore a few different fields", "Try a small practical project", "Compare the experience and prerequisites", "Choose a direction after evidence"],
+};
+
 
 const groups: { section: string; dimension: Dimension; prompts: string[] }[] = [
   { section: "Interests & Curiosity", dimension: "creative", prompts: [
@@ -204,6 +230,7 @@ export default function CareerDiscoveryPage() {
   const [isRestoring, setIsRestoring] = useState(true);
   const [syncError, setSyncError] = useState("");
   const [serverMatches, setServerMatches] = useState<ServerCareerMatch[] | null>(null);
+  const [learnerGoal, setLearnerGoal] = useState<LearnerGoal>("exploring");
   const [consentStatus, setConsentStatus] = useState<"loading" | "required" | "accepted" | "sign-in" | "error">("loading");
   const [consentChecked, setConsentChecked] = useState(false);
   const [consentSaving, setConsentSaving] = useState(false);
@@ -240,6 +267,12 @@ export default function CareerDiscoveryPage() {
           return;
         }
         if (!cancelled) setConsentStatus("accepted");
+        const contextResponse = await fetch("/api/v1/learning/context", { credentials: "same-origin", cache: "no-store" });
+        if (contextResponse.ok) {
+          const contextPayload = await contextResponse.json();
+          const savedGoal = contextPayload?.context?.primaryGoal;
+          if (savedGoal && Object.hasOwn(goalLabels, savedGoal) && !cancelled) setLearnerGoal(savedGoal);
+        }
         let response = await fetch("/api/v1/career-discovery/assessments/current", { credentials: "same-origin", cache: "no-store" });
         if (response.status === 401) {
           restoreLocal();
@@ -265,7 +298,7 @@ export default function CareerDiscoveryPage() {
           if (!response.ok) throw new Error("Unable to load the new assessment.");
           payload = await response.json();
         }
-        const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[] } | null } | null;
+        const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[]; primaryGoal?: LearnerGoal } | null } | null;
         if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
         const localDraft = assessment.status === "draft"
           ? readCareerDiscoveryDraft(localStorage.getItem(STORAGE_KEY), questions.length)
@@ -305,6 +338,7 @@ export default function CareerDiscoveryPage() {
             try { localStorage.removeItem(STORAGE_KEY); } catch { /* Account progress remains on the server. */ }
           }
           if (Array.isArray(assessment.result?.matches)) setServerMatches(assessment.result.matches);
+          if (assessment.result?.primaryGoal && Object.hasOwn(goalLabels, assessment.result.primaryGoal)) setLearnerGoal(assessment.result.primaryGoal);
           if (assessment.status === "submitted") setShowResults(true);
         }
       } catch (error) {
@@ -433,6 +467,8 @@ export default function CareerDiscoveryPage() {
       const submittedPayload = await response.json().catch(() => null);
       const matches = submittedPayload?.assessment?.result?.matches;
       if (Array.isArray(matches)) setServerMatches(matches);
+      const submittedGoal = submittedPayload?.assessment?.result?.primaryGoal;
+      if (submittedGoal && Object.hasOwn(goalLabels, submittedGoal)) setLearnerGoal(submittedGoal);
       else setSyncError("The server saved your assessment, but its result is not available yet. Showing the local estimate for now.");
     }
     setShowResults(true);
@@ -516,11 +552,11 @@ export default function CareerDiscoveryPage() {
 
   if (showResults) {
     const serverRanked = serverMatches ? rankCareersFromServer(careers, serverMatches) : [];
-    const ranked = serverRanked.length ? serverRanked : recommendations.slice(0, 3);
+    const ranked = serverMatches !== null ? serverRanked : recommendations.slice(0, 3);
     return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#e0edff_0%,_#f7f9fd_42%,_#f4f6fb_100%)] px-4 py-7 text-slate-900 sm:px-8"><div className="mx-auto max-w-5xl">
       <Link href="/" className="text-sm font-bold text-blue-700">← Mission Sky</Link>
-      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{serverRanked.length ? "Yeh matches aapke account par server-side calculate kiye gaye hain." : "Yeh local estimate aapke answers ke pattern par based hai."} Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
-      <div className="mt-8 grid gap-4">{ranked.map((career, i) => <article key={career.category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-800">{career.score}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500" style={{ width: career.score + "%" }} /></div><p className="mt-4 text-sm leading-6 text-slate-600">{career.description}</p><div className="mt-4 flex flex-wrap gap-2">{career.jobs.map((job) => <span key={job} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{job}</span>)}</div><p className="mt-5 text-xs font-bold text-slate-800">Suggested courses</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs text-blue-800">{course}</span>)}</div>{i === 0 && <><p className="mt-5 text-xs font-bold text-slate-800">Aapke next steps</p><ol className="mt-2 list-inside list-decimal space-y-2 text-sm text-slate-600">{career.nextSteps.map((step) => <li key={step}>{step}</li>)}</ol></>}<Link href="/learning" className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Related courses explore karein →</Link></article>)}</div>
+      <section className="mt-6 rounded-[28px] bg-[#071b34] p-7 text-white sm:p-10"><p className="text-xs font-bold tracking-[.18em] text-sky-300">CAREER DISCOVERY RESULT</p><h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">Aapke liye career directions</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">{serverRanked.length ? "Yeh matches aapke account par server-side calculate kiye gaye hain." : "Yeh local estimate aapke answers ke pattern par based hai."} Inhe explore karne ke liye starting point samjhein, final decision nahi.</p><div className="mt-6 flex flex-wrap gap-3 text-xs"><span className="rounded-full bg-white/10 px-4 py-2">Goal: {goalLabels[learnerGoal]}</span><span className="rounded-full bg-white/10 px-4 py-2">{answeredCount}/120 answers diye</span><span className="rounded-full bg-white/10 px-4 py-2">{skipCount}/40 questions skip kiye</span></div></section>
+      {serverMatches !== null && serverMatches.length === 0 && <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-950">Is goal ke liye current assessment mein enough specialised evidence nahi hai. Mission Sky unrelated job suggestions dene ke bajay practical-skill assessment aur verified pathways ko next step banayega.</p>}\n      <div className="mt-8 grid gap-4">{ranked.map((career, i) => <article key={career.category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold text-blue-700">MATCH {i + 1}</p><h2 className="mt-1 text-xl font-extrabold">{career.title}</h2></div><span className="rounded-full bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-800">{career.score}%</span></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-fuchsia-500" style={{ width: career.score + "%" }} /></div><p className="mt-4 text-sm leading-6 text-slate-600">{career.description}</p>{learnerGoal === "employment" ? <><p className="mt-4 text-xs font-bold text-slate-800">Employment role examples</p><div className="mt-2 flex flex-wrap gap-2">{career.jobs.map((job) => <span key={job} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{job}</span>)}</div></> : <><p className="mt-4 text-xs font-bold text-slate-800">Aapke goal ke liye pathway directions</p><div className="mt-2 flex flex-wrap gap-2">{goalPathways[learnerGoal].map((pathway) => <span key={pathway} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-700">{pathway}</span>)}</div></>}<p className="mt-5 text-xs font-bold text-slate-800">Suggested courses</p><div className="mt-2 flex flex-wrap gap-2">{career.courses.map((course) => <span key={course} className="rounded-full bg-blue-50 px-3 py-1.5 text-xs text-blue-800">{course}</span>)}</div>{i === 0 && <><p className="mt-5 text-xs font-bold text-slate-800">Aapke next steps</p><ol className="mt-2 list-inside list-decimal space-y-2 text-sm text-slate-600">{career.nextSteps.map((step) => <li key={step}>{step}</li>)}</ol></>}<Link href="/learning" className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Related courses explore karein →</Link></article>)}</div>
       <details className="mt-6 rounded-2xl border border-slate-200 bg-white p-5"><summary className="cursor-pointer text-sm font-bold">Har jawab ka reason dekhein</summary><div className="mt-4 space-y-3">{questions.map((question, qIndex) => { const optionIndex = answers[qIndex]; const option = typeof optionIndex === "number" ? question.options[optionIndex] : null; return <div key={qIndex} className="border-b border-slate-100 pb-3 last:border-0"><p className="text-xs font-bold text-slate-800">{question.prompt}</p><p className="mt-1 text-xs text-slate-600">{option ? option.label : "Skipped"}</p><p className="mt-1 text-[11px] text-blue-700">{option ? option.reason : "Is sawal ka answer skip kiya gaya, isliye koi points add nahi hue."}</p></div>; })}</div></details>
       <p className="mt-6 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">Disclaimer: Yeh result educational guidance hai, final career decision, aptitude diagnosis ya guaranteed outcome nahi. Apni education eligibility, interests aur real-world options ko bhi zaroor check karein.</p>
       <div className="mt-6 flex flex-wrap gap-3"><span className="rounded-full bg-white/10 px-4 py-2 text-xs">{serverRanked.length ? "Account result" : "Device estimate"}</span><button onClick={reset} className="rounded-full bg-blue-600 px-5 py-3 text-xs font-bold text-white">Assessment dobara dein</button><Link href="/learning" className="rounded-full border border-slate-300 bg-white px-5 py-3 text-xs font-bold">Sabhi courses dekhein</Link></div>
