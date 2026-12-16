@@ -71,3 +71,12 @@ The integration test `backend/src/learning.integration.test.js` covers admin pub
 - Linking is bound to the initiating account session and OAuth state is one-time and expires after ten minutes. The state verifier is encrypted with AES-256-GCM at rest.
 - Configure `APP_BASE_URL`, `OAUTH_STATE_ENCRYPTION_KEY` (base64-encoded 32 random bytes), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `FACEBOOK_OAUTH_APP_ID`, and `FACEBOOK_OAUTH_APP_SECRET` in the private API environment. Register these exact redirect URIs with the providers: `APP_BASE_URL/api/v1/auth/oauth/google/callback` and `APP_BASE_URL/api/v1/auth/oauth/facebook/callback`.
 - Facebook API version is configurable with `FACEBOOK_GRAPH_VERSION`. No provider credentials or secrets are included in source control. Social sign-in is unavailable until real provider credentials and exact redirect URLs are configured.
+
+
+## Google and Facebook sign-in
+- Login entry points are `GET /v1/auth/oauth/google` and `GET /v1/auth/oauth/facebook`; callbacks return through the frontend same-origin proxy at `/api/v1/auth/oauth/{provider}/callback`.
+- Google uses authorization code flow with PKCE S256, one-time state, nonce validation and JWKS signature verification. Facebook uses authorization code flow with one-time state and requests only the email and public profile fields needed for sign-in.
+- Provider subject IDs are stored in `oauth_accounts`; provider access tokens are not persisted. Existing email/password accounts are never silently linked by email matching. Sign in to the existing account and explicitly link the provider from the learner dashboard.
+- Account linking is bound to the initiating user and session ID. OAuth state expires after ten minutes, can be consumed once, and its PKCE verifier is encrypted with AES-256-GCM.
+- Configure `APP_BASE_URL`, `OAUTH_STATE_ENCRYPTION_KEY` (base64-encoded 32 random bytes), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `FACEBOOK_OAUTH_APP_ID`, and `FACEBOOK_OAUTH_APP_SECRET` in the private API environment. Register these exact provider redirect URIs: `APP_BASE_URL/api/v1/auth/oauth/google/callback` and `APP_BASE_URL/api/v1/auth/oauth/facebook/callback`.
+- Set `FACEBOOK_GRAPH_VERSION` to a version currently enabled for the Meta app. Social sign-in remains unavailable until valid provider credentials and matching redirect URLs are configured; no secrets are committed.
