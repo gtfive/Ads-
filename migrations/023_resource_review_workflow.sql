@@ -18,3 +18,7 @@ ALTER TABLE learning_resources
 CREATE INDEX learning_resources_review_queue_idx
   ON learning_resources(review_status, created_at DESC)
   WHERE is_published = false;
+
+-- Enforce URL de-duplication even when two admins import concurrently.
+CREATE UNIQUE INDEX learning_resources_canonical_url_unique
+  ON learning_resources (lower(canonical_url));
