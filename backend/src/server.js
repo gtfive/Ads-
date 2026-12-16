@@ -43,7 +43,7 @@ function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 function phoneValid(value) { return typeof value === "string" && /^\+[1-9]\d{7,14}$/.test(value); }
 function phoneOtpDigest(phone, code) {
-  const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper" : "");
+  const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper-0123456789abcdef" : "");
   if (pepper.length < 32) throw new Error("PHONE_OTP_PEPPER must be configured with at least 32 characters");
   return createHmac("sha256", pepper).update(`${phone}:${code}`).digest();
 }
