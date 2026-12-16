@@ -249,7 +249,9 @@ export default function CareerDiscoveryPage() {
         }
         const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[] } | null } | null;
         if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
-        const localDraft = readCareerDiscoveryDraft(localStorage.getItem(STORAGE_KEY), questions.length);
+        const localDraft = assessment.status === "draft"
+          ? readCareerDiscoveryDraft(localStorage.getItem(STORAGE_KEY), questions.length)
+          : null;
         const recovered = mergeCareerDiscoveryRecovery(
           payload.answers as Array<{ questionId?: string; answer?: { optionIndex?: number } | null; isSkipped?: boolean }>,
           localDraft,
@@ -281,7 +283,9 @@ export default function CareerDiscoveryPage() {
           setSaved(true);
           setSyncError("");
           remoteSaveFailed.current = false;
-          try { localStorage.removeItem(STORAGE_KEY); } catch { /* Account progress remains on the server. */ }
+          if (assessment.status === "draft") {
+            try { localStorage.removeItem(STORAGE_KEY); } catch { /* Account progress remains on the server. */ }
+          }
           if (Array.isArray(assessment.result?.matches)) setServerMatches(assessment.result.matches);
           if (assessment.status === "submitted") setShowResults(true);
         }
