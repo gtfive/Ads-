@@ -6,6 +6,9 @@ on:
       - 'backend/**'
       - 'migrations/**'
       - 'docker-compose.yml'
+      - 'docker-compose.production.yml'
+      - 'deploy/**'
+      - 'docs/production-vps-deployment.md'
       - '.github/workflows/backend-ci.yml'
   push:
     branches: [main]
@@ -13,6 +16,9 @@ on:
       - 'backend/**'
       - 'migrations/**'
       - 'docker-compose.yml'
+      - 'docker-compose.production.yml'
+      - 'deploy/**'
+      - 'docs/production-vps-deployment.md'
       - '.github/workflows/backend-ci.yml'
 
 permissions:
@@ -59,6 +65,15 @@ jobs:
         run: |
           bash -n backend/ops/backup-postgres.sh
           bash -n backend/ops/restore-postgres-to-empty-db.sh
+      - name: Validate production Compose configuration
+        env:
+          POSTGRES_PASSWORD: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          PHONE_OTP_PEPPER: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          OAUTH_STATE_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          API_DOMAIN: api.example.com
+          APP_BASE_URL: https://app.example.com
+          ALLOWED_ORIGINS: https://app.example.com
+        run: docker compose -f docker-compose.production.yml config --quiet
       - name: Apply migrations to clean PostgreSQL
         working-directory: backend
         run: npm run migrate
