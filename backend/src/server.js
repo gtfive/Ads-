@@ -1145,6 +1145,7 @@ async function handler(req, res) {
       assertSameOrigin(req);
       const current = await requireSession(req);
       const input = await body(req);
+      const questionId = careerAnswerMatch[2].toUpperCase();
       if (typeof input.isSkipped !== "boolean") return json(res, 400, { error: "isSkipped must be a boolean.", requestId });
       let encodedAnswer = null;
       if (!input.isSkipped) {
@@ -1162,7 +1163,7 @@ async function handler(req, res) {
         if (!assessment.rowCount) return { error: "not_found" };
         const existingAnswer = await client.query(
           "SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1 AND question_id=$2",
-          [careerAnswerMatch[1], careerAnswerMatch[2]],
+          [careerAnswerMatch[1], questionId],
         );
         if (!existingAnswer.rowCount) {
           const total = await client.query("SELECT COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1", [careerAnswerMatch[1]]);
