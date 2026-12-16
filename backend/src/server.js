@@ -1654,7 +1654,7 @@ async function handler(req, res) {
       if (language && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language)) return json(res, 400, { error: "Invalid language filter.", requestId });
       if (goal && !goals.includes(goal)) return json(res, 400, { error: "Invalid goal filter.", requestId });
       if (cost && !costs.includes(cost)) return json(res, 400, { error: "Invalid cost filter.", requestId });
-      const search = query ? `%${query.replace(/[%_]/g, "\\    return json(res, 404, { error: "Route not found", requestId });")}%` : null;
+      const search = query ? `%${query.replace(/[%_]/g, "\\$&")}%` : null;
       const filters = [
         "r.is_published=true",
         "r.review_status='approved'",
