@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { pool, transaction } from "./db.js";
 import { createSessionToken, hashPassword, sha256, verifyPassword } from "./security.js";
 import { scoreCareerAssessment } from "./career-scoring.js";
@@ -41,6 +41,44 @@ async function body(req) {
 function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function phoneValid(value) { return typeof value === "string" && /^\\+[1-9]\\d{7,14}$/.test(value); }
+function phoneOtpDigest(phone, code) {
+  const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper" : "");
+  if (pepper.length < 32) throw new Error("PHONE_OTP_PEPPER must be configured with at least 32 characters");
+  return createHmac("sha256", pepper).update(`${phone}:${code}`).digest();
+}
+async function sendPhoneOtpSms(phone, code) {
+  if (process.env.NODE_ENV === "test") return;
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_FROM_NUMBER;
+  if (!sid || !token || !from) throw new Error("SMS provider is not configured");
+  const payload = new URLSearchParams({ To: phone, From: from, Body: `Your Mission Sky verification code is ${code}. It expires in 5 minutes. Do not share this code.` });
+  const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, {
+    method: "POST",
+    headers: { authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}`, "content-type": "application/x-www-form-urlencoded" },
+    body: payload,
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("SMS provider rejected the message");
+}
+async function consumePhoneOtp(client, phone, code) {
+  const found = await client.query(
+    "SELECT id,code_hash,attempts FROM phone_otp_challenges WHERE phone_e164=$1 AND consumed_at IS NULL AND expires_at>now() AND attempts<5 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+    [phone],
+  );
+  if (!found.rowCount) return false;
+  const challenge = found.rows[0];
+  const expected = Buffer.from(challenge.code_hash);
+  const actual = phoneOtpDigest(phone, code);
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+    await client.query("UPDATE phone_otp_challenges SET attempts=attempts+1 WHERE id=$1", [challenge.id]);
+    return false;
+  }
+  await client.query("UPDATE phone_otp_challenges SET consumed_at=now() WHERE id=$1 AND consumed_at IS NULL", [challenge.id]);
+  return true;
+}
+
 function validDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
@@ -177,6 +215,82 @@ async function handler(req, res) {
       await pool.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [randomUUID(), user.id, sha256(token), SESSION_DAYS]);
       await pool.query("UPDATE users SET last_login_at=now() WHERE id=$1", [user.id]);
       return json(res, 200, { user: safeUser(user) }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+
+    if (method === "POST" && url.pathname === "/v1/auth/phone/send-otp") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+      if (!phoneValid(phone)) return json(res, 400, { error: "Enter a valid phone number in international format, including country code.", requestId });
+      if (await authRateLimited(req, "phone-send", phone, 3)) return json(res, 429, { error: "Too many code requests. Try again later.", requestId }, { "retry-after": "900" });
+      const cooldown = process.env.NODE_ENV === "test" ? 0 : 60;
+      const recent = await pool.query(
+        "SELECT 1 FROM phone_otp_challenges WHERE phone_e164=$1 AND consumed_at IS NULL AND created_at>now()-($2 * interval '1 second') LIMIT 1",
+        [phone, cooldown],
+      );
+      if (recent.rowCount) return json(res, 429, { error: "Please wait before requesting another code.", requestId }, { "retry-after": String(cooldown) });
+      const code = process.env.NODE_ENV === "test" ? "123456" : String(randomInt(0, 1000000)).padStart(6, "0");
+      const challengeId = randomUUID();
+      await pool.query("DELETE FROM phone_otp_challenges WHERE created_at<now()-interval '1 day'");
+      await pool.query(
+        "INSERT INTO phone_otp_challenges(id,phone_e164,code_hash,expires_at) VALUES($1,$2,$3,now()+interval '5 minutes')",
+        [challengeId, phone, phoneOtpDigest(phone, code)],
+      );
+      try {
+        await sendPhoneOtpSms(phone, code);
+      } catch {
+        await pool.query("UPDATE phone_otp_challenges SET consumed_at=now() WHERE id=$1", [challengeId]);
+        return json(res, 503, { error: "Phone verification is temporarily unavailable. Please try again later.", requestId });
+      }
+      return json(res, 200, { success: true, message: "If this number can be verified, a code has been sent. It expires in 5 minutes." });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/phone/verify-otp") {
+      assertSameOrigin(req);
+      const input = await body(req);
+      const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+      const otp = typeof input.otp === "string" ? input.otp.trim() : "";
+      if (!phoneValid(phone) || !/^\\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (await authRateLimited(req, "phone-verify", phone, 8)) return json(res, 429, { error: "Too many verification attempts. Try again later.", requestId }, { "retry-after": "900" });
+      const user = await transaction(async (client) => {
+        if (!(await consumePhoneOtp(client, phone, otp))) return null;
+        const found = await client.query(
+          "SELECT id,email,full_name,status FROM users WHERE phone_e164=$1 AND phone_verified_at IS NOT NULL AND status='active'",
+          [phone],
+        );
+        return found.rows[0] || null;
+      });
+      if (!user) return json(res, 401, { error: "The code is invalid or expired, or this number is not linked to an active account.", requestId });
+      const token = createSessionToken();
+      await pool.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [randomUUID(), user.id, sha256(token), SESSION_DAYS]);
+      await pool.query("UPDATE users SET last_login_at=now() WHERE id=$1", [user.id]);
+      return json(res, 200, { user: safeUser(user) }, { "set-cookie": cookie(token, SESSION_DAYS * 86400) });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/auth/phone/link") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+      const otp = typeof input.otp === "string" ? input.otp.trim() : "";
+      if (!phoneValid(phone) || !/^\\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (await authRateLimited(req, "phone-link", phone, 5)) return json(res, 429, { error: "Too many phone-link attempts. Try again later.", requestId }, { "retry-after": "900" });
+      try {
+        const linked = await transaction(async (client) => {
+          if (!(await consumePhoneOtp(client, phone, otp))) return false;
+          const updated = await client.query(
+            "UPDATE users SET phone_e164=$1,phone_verified_at=now() WHERE id=$2 RETURNING id",
+            [phone, current.user_id],
+          );
+          return updated.rowCount === 1;
+        });
+        if (!linked) return json(res, 401, { error: "The code is invalid or expired.", requestId });
+      } catch (error) {
+        if (error.code === "23505") return json(res, 409, { error: "This phone number is already linked to another account.", requestId });
+        throw error;
+      }
+      return json(res, 200, { success: true, message: "Phone number verified and linked to your account." });
     }
 
     if (method === "POST" && url.pathname === "/v1/auth/logout") {
