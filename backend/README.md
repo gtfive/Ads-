@@ -10,7 +10,7 @@ This backend is designed for infrastructure controlled by the project owner. Pos
 - HTTP-only, SameSite=Lax session cookies.
 - Organization membership and role checks, campaign endpoints, and audit events.
 - Expanded PostgreSQL domain schema for invitations, ad-platform accounts, ad groups, creatives, ads, granular metrics, sync jobs, report jobs, and hashed organization API keys.
-- Ad-platform credential columns are reserved for authenticated encryption; credential encryption/decryption and provider OAuth flows are not implemented yet.
+- Ad-platform credential columns are reserved for authenticated encryption; ad-network credential encryption and ad-platform OAuth workflows remain future work. Google and Facebook account sign-in are implemented separately.
 - Bounded database pool, query timeouts, transaction rollback, strict origin checks, date validation, and optimistic campaign version checks.
 - Organization-scoped overview aggregates, campaign detail, and campaign metric history read endpoints.
 - GitHub Actions workflow runs migrations on a clean PostgreSQL 18 service, verifies required tables, executes unit/API integration tests, and builds the Docker image.
@@ -71,3 +71,7 @@ The integration test `backend/src/learning.integration.test.js` covers admin pub
 - Linking is bound to the initiating account session and OAuth state is one-time and expires after ten minutes. The state verifier is encrypted with AES-256-GCM at rest.
 - Configure `APP_BASE_URL`, `OAUTH_STATE_ENCRYPTION_KEY` (base64-encoded 32 random bytes), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `FACEBOOK_OAUTH_APP_ID`, and `FACEBOOK_OAUTH_APP_SECRET` in the private API environment. Register these exact redirect URIs with the providers: `APP_BASE_URL/api/v1/auth/oauth/google/callback` and `APP_BASE_URL/api/v1/auth/oauth/facebook/callback`.
 - Facebook API version is configurable with `FACEBOOK_GRAPH_VERSION`. No provider credentials or secrets are included in source control. Social sign-in is unavailable until real provider credentials and exact redirect URLs are configured.
+
+
+## Portable VPS deployment
+See [the production VPS deployment guide](../docs/production-vps-deployment.md) for the private PostgreSQL + API + Caddy HTTPS stack. Production migrations are a separate one-shot command and are not run by normal API container restarts. Vercel remains the frontend host; set `MISSION_SKY_API_URL` only after a reachable HTTPS API origin exists.
