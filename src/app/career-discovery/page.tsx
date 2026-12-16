@@ -204,6 +204,11 @@ export default function CareerDiscoveryPage() {
   const [isRestoring, setIsRestoring] = useState(true);
   const [syncError, setSyncError] = useState("");
   const [serverMatches, setServerMatches] = useState<ServerCareerMatch[] | null>(null);
+  const [consentStatus, setConsentStatus] = useState<"loading" | "required" | "accepted" | "sign-in" | "error">("loading");
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const [consentError, setConsentError] = useState("");
+  const [consentVersions, setConsentVersions] = useState<{ termsVersion: string; privacyNoticeVersion: string; acknowledgementVersion: string } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const remoteSaveFailed = useRef(false);
 
@@ -222,6 +227,19 @@ export default function CareerDiscoveryPage() {
     }
     async function restoreAccountProgress() {
       try {
+        const consentResponse = await fetch("/api/v1/career-discovery/consent", { credentials: "same-origin", cache: "no-store" });
+        if (consentResponse.status === 401) {
+          if (!cancelled) setConsentStatus("sign-in");
+          return;
+        }
+        if (!consentResponse.ok) throw new Error("Unable to verify assessment consent.");
+        const consentPayload = await consentResponse.json();
+        if (consentPayload?.versions) setConsentVersions(consentPayload.versions);
+        if (consentPayload?.accepted !== true) {
+          if (!cancelled) setConsentStatus("required");
+          return;
+        }
+        if (!cancelled) setConsentStatus("accepted");
         let response = await fetch("/api/v1/career-discovery/assessments/current", { credentials: "same-origin", cache: "no-store" });
         if (response.status === 401) {
           restoreLocal();
@@ -289,7 +307,12 @@ export default function CareerDiscoveryPage() {
           if (Array.isArray(assessment.result?.matches)) setServerMatches(assessment.result.matches);
           if (assessment.status === "submitted") setShowResults(true);
         }
-      } catch {
+      } catch (error) {
+        if (!cancelled && consentStatus !== "accepted") {
+          setConsentStatus("error");
+          setConsentError(error instanceof Error ? error.message : "Unable to verify consent.");
+          return;
+        }
         restoreLocal();
         if (!cancelled) {
           setPersistenceMode("device");
@@ -434,6 +457,61 @@ export default function CareerDiscoveryPage() {
       if (response.ok && payload?.assessment?.id) setRemoteAssessmentId(payload.assessment.id);
       else setSyncError("A new account assessment could not be started. Please try again.");
     }
+  }
+
+
+  async function acceptAssessmentConsent() {
+    if (!consentChecked || !consentVersions || consentSaving) return;
+    setConsentSaving(true);
+    setConsentError("");
+    try {
+      const response = await fetch("/api/v1/career-discovery/consent", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...consentVersions, accepted: true, locale: language === "hi" ? "hi" : "en" }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || payload?.accepted !== true) throw new Error(payload?.error || "Consent could not be saved. Please try again.");
+      window.location.reload();
+    } catch (error) {
+      setConsentError(error instanceof Error ? error.message : "Consent could not be saved.");
+    } finally {
+      setConsentSaving(false);
+    }
+  }
+
+  if (consentStatus !== "accepted") {
+    const isLoading = consentStatus === "loading" || isRestoring;
+    return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#dceaff_0%,_#f7f9fd_42%,_#f3f6fb_100%)] px-4 py-8 text-slate-900 sm:px-8">
+      <div className="mx-auto max-w-3xl">
+        <Link href="/" className="text-sm font-black text-slate-900">← Mission Sky</Link>
+        <section className="mt-6 rounded-[28px] border border-white bg-white p-6 shadow-xl shadow-blue-100/60 sm:p-9">
+          <p className="text-xs font-extrabold tracking-[.16em] text-blue-700">CAREER DISCOVERY · BEFORE YOU BEGIN</p>
+          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Pehle jaankari aur privacy samjhein</h1>
+          <p className="mt-3 text-sm leading-7 text-slate-600">Assessment shuru karne se pehle Mission Sky ke Terms & Conditions aur Privacy Notice ko review karke apni marzi se acceptance dena zaroori hai.</p>
+          {isLoading && <p role="status" className="mt-6 rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Aapki consent status check ho rahi hai…</p>}
+          {consentStatus === "sign-in" && <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <p className="text-sm font-bold text-amber-950">Assessment ke liye account sign-in zaroori hai.</p>
+            <p className="mt-2 text-sm text-amber-900">Aapki acceptance securely account ke saath record hogi. Sign in karke is page par wapas aayein.</p>
+            <div className="mt-4 flex gap-3"><Link href="/sign-in?next=%2Fcareer-discovery" className="rounded-full bg-blue-700 px-5 py-3 text-xs font-bold text-white">Sign in</Link><Link href="/sign-up?next=%2Fcareer-discovery" className="rounded-full border border-amber-300 px-5 py-3 text-xs font-bold text-amber-950">Create account</Link></div>
+          </div>}
+          {consentStatus === "required" && <div className="mt-6 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link href="/legal/assessment-terms" target="_blank" className="rounded-2xl border border-slate-200 p-4 hover:border-blue-400"><span className="block text-sm font-extrabold">Terms & Conditions</span><span className="mt-1 block text-xs text-slate-500">Assessment ka purpose, limits aur learner responsibilities padhein.</span><span className="mt-3 block text-xs font-bold text-blue-700">Terms kholein ↗</span></Link>
+              <Link href="/legal/assessment-privacy" target="_blank" className="rounded-2xl border border-slate-200 p-4 hover:border-blue-400"><span className="block text-sm font-extrabold">Privacy Notice</span><span className="mt-1 block text-xs text-slate-500">Assessment data ka use, access aur retention samjhein.</span><span className="mt-3 block text-xs font-bold text-blue-700">Privacy notice kholein ↗</span></Link>
+            </div>
+            <label className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm leading-6 text-slate-800">
+              <input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} className="mt-1 h-4 w-4 accent-blue-700" />
+              <span>Main confirm karta/karti hoon ki maine Terms & Conditions aur Privacy Notice review kiye hain, unhe samjha hai, aur Career Discovery assessment ke liye in versions ko accept karta/karti hoon.</span>
+            </label>
+            <p className="text-xs leading-5 text-slate-500">Acceptance optional context ya kisi unrelated permission ko include nahi karti. Aap optional sawalon ko skip kar sakte hain. Recommendations aapke diye gaye answers par depend karengi aur kisi outcome ki guarantee nahi deti.</p>
+            {consentError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800">{consentError}</p>}
+            <button onClick={acceptAssessmentConsent} disabled={!consentChecked || consentSaving || !consentVersions} className="w-full rounded-full bg-blue-700 px-5 py-3.5 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40">{consentSaving ? "Acceptance save ho rahi hai…" : "Accept karke assessment shuru karein"}</button>
+          </div>}
+          {consentStatus === "error" && <div role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{consentError || "Consent service abhi available nahi hai. Assessment questions unlock nahi kiye gaye."}</div>}
+        </section>
+      </div>
+    </main>;
   }
 
   if (showResults) {
