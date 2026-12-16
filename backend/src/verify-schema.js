@@ -105,7 +105,61 @@ try {
       (foreignKeysByTable.get("career_assessment_question_assignments") || 0) < 2) {
     throw new Error("Adaptive assessment rules and assignments must reference exact question versions and their owning assessment");
   }
-  process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4 }) + "\n");
+  const seededQuestions = await pool.query(
+    "SELECT COUNT(*)::int AS total FROM career_assessment_question_bank WHERE is_active=true AND locale='en' AND question_key ~ '^Q[0-9]{3} = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learning_resources_verified_requires_terms_chk", "learning_tracks_current_requires_review_chk"]],
+  );
+  const freshnessConstraintNames = new Set(freshnessGuardrails.rows.map((row) => row.conname));
+  if (!freshnessConstraintNames.has("learning_resources_verified_requires_terms_chk") ||
+      !freshnessConstraintNames.has("learning_tracks_current_requires_review_chk")) {
+    throw new Error("Course freshness verification guardrails are missing");
+  }
+
+  const recommendationGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learner_recommendation_policy_snapshot_chk", "career_pathway_goal_eligibility_pathway_id_goal_type_key"]],
+  );
+  const recommendationConstraintNames = new Set(recommendationGuardrails.rows.map((row) => row.conname));
+  if (!recommendationConstraintNames.has("learner_recommendation_policy_snapshot_chk") ||
+      !recommendationConstraintNames.has("career_pathway_goal_eligibility_pathway_id_goal_type_key")) {
+    throw new Error("Personalized recommendation integrity guardrails are missing");
+  }
+
+  const requiredSourceKeys = [
+    "india_mospi_plfs_api", "india_ncs_occupation_shortage_index", "india_plfs_microdata_catalog",
+    "global_ilostat", "global_oecd_employment_database", "india_msde_future_skills_report",
+    "india_startup_india_portal", "india_udyam_msme_factsheet", "india_sebi_investor_education",
+    "global_wef_future_of_jobs",
+  ];
+  const sources = await pool.query(
+    "SELECT source_key, terms_review_status FROM career_intelligence_sources WHERE source_key = ANY($1::text[])",
+    [requiredSourceKeys],
+  );
+  const sourceByKey = new Map(sources.rows.map((row) => [row.source_key, row]));
+  const missingSources = requiredSourceKeys.filter((key) => !sourceByKey.has(key));
+  if (missingSources.length) throw new Error("Missing seeded intelligence sources: " + missingSources.join(", "));
+  const unexpectedlyApproved = sources.rows
+    .filter((row) => row.terms_review_status === "verified")
+    .map((row) => row.source_key);
+  if (unexpectedlyApproved.length) throw new Error("Seeded sources must not be marked terms-verified without review: " + unexpectedlyApproved.join(", "));
+  process.stdout.write(JSON.stringify({ event: "intelligence_source_catalog_verified", sources: requiredSourceKeys.length }) + "\n");
+
+  const requiredConstraints = [
+    "campaigns_account_same_org_fk", "ad_groups_campaign_same_org_fk", "ads_creative_same_org_fk",
+  ];
+  const constraints = await pool.query("SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])", [requiredConstraints]);
+  const present = new Set(constraints.rows.map((row) => row.conname));
+  const missingConstraints = requiredConstraints.filter((name) => !present.has(name));
+  if (missingConstraints.length) throw new Error("Missing tenant integrity constraints: " + missingConstraints.join(", "));
+  process.stdout.write(JSON.stringify({ event: "tenant_constraints_verified", constraints: requiredConstraints.length }) + "\n");
+} finally {
+  await pool.end();
+}
+",
+  );
+  if (seededQuestions.rows[0].total < 120) throw new Error("Adaptive assessment question bank must contain at least 120 active English questions");
+  process.stdout.write(JSON.stringify({ event: "learning_discovery_schema_contracts_verified", contracts: Object.keys(requiredColumnsByTable).length, adaptiveQuestionForeignKeys: 4, seededAssessmentQuestions: seededQuestions.rows[0].total }) + "\n");
 
   const freshnessGuardrails = await pool.query(
     "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
