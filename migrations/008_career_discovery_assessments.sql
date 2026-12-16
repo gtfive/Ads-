@@ -14,17 +14,7 @@ CREATE INDEX career_assessments_user_history_idx ON career_assessments(user_id,c
 
 CREATE TABLE career_assessment_answers (
   assessment_id UUID NOT NULL REFERENCES career_assessments(id) ON DELETE CASCADE,
-  question_id TEXT NOT NULL CHECK (question_id ~ '^Q(00[1-9]|0[1-9][0-9]|1[01][0-9]|120)),
-  answer JSONB,
-  is_skipped BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (assessment_id,question_id),
-  CHECK ((is_skipped AND answer IS NULL) OR (NOT is_skipped AND answer IS NOT NULL))
-);
-CREATE INDEX career_assessment_answers_assessment_idx ON career_assessment_answers(assessment_id,updated_at DESC);
-CREATE TRIGGER career_assessments_set_updated_at BEFORE UPDATE ON career_assessments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-),
+  question_id TEXT NOT NULL CHECK (question_id ~ '^Q(00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$'),
   answer JSONB,
   is_skipped BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
