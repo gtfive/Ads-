@@ -14,6 +14,7 @@ CREATE TABLE oauth_login_states (
   expires_at TIMESTAMPTZ NOT NULL,
   consumed_at TIMESTAMPTZ,
   CHECK (expires_at > created_at),
+  CHECK ((intent = 'link' AND user_id IS NOT NULL AND session_id IS NOT NULL) OR (intent = 'login' AND user_id IS NULL AND session_id IS NULL)),
   CHECK ((verifier_ciphertext IS NULL AND verifier_iv IS NULL AND verifier_tag IS NULL) OR
          (verifier_ciphertext IS NOT NULL AND verifier_iv IS NOT NULL AND verifier_tag IS NOT NULL))
 );
