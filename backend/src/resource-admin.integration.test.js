@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { pool } from "./db.js";
 
-const port = 18082;
+const port = 18085;
 const baseUrl = `http://127.0.0.1:${port}`;
 const origin = "http://localhost:3000";
 let child;
