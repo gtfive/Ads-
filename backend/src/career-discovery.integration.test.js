@@ -41,6 +41,21 @@ test("Career Discovery assessment saves privately, resumes, validates submission
 
   const cookie = await register(`career-${randomUUID()}@example.test`);
   const headers = { cookie, origin, "content-type": "application/json" };
+
+  const blockedStart = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
+  assert.equal(blockedStart.status, 403);
+  assert.equal((await blockedStart.json()).code, "ASSESSMENT_CONSENT_REQUIRED");
+  const blockedCurrent = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal(blockedCurrent.status, 403);
+
+  const consentState = await fetch(`${baseUrl}/v1/career-discovery/consent`, { headers: { cookie } });
+  assert.equal(consentState.status, 200);
+  const consentVersions = (await consentState.json()).versions;
+  const invalidConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers, body: JSON.stringify({ ...consentVersions, accepted: false }) });
+  assert.equal(invalidConsent.status, 400);
+  const acceptedConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers, body: JSON.stringify({ ...consentVersions, accepted: true, locale: "hi" }) });
+  assert.equal(acceptedConsent.status, 200);
+  assert.equal((await acceptedConsent.json()).accepted, true);
   const created = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
   assert.equal(created.status, 201);
   const assessment = (await created.json()).assessment;
@@ -147,6 +162,8 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   );
   const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
   const outsiderHeaders = { cookie: outsiderCookie, origin, "content-type": "application/json" };
+  const outsiderConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers: outsiderHeaders, body: JSON.stringify({ ...consentVersions, accepted: true, locale: "en" }) });
+  assert.equal(outsiderConsent.status, 200);
 
   const privateAssessment = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
   assert.equal((await privateAssessment.json()).assessment, null);
