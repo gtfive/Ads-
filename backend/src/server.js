@@ -826,12 +826,12 @@ async function handler(req, res) {
         const { answered, skipped } = counts.rows[0];
         if (answered < 80 || skipped > 40 || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
         const answerRows = await client.query(
-          "SELECT question_id AS \\"questionId\\",answer,is_skipped AS \\"isSkipped\\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
+          "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
           [careerSubmitMatch[1]],
         );
         const computedResult = scoreCareerAssessment(answerRows.rows);
         const savedResult = await client.query(
-          "UPDATE career_assessments SET status='submitted',result=$2::jsonb,submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \\"submittedAt\\"",
+          "UPDATE career_assessments SET status='submitted',result=$2::jsonb,submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
           [careerSubmitMatch[1], JSON.stringify(computedResult)],
         );
         return { answered, skipped, submittedAt: savedResult.rows[0].submittedAt, result: computedResult };
