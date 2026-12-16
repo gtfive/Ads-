@@ -457,9 +457,11 @@ async function handler(req, res) {
       if (!config.clientId || !config.clientSecret) return json(res, 503, { error: "This sign-in provider is not configured yet.", requestId });
       let redirectUri;
       let encrypted;
+      let verifier;
       try {
         redirectUri = oauthCallbackUri(provider);
-        encrypted = encryptOAuthVerifier(randomBytes(32).toString("base64url"));
+        verifier = randomBytes(32).toString("base64url");
+        encrypted = encryptOAuthVerifier(verifier);
       } catch {
         return json(res, 503, { error: "Social sign-in is not configured on this server yet.", requestId });
       }
@@ -469,7 +471,6 @@ async function handler(req, res) {
       if (intent === "link") current = await requireSession(req);
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
-      const verifier = decryptOAuthVerifier(encrypted);
       const stateId = randomUUID();
       await pool.query("DELETE FROM oauth_login_states WHERE expires_at<now() OR consumed_at IS NOT NULL");
       await pool.query(
