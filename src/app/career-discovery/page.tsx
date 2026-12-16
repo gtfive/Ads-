@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { rankCareersFromServer } from "@/lib/career-results";
+import { mergeCareerDiscoveryRecovery, readCareerDiscoveryDraft } from "@/lib/career-discovery-draft";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Dimension = "creative" | "analytical" | "technical" | "people" | "business" | "practical" | "research" | "communication" | "leadership" | "design" | "helping" | "independent";
@@ -210,17 +211,14 @@ export default function CareerDiscoveryPage() {
     let cancelled = false;
     function restoreLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as { answers?: Record<number, number>; skipped?: number[]; index?: number };
-          if (!cancelled) {
-            if (parsed.answers) setAnswers(parsed.answers);
-            if (Array.isArray(parsed.skipped)) setSkipped(parsed.skipped);
-            if (typeof parsed.index === "number") setIndex(Math.min(Math.max(parsed.index, 0), questions.length - 1));
-            setSaved(true);
-          }
+        const draft = readCareerDiscoveryDraft(localStorage.getItem(STORAGE_KEY), questions.length);
+        if (draft && !cancelled) {
+          setAnswers(draft.answers);
+          setSkipped(draft.skipped);
+          setIndex(draft.index);
+          setSaved(true);
         }
-      } catch { /* Ignore invalid local draft. */ }
+      } catch { /* Ignore unavailable local storage. */ }
     }
     async function restoreAccountProgress() {
       try {
@@ -251,18 +249,28 @@ export default function CareerDiscoveryPage() {
         }
         const assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[] } | null } | null;
         if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
-        const nextAnswers: Record<number, number> = {};
-        const nextSkipped: number[] = [];
-        for (const item of payload.answers as Array<{ questionId?: string; answer?: { optionIndex?: number } | null; isSkipped?: boolean }>) {
-          const match = /^Q(\d{3})$/.exec(item.questionId || "");
-          if (!match) continue;
-          const questionIndex = Number(match[1]) - 1;
-          if (questionIndex < 0 || questionIndex >= questions.length) continue;
-          if (item.isSkipped) nextSkipped.push(questionIndex);
-          else if (Number.isInteger(item.answer?.optionIndex) && item.answer!.optionIndex! >= 0 && item.answer!.optionIndex! < 4) {
-            nextAnswers[questionIndex] = item.answer!.optionIndex!;
+        const localDraft = readCareerDiscoveryDraft(localStorage.getItem(STORAGE_KEY), questions.length);
+        const recovered = mergeCareerDiscoveryRecovery(
+          payload.answers as Array<{ questionId?: string; answer?: { optionIndex?: number } | null; isSkipped?: boolean }>,
+          localDraft,
+          questions.length,
+        );
+        if (assessment.status === "draft" && recovered.localOnly.length) {
+          for (const item of recovered.localOnly) {
+            const questionId = `Q${String(item.questionIndex + 1).padStart(3, "0")}`;
+            const response = await fetch(`/api/v1/career-discovery/assessments/${assessment.id}/answers/${questionId}`, {
+              method: "PUT",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(item.optionIndex === null
+                ? { isSkipped: true }
+                : { answer: { optionIndex: item.optionIndex }, isSkipped: false }),
+            });
+            if (!response.ok) throw new Error("A local answer could not be recovered to the account.");
           }
         }
+        const nextAnswers = recovered.answers;
+        const nextSkipped = recovered.skipped;
         const firstOpen = questions.findIndex((_, i) => nextAnswers[i] === undefined && !nextSkipped.includes(i));
         if (!cancelled) {
           setRemoteAssessmentId(assessment.id);
