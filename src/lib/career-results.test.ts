@@ -24,4 +24,15 @@ describe("rankCareersFromServer", () => {
       { category: "creative", score: 120 },
     ])).toEqual([{ category: "creative", title: "Creative", score: 100 }]);
   });
+  it("limits displayed recommendations to the top three server matches", () => {
+    const extended = [
+      ...careers,
+      { category: "healthcare", title: "Healthcare" },
+      { category: "finance", title: "Finance" },
+    ];
+    expect(rankCareersFromServer(extended, extended.map((career, index) => ({
+      category: career.category, score: 90 - index * 10,
+    }))).toHaveLength(3);
+  });
+
 });
