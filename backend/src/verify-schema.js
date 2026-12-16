@@ -117,7 +117,7 @@ try {
   if (missingLearnerContextColumns.length) {
     throw new Error("Missing learner context columns: " + missingLearnerContextColumns.join(", "));
   }
-  process.stdout.write(JSON.stringify({ event: "situation_aware_learning_schema_verified", columns: requiredLearnerContextColumns.length }) + "\\n");
+  process.stdout.write(JSON.stringify({ event: "situation_aware_learning_schema_verified", columns: requiredLearnerContextColumns.length }) + "\n");
 
   const requiredConstraints = [
     "campaigns_account_same_org_fk",
