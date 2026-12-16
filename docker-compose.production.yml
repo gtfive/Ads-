@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ads
       POSTGRES_USER: ads
-      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -27,21 +27,21 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8080
-      DATABASE_URL: postgres://ads:\${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/ads
+      DATABASE_URL: postgres://ads:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/ads
       SESSION_COOKIE_NAME: ads_session
-      ALLOWED_ORIGINS: \${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in .env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in .env}
       DB_POOL_MAX: 10
-      PHONE_OTP_PEPPER: \${PHONE_OTP_PEPPER:?Set PHONE_OTP_PEPPER in .env}
-      TWILIO_ACCOUNT_SID: \${TWILIO_ACCOUNT_SID:-}
-      TWILIO_AUTH_TOKEN: \${TWILIO_AUTH_TOKEN:-}
-      TWILIO_FROM_NUMBER: \${TWILIO_FROM_NUMBER:-}
-      APP_BASE_URL: \${APP_BASE_URL:?Set APP_BASE_URL in .env}
-      OAUTH_STATE_ENCRYPTION_KEY: \${OAUTH_STATE_ENCRYPTION_KEY:?Set OAUTH_STATE_ENCRYPTION_KEY in .env}
-      GOOGLE_OAUTH_CLIENT_ID: \${GOOGLE_OAUTH_CLIENT_ID:-}
-      GOOGLE_OAUTH_CLIENT_SECRET: \${GOOGLE_OAUTH_CLIENT_SECRET:-}
-      FACEBOOK_OAUTH_APP_ID: \${FACEBOOK_OAUTH_APP_ID:-}
-      FACEBOOK_OAUTH_APP_SECRET: \${FACEBOOK_OAUTH_APP_SECRET:-}
-      FACEBOOK_GRAPH_VERSION: \${FACEBOOK_GRAPH_VERSION:-v24.0}
+      PHONE_OTP_PEPPER: ${PHONE_OTP_PEPPER:?Set PHONE_OTP_PEPPER in .env}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      APP_BASE_URL: ${APP_BASE_URL:?Set APP_BASE_URL in .env}
+      OAUTH_STATE_ENCRYPTION_KEY: ${OAUTH_STATE_ENCRYPTION_KEY:?Set OAUTH_STATE_ENCRYPTION_KEY in .env}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      FACEBOOK_OAUTH_APP_ID: ${FACEBOOK_OAUTH_APP_ID:-}
+      FACEBOOK_OAUTH_APP_SECRET: ${FACEBOOK_OAUTH_APP_SECRET:-}
+      FACEBOOK_GRAPH_VERSION: ${FACEBOOK_GRAPH_VERSION:-v24.0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,7 +72,7 @@ services:
     restart: "no"
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://ads:\${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/ads
+      DATABASE_URL: postgres://ads:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/ads
     depends_on:
       postgres:
         condition: service_healthy
@@ -83,7 +83,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      API_DOMAIN: \${API_DOMAIN:?Set API_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
     ports:
       - "80:80"
       - "443:443"
