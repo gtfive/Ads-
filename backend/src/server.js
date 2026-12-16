@@ -466,7 +466,8 @@ async function handler(req, res) {
         verifier = randomBytes(32).toString("base64url");
         encrypted = encryptOAuthVerifier(verifier);
       } catch {
-        oauthRedirect(res, "/sign-in", "oauth_not_configured");
+        try { oauthRedirect(res, "/sign-in", "oauth_not_configured"); }
+        catch { return json(res, 503, { error: "Social sign-in is not configured on this server yet.", requestId }); }
         return;
       }
       if (await authRateLimited(req, "oauth-start", provider, 10)) return json(res, 429, { error: "Too many sign-in attempts. Try again later.", requestId }, { "retry-after": "900" });
