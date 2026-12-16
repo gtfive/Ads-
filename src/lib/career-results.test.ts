@@ -30,9 +30,11 @@ describe("rankCareersFromServer", () => {
       { category: "healthcare", title: "Healthcare" },
       { category: "finance", title: "Finance" },
     ];
-    expect(rankCareersFromServer(extended, extended.map((career, index) => ({
-      category: career.category, score: 90 - index * 10,
-    })))).toHaveLength(3);
+    const matches = extended.map((career, index) => ({
+      category: career.category,
+      score: 90 - index * 10,
+    }));
+    expect(rankCareersFromServer(extended, matches)).toHaveLength(3);
   });
 
 });
