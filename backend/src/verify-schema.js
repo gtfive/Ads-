@@ -39,6 +39,9 @@ const required = [
   "career_pathway_market_signals",
   "career_occupation_outlooks",
   "career_intelligence_refresh_runs",
+  "learner_learning_contexts",
+  "learner_recommendation_runs",
+  "learner_recommendation_items",
 ];
 
 try {
@@ -99,6 +102,22 @@ try {
     throw new Error("Seeded sources must not be marked terms-verified without review: " + unexpectedlyApproved.join(", "));
   }
   process.stdout.write(JSON.stringify({ event: "intelligence_source_catalog_verified", sources: requiredSourceKeys.length }) + "\n");
+
+  const requiredLearnerContextColumns = [
+    "primary_goal", "interest_areas", "current_position", "weekly_learning_hours",
+    "monthly_learning_budget_minor", "device_access", "internet_reliability",
+    "preferred_languages", "constraints", "risk_comfort", "consented_at", "context_version",
+  ];
+  const learnerContextColumns = await pool.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'learner_learning_contexts' AND column_name = ANY($1::text[])",
+    [requiredLearnerContextColumns],
+  );
+  const presentLearnerContextColumns = new Set(learnerContextColumns.rows.map((row) => row.column_name));
+  const missingLearnerContextColumns = requiredLearnerContextColumns.filter((name) => !presentLearnerContextColumns.has(name));
+  if (missingLearnerContextColumns.length) {
+    throw new Error("Missing learner context columns: " + missingLearnerContextColumns.join(", "));
+  }
+  process.stdout.write(JSON.stringify({ event: "situation_aware_learning_schema_verified", columns: requiredLearnerContextColumns.length }) + "\n");
 
   const requiredConstraints = [
     "campaigns_account_same_org_fk",
