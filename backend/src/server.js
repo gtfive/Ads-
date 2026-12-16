@@ -533,7 +533,7 @@ async function handler(req, res) {
         const profile = await fetchOAuthProfile(provider, code, oauthCallbackUri(provider), stateRow, config);
         const result = await completeOAuthIdentity(provider, profile, stateRow.intent, stateRow.user_id);
         if (result.linked) {
-          oauthRedirect(res, "/learning/my-learning", null, null);
+          oauthRedirect(res, `/learning/my-learning?providerLinked=${provider}`, null, null);
           return;
         }
         oauthRedirect(res, "/learning/my-learning", null, cookie(result.token, SESSION_DAYS * 86400));
