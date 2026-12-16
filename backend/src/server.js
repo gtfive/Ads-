@@ -1468,6 +1468,178 @@ async function handler(req, res) {
       return json(res, 200, { success: true, assessment: { status: "submitted", ...submitted } });
     }
 
+
+    // Mission Sky Resource Engine R2: platform-admin import, review queue and publish gate.
+    if (method === "GET" && url.pathname === "/v1/admin/learning/resources") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const reviewStatus = url.searchParams.get("reviewStatus");
+      const allowedStatuses = ["pending_review", "approved", "rejected"];
+      if (reviewStatus && !allowedStatuses.includes(reviewStatus)) return json(res, 400, { error: "Invalid reviewStatus filter.", requestId });
+      const result = await pool.query(
+        `SELECT r.id,r.resource_key AS "resourceKey",r.resource_type AS "resourceType",r.title,r.summary,
+          r.canonical_url AS url,r.language_codes AS "languageCodes",r.topic_tags AS "topicTags",
+          r.goal_types AS "goalTypes",r.skill_tags AS "skillTags",r.difficulty,r.cost_model AS "costModel",
+          r.freshness_status AS "freshnessStatus",r.review_status AS "reviewStatus",r.is_published AS "isPublished",
+          r.source_record_url AS "sourceRecordUrl",r.source_license AS "sourceLicense",
+          r.review_note AS "reviewNote",r.created_at AS "createdAt",p.display_name AS "providerName",
+          p.provider_key AS "providerKey",p.website_url AS "providerWebsite"
+         FROM learning_resources r JOIN learning_resource_providers p ON p.id=r.provider_id
+         WHERE ($1::text IS NULL OR r.review_status=$1)
+         ORDER BY CASE r.review_status WHEN 'pending_review' THEN 0 WHEN 'rejected' THEN 1 ELSE 2 END,
+                  r.created_at DESC LIMIT 500`,
+        [reviewStatus || null],
+      );
+      const counts = await pool.query(
+        `SELECT COUNT(*)::int AS total,
+          COUNT(*) FILTER(WHERE review_status='pending_review')::int AS pending,
+          COUNT(*) FILTER(WHERE review_status='approved' AND is_published)::int AS published,
+          COUNT(*) FILTER(WHERE review_status='rejected')::int AS rejected
+         FROM learning_resources`,
+      );
+      return json(res, 200, { resources: result.rows, counts: counts.rows[0] });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/admin/learning/resources/import") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!text(input.sourceLabel, 2, 160) || !Array.isArray(input.resources) ||
+          input.resources.length < 1 || input.resources.length > 500) {
+        return json(res, 400, { error: "Provide a source label and between 1 and 500 resource rows.", requestId });
+      }
+      const imported = await transaction(async (client) => {
+        const batchId = randomUUID();
+        await client.query(
+          "INSERT INTO learning_resource_import_batches(id,imported_by,source_label,submitted_count,status) VALUES($1,$2,$3,$4,'pending_review')",
+          [batchId,current.user_id,input.sourceLabel.trim(),input.resources.length],
+        );
+        const seen = new Set();
+        const accepted = [];
+        const rejected = [];
+        for (let index = 0; index < input.resources.length; index += 1) {
+          const row = input.resources[index] || {};
+          const providerKey = typeof row.providerKey === "string" ? row.providerKey.trim().toLowerCase() : "";
+          const providerName = typeof row.providerName === "string" ? row.providerName.trim() : "";
+          const resourceType = row.resourceType;
+          const title = typeof row.title === "string" ? row.title.trim() : "";
+          const summary = typeof row.summary === "string" ? row.summary.trim() : "";
+          let canonicalUrl = "";
+          let providerWebsite = "";
+          let sourceRecordUrl = "";
+          try {
+            const parsed = new URL(String(row.url || ""));
+            if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("Resource URL must be HTTPS without embedded credentials.");
+            canonicalUrl = parsed.toString();
+            const providerParsed = new URL(String(row.providerWebsite || ""));
+            if (providerParsed.protocol !== "https:" || providerParsed.username || providerParsed.password) throw new Error("Provider website must be HTTPS.");
+            providerWebsite = providerParsed.toString();
+            if (row.sourceRecordUrl) {
+              const sourceParsed = new URL(String(row.sourceRecordUrl));
+              if (sourceParsed.protocol !== "https:" || sourceParsed.username || sourceParsed.password) throw new Error("Source evidence URL must be HTTPS.");
+              sourceRecordUrl = sourceParsed.toString();
+            }
+          } catch (error) {
+            rejected.push({ row: index + 1, reason: error.message || "Invalid URL." });
+            continue;
+          }
+          const listField = (value) => Array.isArray(value) ? value.filter((v) => typeof v === "string").map((v) => v.trim()).filter(Boolean).slice(0, 30) :
+            typeof value === "string" ? value.split(/[|;]/).map((v) => v.trim()).filter(Boolean).slice(0, 30) : [];
+          const languages = listField(row.languageCodes);
+          const topics = listField(row.topicTags);
+          const goals = listField(row.goalTypes);
+          const skills = listField(row.skillTags);
+          const difficulty = ["beginner","intermediate","advanced","mixed","unspecified"].includes(row.difficulty) ? row.difficulty : "unspecified";
+          const costModel = ["free","freemium","paid","scholarship","unknown"].includes(row.costModel) ? row.costModel : "unknown";
+          if (!/^[a-z0-9][a-z0-9_-]{1,79}$/.test(providerKey) || !text(providerName,2,120) ||
+              !["free_resource","enrollable_course"].includes(resourceType) ||
+              !text(title,3,200) || !text(summary,10,1200) || languages.length === 0) {
+            rejected.push({ row: index + 1, reason: "Required fields are missing or invalid (provider, type, title, summary, language)."});
+            continue;
+          }
+          const normalizedUrl = canonicalUrl.toLowerCase();
+          if (seen.has(normalizedUrl)) {
+            rejected.push({ row: index + 1, reason: "Duplicate URL in this import batch." });
+            continue;
+          }
+          seen.add(normalizedUrl);
+          const duplicate = await client.query("SELECT id FROM learning_resources WHERE lower(canonical_url)=lower($1) LIMIT 1", [canonicalUrl]);
+          if (duplicate.rowCount) {
+            rejected.push({ row: index + 1, reason: "This URL already exists in the resource catalogue." });
+            continue;
+          }
+          const provider = await client.query(
+            `INSERT INTO learning_resource_providers(id,provider_key,display_name,website_url)
+             VALUES($1,$2,$3,$4)
+             ON CONFLICT(provider_key) DO UPDATE SET display_name=EXCLUDED.display_name,website_url=EXCLUDED.website_url,updated_at=now()
+             RETURNING id`,
+            [randomUUID(),providerKey,providerName,providerWebsite],
+          );
+          const created = await client.query(
+            `INSERT INTO learning_resources(
+              id,resource_key,provider_id,resource_type,title,summary,canonical_url,language_codes,
+              topic_tags,goal_types,skill_tags,difficulty,cost_model,source_record_url,source_license,
+              is_published,review_status
+             ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,false,'pending_review')
+             RETURNING id,title,resource_type AS "resourceType",canonical_url AS url,review_status AS "reviewStatus"`,
+            [randomUUID(),`resource-${randomUUID()}`,provider.rows[0].id,resourceType,title,summary,canonicalUrl,languages,topics,goals,skills,difficulty,costModel,sourceRecordUrl || null,
+             text(row.sourceLicense,1,500) ? row.sourceLicense.trim() : null],
+          );
+          accepted.push(created.rows[0]);
+        }
+        const status = rejected.length === 0 ? "validated" : accepted.length === 0 ? "rejected" : "partially_accepted";
+        await client.query(
+          "UPDATE learning_resource_import_batches SET accepted_count=$1,rejected_count=$2,status=$3 WHERE id=$4",
+          [accepted.length,rejected.length,status,batchId],
+        );
+        return { batchId, submitted: input.resources.length, accepted, rejected, status };
+      });
+      return json(res, 201, imported);
+    }
+
+    const resourceReviewMatch = url.pathname.match(/^\/v1\/admin\/learning\/resources\/([0-9a-f-]{36})\/review$/i);
+    if (method === "PATCH" && resourceReviewMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!["approve","reject"].includes(input.decision) ||
+          (input.reviewNote !== undefined && !text(input.reviewNote,1,1000))) {
+        return json(res, 400, { error: "Choose approve or reject and provide a valid optional review note.", requestId });
+      }
+      if (input.decision === "approve") {
+        const evidence = await pool.query(
+          "SELECT source_record_url FROM learning_resources WHERE id=$1",
+          [resourceReviewMatch[1]],
+        );
+        if (!evidence.rowCount) return json(res, 404, { error: "Resource not found.", requestId });
+        if (!evidence.rows[0].source_record_url) return json(res, 409, { error: "Add an HTTPS source evidence URL before approving this resource.", requestId });
+        const updated = await pool.query(
+          `UPDATE learning_resources SET review_status='approved',reviewed_by=$2,reviewed_at=now(),
+             review_note=$3,freshness_status='verified',last_verified_at=now(),verified_by=$2,
+             review_due_at=now()+interval '90 days',is_published=true,updated_at=now()
+           WHERE id=$1 AND review_status='pending_review'
+           RETURNING id,title,review_status AS "reviewStatus",is_published AS "isPublished",
+             freshness_status AS "freshnessStatus",last_verified_at AS "lastVerifiedAt"`,
+          [resourceReviewMatch[1],current.user_id,input.reviewNote?.trim() || null],
+        );
+        return json(res,updated.rowCount ? 200 : 409,updated.rowCount ? { resource: updated.rows[0] } : { error: "Resource is not pending review or was already reviewed.", requestId });
+      }
+      const updated = await pool.query(
+        `UPDATE learning_resources SET review_status='rejected',reviewed_by=$2,reviewed_at=now(),
+           review_note=$3,is_published=false,updated_at=now()
+         WHERE id=$1 AND review_status='pending_review'
+         RETURNING id,title,review_status AS "reviewStatus",is_published AS "isPublished"`,
+        [resourceReviewMatch[1],current.user_id,input.reviewNote?.trim() || null],
+      );
+      return json(res,updated.rowCount ? 200 : 409,updated.rowCount ? { resource: updated.rows[0] } : { error: "Resource is not pending review or was already reviewed.", requestId });
+    }
+
     return json(res, 404, { error: "Route not found", requestId });
   } catch (error) {
     const status = Number.isInteger(error.status) ? error.status : (error.code === "23505" ? 409 : 500);
