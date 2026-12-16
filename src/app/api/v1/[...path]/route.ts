@@ -1,8 +1,6 @@
 import { NextRequest } from "next/server";
 import { proxyMissionSkyApi } from "@/lib/backend-proxy";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
