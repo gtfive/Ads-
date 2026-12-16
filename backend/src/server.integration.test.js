@@ -85,7 +85,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.ok(googleLinkState);
   const googleLinkCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLinkState)}`, { headers, redirect: "manual" });
   assert.equal(googleLinkCallback.status, 303);
-  assert.match(googleLinkCallback.headers.get("location"), /learning\\/my-learning$/);
+  assert.match(googleLinkCallback.headers.get("location"), /learning\/my-learning$/);
 
   const googleLoginStart = await fetch(`${baseUrl}/v1/auth/oauth/google`, { redirect: "manual" });
   assert.equal(googleLoginStart.status, 302);
@@ -110,7 +110,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.ok(facebookCookie);
   const facebookMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: facebookCookie } });
   assert.equal(facebookMe.status, 200);
-  assert.match((await facebookMe.json()).user.email, /facebook-new-facebook-user@example\\.test$/);
+  assert.match((await facebookMe.json()).user.email, /facebook-new-facebook-user@example\.test$/);
 
   const me = await fetch(`${baseUrl}/v1/auth/me`, { headers });
   assert.equal(me.status, 200);
