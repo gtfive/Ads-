@@ -35,6 +35,7 @@ test("entrepreneurship-first learners receive business-aligned pathways, not job
   assert.ok(result.matches.length > 0);
   assert.ok(result.matches.every((match) => ["business", "technology", "creative", "finance"].includes(match.category)));
   assert.ok(result.matches.some((match) => match.category === "business" && match.fitMode === "primary"));
+  assert.equal(result.matches[0].category, "business");
 });
 
 test("skilled-trade goal is not given unrelated recommendations when evidence coverage is missing", () => {
