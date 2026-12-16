@@ -1,0 +1,24 @@
+# Milestone 49 — Dynamic Assessment Questions
+
+## Purpose
+Replace the idea of forcing every learner through an identical long questionnaire with a short, relevant base assessment and optional follow-up questions that are selected only when they improve recommendations.
+
+## Selection principles
+- Start with the learner's stated primary goal and broad interests.
+- Ask about current stage, relevant skills, realistic available learning time and access constraints only where needed.
+- Ask optional budget or other context only when it materially changes resource recommendations.
+- Preserve employment, entrepreneurship, freelancing, creator/digital business, research, public service, skilled trades, social impact and exploration as valid pathways.
+- Do not infer a different goal from demographics, income, education or device access.
+- Allow skip/unknown for non-essential questions and let learners review/correct answers.
+- Do not ask for sensitive personal information or use it to rank opportunity.
+
+## Data model
+- `career_assessment_question_bank` stores versioned, localized prompts and answer options.
+- `career_assessment_question_rules` stores auditable follow-up rules and their rationale.
+- `career_assessment_question_assignments` snapshots the exact ordered question versions selected for each assessment.
+
+## Compatibility and safeguards
+Existing assessment records and answer rows are preserved. Question assignments snapshot question versions so later edits do not silently alter an in-progress assessment. Rules must be deterministic, testable and explainable.
+
+## Current implementation boundary
+This milestone adds the schema and product policy foundation only. It does not yet replace the current fixed question UI, activate adaptive selection in the API, or claim the consent gate is enforced. Server-side consent enforcement and the learner-facing consent screen remain required before any assessment questions are exposed.
