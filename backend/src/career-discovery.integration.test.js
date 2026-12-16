@@ -113,6 +113,7 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   assert.ok(assignedQuestionsData.questions.some((question) => question.questionKey === "Q001"));
   assert.ok(assignedQuestionsData.questions.some((question) => question.questionKey === "Q120"));
   assert.ok(assignedQuestionsData.questions[0].selectionReason.includes("freelancing"));
+  assert.equal(assignedQuestionsData.questions[0].dimension, "independent");
 
   // Milestone 42: reject malformed answer payloads without persisting them.
   const invalidAnswerPayloads = [
