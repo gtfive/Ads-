@@ -162,6 +162,8 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   );
   const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
   const outsiderHeaders = { cookie: outsiderCookie, origin, "content-type": "application/json" };
+  const outsiderConsent = await fetch(`${baseUrl}/v1/career-discovery/consent`, { method: "POST", headers: outsiderHeaders, body: JSON.stringify({ ...consentVersions, accepted: true, locale: "en" }) });
+  assert.equal(outsiderConsent.status, 200);
 
   const privateAssessment = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
   assert.equal((await privateAssessment.json()).assessment, null);
