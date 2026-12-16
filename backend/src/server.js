@@ -230,7 +230,7 @@ async function completeOAuthIdentity(provider, profile, intent, userId) {
     await client.query("INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 day'))", [randomUUID(), userIdNew, sha256(token), SESSION_DAYS]);
     return user.rows[0];
   });
-  return { user: created.rows[0], token };
+  return { user: created, token };
 }
 function validDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
