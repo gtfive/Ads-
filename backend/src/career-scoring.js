@@ -54,11 +54,15 @@ export function scoreCareerAssessment(rows, context = {}) {
   const goalRule = GOAL_RULES[primaryGoal];
   const eligible = [...goalRule.primary, ...goalRule.adjacent];
   const eligiblePoints = eligible.reduce((sum, category) => sum + totals[category], 0);
-  const matches = eligible.map((category) => ({
+  const rankedMatches = eligible.map((category) => ({
     category, title: CAREER_TITLES[category], points: totals[category],
     score: eligiblePoints ? Math.round((totals[category] / eligiblePoints) * 100) : 0,
     fitMode: goalRule.primary.includes(category) ? "primary" : "adjacent",
   })).sort((a, b) => b.score - a.score || eligible.indexOf(a.category) - eligible.indexOf(b.category));
+  const primaryMatch = rankedMatches.find((match) => match.fitMode === "primary");
+  const matches = primaryMatch
+    ? [primaryMatch, ...rankedMatches.filter((match) => match.category !== primaryMatch.category).slice(0, 2)]
+    : rankedMatches.slice(0, 3);
   return {
     version: "career-discovery-v2",
     primaryGoal,
