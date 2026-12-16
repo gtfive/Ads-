@@ -41,7 +41,7 @@ async function body(req) {
 function text(value, min, max) { return typeof value === "string" && value.trim().length >= min && value.trim().length <= max; }
 function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
-function phoneValid(value) { return typeof value === "string" && /^\\+[1-9]\\d{7,14}$/.test(value); }
+function phoneValid(value) { return typeof value === "string" && /^\+[1-9]\d{7,14}$/.test(value); }
 function phoneOtpDigest(phone, code) {
   const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper" : "");
   if (pepper.length < 32) throw new Error("PHONE_OTP_PEPPER must be configured with at least 32 characters");
@@ -251,7 +251,7 @@ async function handler(req, res) {
       const input = await body(req);
       const phone = typeof input.phone === "string" ? input.phone.trim() : "";
       const otp = typeof input.otp === "string" ? input.otp.trim() : "";
-      if (!phoneValid(phone) || !/^\\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (!phoneValid(phone) || !/^\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
       if (await authRateLimited(req, "phone-verify", phone, 8)) return json(res, 429, { error: "Too many verification attempts. Try again later.", requestId }, { "retry-after": "900" });
       const user = await transaction(async (client) => {
         if (!(await consumePhoneOtp(client, phone, otp))) return null;
@@ -274,7 +274,7 @@ async function handler(req, res) {
       const input = await body(req);
       const phone = typeof input.phone === "string" ? input.phone.trim() : "";
       const otp = typeof input.otp === "string" ? input.otp.trim() : "";
-      if (!phoneValid(phone) || !/^\\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (!phoneValid(phone) || !/^\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
       if (await authRateLimited(req, "phone-link", phone, 5)) return json(res, 429, { error: "Too many phone-link attempts. Try again later.", requestId }, { "retry-after": "900" });
       try {
         const linked = await transaction(async (client) => {
