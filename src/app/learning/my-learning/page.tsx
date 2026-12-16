@@ -53,6 +53,14 @@ export default function MyLearningPage() {
 
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
+  useEffect(() => {
+    const provider = new URLSearchParams(window.location.search).get("providerLinked");
+    if (provider === "google" || provider === "facebook") {
+      setPhoneNotice(`${provider === "google" ? "Google" : "Facebook"} sign-in is now linked to your Mission Sky account.`);
+    }
+  }, []);
+
+
 
   function normalizePhone(value: string) { return value.replace(/[\s()-]/g, ""); }
 
