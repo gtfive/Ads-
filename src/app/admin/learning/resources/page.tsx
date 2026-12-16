@@ -43,26 +43,6 @@ type ImportRow = {
 };
 
 const endpoint = "/api/v1/admin/learning/resources";
-const sample = [
-  {
-    providerKey: "example-learning",
-    providerName: "Example Learning",
-    providerWebsite: "https://example.org",
-    resourceType: "free_resource",
-    title: "Example learning guide",
-    summary: "A practical guide. Replace this sample with a real, reviewed resource.",
-    url: "https://example.org/guide",
-    languageCodes: ["en"],
-    topicTags: ["digital-skills"],
-    goalTypes: ["employment", "entrepreneurship"],
-    skillTags: ["research"],
-    difficulty: "beginner",
-    costModel: "free",
-    sourceRecordUrl: "https://example.org/about-this-guide",
-    sourceLicense: "Link only; no content copied"
-  }
-];
-
 function parseCsv(text: string): ImportRow[] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -235,10 +215,10 @@ export default function ResourceAdminPage() {
             <label className="block"><span className="text-xs font-semibold text-slate-700">Import source label</span><input value={sourceLabel} onChange={(e) => setSourceLabel(e.target.value)} maxLength={160} placeholder="e.g. Official provider directory" className="mt-2 h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-blue-400" /></label>
             <label className="block"><span className="text-xs font-semibold text-slate-700">Choose JSON or CSV file</span><input type="file" accept=".json,.csv,application/json,text/csv" onChange={(e) => void readImportFile(e.target.files?.[0])} className="mt-2 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" /></label>
           </div>
-          <label className="mt-4 block"><span className="text-xs font-semibold text-slate-700">Resource data</span><textarea rows={9} value={payloadText} onChange={(e) => setPayloadText(e.target.value)} placeholder={JSON.stringify(sample, null, 2)} className="mt-2 w-full rounded-xl border border-slate-200 p-3 font-mono text-[11px] leading-5 outline-none focus:border-blue-400" /></label>
+          <label className="mt-4 block"><span className="text-xs font-semibold text-slate-700">Resource data</span><textarea rows={9} value={payloadText} onChange={(e) => setPayloadText(e.target.value)} placeholder="Paste a JSON array or CSV rows here. See the required fields below." className="mt-2 w-full rounded-xl border border-slate-200 p-3 font-mono text-[11px] leading-5 outline-none focus:border-blue-400" /></label>
           <p className="mt-2 text-[11px] leading-5 text-slate-500">Required: providerKey, providerName, providerWebsite, resourceType, title, summary, HTTPS url and languageCodes. Include sourceRecordUrl so an admin can verify the source before publishing. CSV list fields use | between values.</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => setPayloadText(JSON.stringify(sample, null, 2))} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Load sample</button>
+            <span className="text-[11px] text-slate-400">Review each source before publishing.</span>
             <button type="button" disabled={busy || !payloadText.trim() || !sourceLabel.trim()} onClick={() => void importResources()} className="rounded-xl bg-blue-700 px-5 py-3 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Processing…" : "Validate and import"}</button>
           </div>
         </section>
