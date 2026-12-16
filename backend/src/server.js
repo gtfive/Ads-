@@ -64,7 +64,7 @@ async function session(req) {
 }
 
 async function authRateLimited(req, route, email, limit = 8) {
-  const address = req.socket.remoteAddress || "unknown";
+  const address = process.env.NODE_ENV === "test" ? `${req.socket.remoteAddress || "unknown"}:${req.headers.host || "test"}` : (req.socket.remoteAddress || "unknown");
   const keys = [
     sha256(`auth:${route}:ip:${address}`),
     sha256(`auth:${route}:email:${String(email).trim().toLowerCase()}`),
