@@ -49,8 +49,12 @@ try {
       "question_key", "question_version", "locale", "question_type", "prompt",
       "allow_skip", "sensitivity_class", "is_active",
     ],
+    career_assessment_question_rules: [
+      "trigger_question_key", "trigger_question_version", "trigger_locale", "trigger_answer_match",
+      "target_question_key", "target_question_version", "target_locale", "rationale",
+    ],
     career_assessment_question_assignments: [
-      "assessment_id", "question_key", "question_version", "sequence_number", "selection_reason",
+      "assessment_id", "question_key", "question_version", "locale", "sequence_number", "selection_reason",
     ],
   };
 
