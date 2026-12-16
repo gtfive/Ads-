@@ -257,6 +257,7 @@ async function handler(req, res) {
       const phone = typeof input.phone === "string" ? input.phone.trim() : "";
       const otp = typeof input.otp === "string" ? input.otp.trim() : "";
       if (!phoneValid(phone) || !/^\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (!phoneOtpConfigured()) return json(res, 503, { error: "Phone verification is not configured on this server yet.", requestId });
       if (await authRateLimited(req, "phone-verify", phone, 8)) return json(res, 429, { error: "Too many verification attempts. Try again later.", requestId }, { "retry-after": "900" });
       const user = await transaction(async (client) => {
         if (!(await consumePhoneOtp(client, phone, otp))) return null;
@@ -280,6 +281,7 @@ async function handler(req, res) {
       const phone = typeof input.phone === "string" ? input.phone.trim() : "";
       const otp = typeof input.otp === "string" ? input.otp.trim() : "";
       if (!phoneValid(phone) || !/^\d{6}$/.test(otp)) return json(res, 400, { error: "Enter a valid phone number and six-digit code.", requestId });
+      if (!phoneOtpConfigured()) return json(res, 503, { error: "Phone verification is not configured on this server yet.", requestId });
       if (await authRateLimited(req, "phone-link", phone, 5)) return json(res, 429, { error: "Too many phone-link attempts. Try again later.", requestId }, { "retry-after": "900" });
       try {
         const linked = await transaction(async (client) => {
