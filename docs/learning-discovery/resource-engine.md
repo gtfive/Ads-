@@ -39,6 +39,18 @@ CSV headers: `providerKey,providerName,providerWebsite,resourceType,title,summar
 
 Importing a record is not proof that it is accurate or licensed. Admins must inspect the real provider page and source evidence before approving. The manager never copies third-party lesson content.
 
+## R3 implementation status
+
+The learner-facing catalogue is available at `/learning/resources` and is linked from the Learning Discovery page and contextual learning navigation.
+- Public API: `GET /v1/learning/resources`.
+- Returns only published, approved, verified records with a verification timestamp, source evidence and a review date that has not expired.
+- Supports search across title, summary, provider, topic and skill tags; filters for the two resource types, language, learner goal and cost.
+- Limits results to 100 per response and returns the matching total.
+- Free resources open the original provider page. Enrollable courses open the provider's official enrollment page; the learner returns to Mission Sky after provider enrollment.
+- Draft, rejected, stale and overdue records are excluded. No sample records are seeded or shown as real resources.
+
+The current catalogue may be empty until genuine resources are imported and approved. That is intentional: an empty verified catalogue is safer than fabricated links.
+
 ## Initial delivery sequence
 - R1: provider/resource schema, capability registry, progress/notes/live-session data model, ad-safety boundaries.
 - R2: admin resource manager, CSV/JSON import, URL/duplicate validation, review/publish workflow.

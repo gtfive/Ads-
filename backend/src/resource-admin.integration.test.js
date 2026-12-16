@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { pool } from "./db.js";
 
-const port = 18082;
+const port = 18085;
 const baseUrl = `http://127.0.0.1:${port}`;
 const origin = "http://localhost:3000";
 let child;
@@ -89,6 +89,10 @@ test("resource admin import is restricted, deduplicated and reviewed before publ
   assert.ok(pending);
   assert.equal(pending.isPublished, false);
 
+  const publicBeforeApproval = await fetch(`${baseUrl}/v1/learning/resources`);
+  assert.equal(publicBeforeApproval.status, 200);
+  assert.ok(!(await publicBeforeApproval.json()).resources.some((resource) => resource.id === pending.id));
+
   const approved = await fetch(`${baseUrl}/v1/admin/learning/resources/${pending.id}/review`, {
     method: "PATCH", headers,
     body: JSON.stringify({ decision: "approve", reviewNote: "Source checked in integration test." }),
@@ -103,4 +107,11 @@ test("resource admin import is restricted, deduplicated and reviewed before publ
   assert.equal(published.status, 200);
   const publishedList = await published.json();
   assert.ok(publishedList.resources.some((resource) => resource.id === pending.id && resource.isPublished));
+
+  const learnerCatalogue = await fetch(`${baseUrl}/v1/learning/resources?type=free_resource&language=en&goal=exploring&cost=free`);
+  assert.equal(learnerCatalogue.status, 200);
+  const learnerRows = (await learnerCatalogue.json()).resources;
+  assert.ok(learnerRows.some((resource) => resource.id === pending.id));
+  const invalidFilter = await fetch(`${baseUrl}/v1/learning/resources?type=job_listing`);
+  assert.equal(invalidFilter.status, 400);
 });

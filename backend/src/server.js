@@ -1639,6 +1639,56 @@ async function handler(req, res) {
       return json(res,updated.rowCount ? 200 : 409,updated.rowCount ? { resource: updated.rows[0] } : { error: "Resource is not pending review or was already reviewed.", requestId });
     }
 
+
+    // Mission Sky Resource Engine R3: learner-facing catalogue. Draft and stale rows are never exposed.
+    if (method === "GET" && url.pathname === "/v1/learning/resources") {
+      const query = (url.searchParams.get("q") || "").trim().slice(0, 100);
+      const resourceType = url.searchParams.get("type");
+      const language = url.searchParams.get("language");
+      const goal = url.searchParams.get("goal");
+      const cost = url.searchParams.get("cost");
+      const types = ["free_resource","enrollable_course"];
+      const goals = ["employment","entrepreneurship","freelancing","creator_digital_business","investing_trading_education","research_innovation","public_service","skilled_trade_services","social_impact","exploring"];
+      const costs = ["free","freemium","paid","scholarship","unknown"];
+      if (resourceType && !types.includes(resourceType)) return json(res, 400, { error: "Invalid resource type filter.", requestId });
+      if (language && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(language)) return json(res, 400, { error: "Invalid language filter.", requestId });
+      if (goal && !goals.includes(goal)) return json(res, 400, { error: "Invalid goal filter.", requestId });
+      if (cost && !costs.includes(cost)) return json(res, 400, { error: "Invalid cost filter.", requestId });
+      const search = query ? `%${query.replace(/[%_]/g, "\\$&")}%` : null;
+      const filters = [
+        "r.is_published=true",
+        "r.review_status='approved'",
+        "r.freshness_status='verified'",
+        "r.last_verified_at IS NOT NULL",
+        "(r.review_due_at IS NULL OR r.review_due_at>now())",
+        "r.source_record_url IS NOT NULL",
+        "r.content_permission_status IN ('link_only','licensed')",
+        "p.integration_status <> 'suspended'",
+        "($1::text IS NULL OR r.resource_type=$1)",
+        "($2::text IS NULL OR $2=ANY(r.language_codes))",
+        "($3::text IS NULL OR $3=ANY(r.goal_types))",
+        "($4::text IS NULL OR r.cost_model=$4)",
+        "($5::text IS NULL OR r.title ILIKE $5 OR r.summary ILIKE $5 OR p.display_name ILIKE $5 OR array_to_string(r.topic_tags,' ') ILIKE $5 OR array_to_string(r.skill_tags,' ') ILIKE $5)",
+      ].join(" AND ");
+      const params = [resourceType || null,language || null,goal || null,cost || null,search];
+      const [result, total] = await Promise.all([
+        pool.query(
+          `SELECT r.id,r.resource_key AS "resourceKey",r.resource_type AS "resourceType",r.title,r.summary,
+            r.canonical_url AS url,r.language_codes AS "languageCodes",r.topic_tags AS "topicTags",
+            r.goal_types AS "goalTypes",r.skill_tags AS "skillTags",r.difficulty,r.cost_model AS "costModel",
+            r.certificate_available AS "certificateAvailable",r.last_verified_at AS "lastVerifiedAt",
+            p.display_name AS "providerName",p.website_url AS "providerWebsite",
+            p.integration_mode AS "integrationMode",p.integration_status AS "integrationStatus"
+           FROM learning_resources r JOIN learning_resource_providers p ON p.id=r.provider_id
+           WHERE ${filters}
+           ORDER BY r.quality_score DESC NULLS LAST,r.title ASC LIMIT 100`,
+          params,
+        ),
+        pool.query(`SELECT COUNT(*)::int AS total FROM learning_resources r JOIN learning_resource_providers p ON p.id=r.provider_id WHERE ${filters}`,params),
+      ]);
+      return json(res,200,{resources:result.rows,total:total.rows[0].total,limit:100,filters:{q:query,type:resourceType || null,language:language || null,goal:goal || null,cost:cost || null}});
+    }
+
     return json(res, 404, { error: "Route not found", requestId });
   } catch (error) {
     const status = Number.isInteger(error.status) ? error.status : (error.code === "23505" ? 409 : 500);
