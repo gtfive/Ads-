@@ -25,13 +25,13 @@ export function readCareerDiscoveryDraft(raw: string | null, questionCount = 120
       for (const [key, value] of Object.entries(parsed.answers)) {
         if (!/^\d+$/.test(key)) continue;
         const questionIndex = Number(key);
-        if (questionIndex >= 0 && questionIndex < questionCount && Number.isInteger(value) && Number(value) >= 0 && Number(value) < 4) {
+        if (questionIndex >= 0 && questionIndex < questionCount && typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 4) {
           answers[questionIndex] = Number(value);
         }
       }
     }
     const skipped = Array.isArray(parsed.skipped)
-      ? [...new Set(parsed.skipped.filter((value): value is number => Number.isInteger(value) && value >= 0 && value < questionCount))]
+      ? [...new Set(parsed.skipped.filter((value): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < questionCount))]
       : [];
     for (const questionIndex of skipped) delete answers[questionIndex];
     const index = typeof parsed.index === "number" && Number.isFinite(parsed.index)
