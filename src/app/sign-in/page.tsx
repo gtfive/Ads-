@@ -28,6 +28,8 @@ export default function SignInPage() {
       oauth_state_expired: "That sign-in attempt expired. Please try again.",
       oauth_session_changed: "Your account session changed during provider linking. Please sign in and try again.",
       oauth_failed: "Social sign-in could not be completed. Please try again.",
+      provider_not_configured: "Google or Facebook sign-in is not configured yet. Use email and password for now.",
+      oauth_not_configured: "Social sign-in setup is incomplete. Use email and password for now.",
     };
     setError(messages[code] || "Social sign-in could not be completed. Please try again.");
   }, []);
