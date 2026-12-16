@@ -45,3 +45,11 @@ ON CONFLICT (user_id) DO NOTHING;
 Replace `OWNER_EMAIL` with the intended account email in the trusted database console; never expose database credentials in the browser or commit them. No course seed data is included. Only publish genuine, reviewed learning content with appropriate attribution and licensing. A course can be published only after it has at least one module and one published lesson.
 
 The integration test `backend/src/learning.integration.test.js` covers admin publishing, public catalogue visibility, enrollment, protected lesson reading, progress persistence, dashboard aggregation, and learner/admin authorization. These tests require the CI PostgreSQL service or a local test database and must pass before merge. The migration has not been applied to any owner production database.
+
+
+## Career Discovery assessment API
+- `POST /v1/career-discovery/assessments`: create or resume the signed-in user's one active draft assessment.
+- `GET /v1/career-discovery/assessments/current`: retrieve the latest assessment and its saved answers for that user only.
+- `PUT /v1/career-discovery/assessments/:assessmentId/answers/:questionId`: save or update an answer; use `{ "answer": ..., "isSkipped": false }` or `{ "isSkipped": true }`.
+- `POST /v1/career-discovery/assessments/:assessmentId/submit`: submit only after at least 80 answers and no more than 40 skipped questions.
+- The schema fixes the assessment length at 120 questions, stores answers as private JSONB records, permits one draft per user, and locks edits after submission. These endpoints persist answers only; scoring, career matching, translations and report generation are separate work and are not claimed as implemented.

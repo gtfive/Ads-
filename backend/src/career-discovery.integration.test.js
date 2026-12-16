@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { pool } from "./db.js";
+import { createSessionToken, sha256 } from "./security.js";
+
+const port = 18083;
+const baseUrl = `http://127.0.0.1:${port}`;
+const origin = "http://localhost:3000";
+
+async function waitForServer(child, outputRef) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`API exited early: ${outputRef.value}`);
+    try { const response = await fetch(`${baseUrl}/health/ready`); if (response.ok) return; } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`API did not become ready: ${outputRef.value}`);
+}
+
+async function register(email) {
+  const response = await fetch(`${baseUrl}/v1/auth/register`, {
+    method: "POST", headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ email, fullName: "Career Test User", password: "mission-sky-test-password-2026" }),
+  });
+  assert.equal(response.status, 201);
+  return response.headers.get("set-cookie")?.split(";")[0];
+}
+
+test("Career Discovery assessment saves privately, resumes, validates submission and locks submitted answers", { timeout: 45000 }, async (t) => {
+  const outputRef = { value: "" };
+  const child = spawn(process.execPath, [new URL("./server.js", import.meta.url).pathname], {
+    env: { ...process.env, PORT: String(port), NODE_ENV: "test", ALLOWED_ORIGINS: origin },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  child.stdout.on("data", (chunk) => { outputRef.value += chunk.toString(); });
+  child.stderr.on("data", (chunk) => { outputRef.value += chunk.toString(); });
+  t.after(async () => { if (child.exitCode === null) child.kill("SIGTERM"); await pool.end(); });
+  await waitForServer(child, outputRef);
+
+  const cookie = await register(`career-${randomUUID()}@example.test`);
+  const headers = { cookie, origin, "content-type": "application/json" };
+  const created = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
+  assert.equal(created.status, 201);
+  const assessment = (await created.json()).assessment;
+
+  const resumed = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
+  assert.equal(resumed.status, 200);
+  assert.equal((await resumed.json()).assessment.id, assessment.id);
+
+  const tooEarly = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
+  assert.equal(tooEarly.status, 409);
+  const invalidQuestion = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/FAKE`, { method: "PUT", headers, body: JSON.stringify({ answer: "invalid", isSkipped: false }) });
+  assert.equal(invalidQuestion.status, 404);
+
+  for (let i = 1; i <= 80; i += 1) {
+    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
+      method: "PUT", headers, body: JSON.stringify({ answer: { choice: `option-${i % 4}` }, isSkipped: false }),
+    });
+    assert.equal(saved.status, 200);
+  }
+  const partialSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
+  assert.equal(partialSubmit.status, 409);
+
+  for (let i = 81; i <= 120; i += 1) {
+    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
+      method: "PUT", headers, body: JSON.stringify({ isSkipped: true }),
+    });
+    assert.equal(saved.status, 200);
+  }
+
+  const current = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal(current.status, 200);
+  const currentData = await current.json();
+  assert.equal(currentData.answers.length, 120);
+  assert.equal(currentData.assessment.status, "draft");
+
+  const submitted = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
+  assert.equal(submitted.status, 200);
+  const submitData = await submitted.json();
+  assert.equal(submitData.assessment.answered, 80);
+  assert.equal(submitData.assessment.skipped, 40);
+
+  const locked = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q001`, {
+    method: "PUT", headers, body: JSON.stringify({ answer: "changed", isSkipped: false }),
+  });
+  assert.equal(locked.status, 404);
+
+  const outsiderId = randomUUID();
+  const outsiderToken = createSessionToken();
+  await pool.query(
+    "INSERT INTO users(id,email,full_name,password_hash) VALUES($1,$2,$3,$4)",
+    [outsiderId, `outsider-${randomUUID()}@example.test`, "Outsider", "test-only-not-used-for-login"],
+  );
+  await pool.query(
+    "INSERT INTO auth_sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 day')",
+    [randomUUID(), outsiderId, sha256(outsiderToken)],
+  );
+  const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
+  const outsider = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
+  assert.equal((await outsider.json()).assessment, null);
+});
