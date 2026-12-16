@@ -1,10 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 
 type LoginMethod = "email" | "phone";
+
+
+const socialAuthMessages: Record<string, string> = {
+  account_exists: "An account already uses this email. Sign in with that account, then link Google or Facebook from your dashboard.",
+  account_unavailable: "This account is currently unavailable. Please contact support.",
+  oauth_cancelled: "Sign-in was cancelled. You can try again.",
+  oauth_state_expired: "That sign-in attempt expired. Please try again.",
+  oauth_session_changed: "Your account session changed during provider linking. Please sign in and try again.",
+  oauth_failed: "Social sign-in could not be completed. Please try again.",
+  provider_not_configured: "Google or Facebook sign-in is not configured yet. Use email and password for now.",
+  oauth_not_configured: "Social sign-in setup is incomplete. Use email and password for now.",
+};
+function SocialAuthNotice() {
+  const searchParams = useSearchParams();
+  const code = searchParams.get("authError");
+  if (!code) return null;
+  return <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">{socialAuthMessages[code] || socialAuthMessages.oauth_failed}</p>;
+}
 
 function normalizePhone(value: string) { return value.replace(/[\s()-]/g, ""); }
 
@@ -17,6 +35,9 @@ export default function SignInPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+
+
+
 
   async function readError(response: Response, fallback: string) {
     const payload = await response.json().catch(() => null);
@@ -140,6 +161,7 @@ export default function SignInPage() {
                 <label className="block"><span className="text-xs font-bold text-slate-700">Email address</span><input name="email" type="email" autoComplete="email" required className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="you@example.com" /></label>
                 <div><div className="flex items-center justify-between"><label htmlFor="password" className="text-xs font-bold text-slate-700">Password</label><Link href="/forgot-password" className="text-xs font-bold text-blue-700 hover:text-blue-900">Forgot password?</Link></div><div className="relative mt-2"><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="Enter your password" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-3 my-auto h-8 rounded-lg px-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50">{showPassword ? "Hide" : "Show"}</button></div></div>
                 {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{error}</p>}
+                <Suspense fallback={null}><SocialAuthNotice /></Suspense>
                 <button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:from-blue-800 hover:to-blue-700 disabled:cursor-wait disabled:opacity-60">{loading ? "Signing in…" : "Continue securely  →"}</button>
               </form>
             ) : (

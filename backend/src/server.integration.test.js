@@ -47,7 +47,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
 
 
   const headers = { cookie, "content-type": "application/json", origin };
-  const phone = "+91" + String(Date.now()).slice(-10);
+  const phone = "+919" + String(Date.now()).slice(-9);
   const otpSend = await fetch(`${baseUrl}/v1/auth/phone/send-otp`, {
     method: "POST", headers, body: JSON.stringify({ phone }),
   });
@@ -77,6 +77,40 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
     method: "POST", headers, body: JSON.stringify({ phone, otp: "123456" }),
   });
   assert.equal(replayOtp.status, 401);
+
+
+  const googleLinkStart = await fetch(`${baseUrl}/v1/auth/oauth/google?intent=link`, { headers, redirect: "manual" });
+  assert.equal(googleLinkStart.status, 302);
+  const googleLinkState = new URL(googleLinkStart.headers.get("location")).searchParams.get("state");
+  assert.ok(googleLinkState);
+  const googleLinkCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLinkState)}`, { headers, redirect: "manual" });
+  assert.equal(googleLinkCallback.status, 303);
+  assert.match(googleLinkCallback.headers.get("location"), /providerLinked=google/);
+
+  const googleLoginStart = await fetch(`${baseUrl}/v1/auth/oauth/google`, { redirect: "manual" });
+  assert.equal(googleLoginStart.status, 302);
+  const googleLoginState = new URL(googleLoginStart.headers.get("location")).searchParams.get("state");
+  const googleLoginCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLoginState)}`, { redirect: "manual" });
+  assert.equal(googleLoginCallback.status, 303);
+  const googleCookie = googleLoginCallback.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(googleCookie);
+  const googleMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: googleCookie } });
+  assert.equal(googleMe.status, 200);
+  assert.equal((await googleMe.json()).user.id, registration.user.id);
+  const replayGoogleState = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLoginState)}`, { redirect: "manual" });
+  assert.equal(replayGoogleState.status, 303);
+  assert.match(replayGoogleState.headers.get("location"), /authError=oauth_state_expired/);
+
+  const facebookStart = await fetch(`${baseUrl}/v1/auth/oauth/facebook`, { redirect: "manual" });
+  assert.equal(facebookStart.status, 302);
+  const facebookState = new URL(facebookStart.headers.get("location")).searchParams.get("state");
+  const facebookCallback = await fetch(`${baseUrl}/v1/auth/oauth/facebook/callback?code=new-facebook-user&state=${encodeURIComponent(facebookState)}`, { redirect: "manual" });
+  assert.equal(facebookCallback.status, 303);
+  const facebookCookie = facebookCallback.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(facebookCookie, `${facebookCallback.headers.get("location")} ${output}`);
+  const facebookMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: facebookCookie } });
+  assert.equal(facebookMe.status, 200);
+  assert.match((await facebookMe.json()).user.email, /facebook-new-facebook-user@example\.test$/);
 
   const me = await fetch(`${baseUrl}/v1/auth/me`, { headers });
   assert.equal(me.status, 200);
@@ -195,6 +229,10 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   const accountDelete = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "DELETE", headers });
   assert.equal(accountDelete.status, 200);
 
+  const googleLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: googleCookie } });
+  assert.equal(googleLogout.status, 200);
+  const facebookLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: facebookCookie } });
+  assert.equal(facebookLogout.status, 200);
   const phoneLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: phoneCookie } });
   assert.equal(phoneLogout.status, 200);
   const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers });
