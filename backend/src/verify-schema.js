@@ -34,7 +34,9 @@ const required = [
   "oauth_login_states",
   "oauth_accounts",
   "career_intelligence_sources",
+  "career_pathways",
   "career_market_signals",
+  "career_pathway_market_signals",
   "career_occupation_outlooks",
   "career_intelligence_refresh_runs",
 ];
