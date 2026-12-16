@@ -78,8 +78,7 @@ function LearningTrackContent() {
         if (response.status === 401) throw new Error("Sign in before enrolling in this learning path.");
         throw new Error(payload?.message || "Enrollment could not be completed.");
       }
-      const data = await response.clone().json().catch(() => null);
-      if (data?.enrollment?.id) setEnrollmentId(data.enrollment.id);
+      if (payload?.enrollment?.id) setEnrollmentId(payload.enrollment.id);
       setNotice("You are enrolled. Your learning space is ready.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to enroll right now.");
