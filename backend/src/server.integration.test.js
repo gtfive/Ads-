@@ -107,7 +107,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   const facebookCallback = await fetch(`${baseUrl}/v1/auth/oauth/facebook/callback?code=new-facebook-user&state=${encodeURIComponent(facebookState)}`, { redirect: "manual" });
   assert.equal(facebookCallback.status, 303);
   const facebookCookie = facebookCallback.headers.get("set-cookie")?.split(";")[0];
-  assert.ok(facebookCookie, facebookCallback.headers.get("location"));
+  assert.ok(facebookCookie, `${facebookCallback.headers.get("location")} ${output}`);
   const facebookMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: facebookCookie } });
   assert.equal(facebookMe.status, 200);
   assert.match((await facebookMe.json()).user.email, /facebook-new-facebook-user@example\.test$/);
