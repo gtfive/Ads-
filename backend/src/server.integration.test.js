@@ -229,6 +229,10 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   const accountDelete = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "DELETE", headers });
   assert.equal(accountDelete.status, 200);
 
+  const googleLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: googleCookie } });
+  assert.equal(googleLogout.status, 200);
+  const facebookLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: facebookCookie } });
+  assert.equal(facebookLogout.status, 200);
   const phoneLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: phoneCookie } });
   assert.equal(phoneLogout.status, 200);
   const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers });
