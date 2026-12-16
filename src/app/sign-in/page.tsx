@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 
 type LoginMethod = "email" | "phone";
 
-function normalizePhone(value: string) { return value.replace(/[\\s()-]/g, ""); }
+function normalizePhone(value: string) { return value.replace(/[\s()-]/g, ""); }
 
 export default function SignInPage() {
   const router = useRouter();
