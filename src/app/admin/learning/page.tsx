@@ -122,7 +122,7 @@ export default function LearningAdminPage() {
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Link href="/learning" className="text-xs font-semibold text-blue-700 hover:text-blue-900">← Learning Discovery</Link>
+            <div className="flex flex-wrap items-center gap-4"><Link href="/learning" className="text-xs font-semibold text-blue-700 hover:text-blue-900">← Learning Discovery</Link><Link href="/admin/learning/resources" className="text-xs font-bold text-blue-700 hover:text-blue-900">Resource manager →</Link></div>
             <p className="mt-5 text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION SKY · ADMIN WORKSPACE</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Learning management</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Create and maintain learning paths, review draft status, and publish approved catalogue content.</p>
