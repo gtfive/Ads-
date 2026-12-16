@@ -1171,7 +1171,7 @@ async function handler(req, res) {
         }
         await client.query(
           "INSERT INTO career_assessment_answers(assessment_id,question_id,answer,is_skipped) VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(assessment_id,question_id) DO UPDATE SET answer=EXCLUDED.answer,is_skipped=EXCLUDED.is_skipped,updated_at=now()",
-          [careerAnswerMatch[1], careerAnswerMatch[2], encodedAnswer, input.isSkipped],
+          [careerAnswerMatch[1], questionId, encodedAnswer, input.isSkipped],
         );
         const counts = await client.query(
           "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped,COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1",
