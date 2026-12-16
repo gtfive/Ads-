@@ -1662,6 +1662,8 @@ async function handler(req, res) {
         "r.last_verified_at IS NOT NULL",
         "(r.review_due_at IS NULL OR r.review_due_at>now())",
         "r.source_record_url IS NOT NULL",
+        "r.content_permission_status IN ('link_only','licensed')",
+        "p.integration_status <> 'suspended'",
         "($1::text IS NULL OR r.resource_type=$1)",
         "($2::text IS NULL OR $2=ANY(r.language_codes))",
         "($3::text IS NULL OR $3=ANY(r.goal_types))",
