@@ -12,8 +12,22 @@ const CAREER_TITLES = {
   finance: "Finance & Analytics",
 };
 const CATEGORY_ORDER = Object.keys(CAREER_TITLES);
+const GOAL_RULES = {
+  employment: { primary: CATEGORY_ORDER, adjacent: [] },
+  entrepreneurship: { primary: ["business"], adjacent: ["technology", "creative", "finance"] },
+  freelancing: { primary: ["creative", "technology", "finance"], adjacent: ["business"] },
+  creator_digital_business: { primary: ["creative", "business"], adjacent: ["technology"] },
+  investing_trading_education: { primary: ["finance"], adjacent: ["technology"] },
+  research_innovation: { primary: ["technology", "healthcare", "finance"], adjacent: ["creative"] },
+  public_service: { primary: ["government", "teaching", "healthcare"], adjacent: ["finance"] },
+  // The current interest assessment does not yet measure hands-on trade competencies.
+  skilled_trade_services: { primary: [], adjacent: [] },
+  social_impact: { primary: ["teaching", "healthcare", "government"], adjacent: ["creative", "business"] },
+  exploring: { primary: CATEGORY_ORDER, adjacent: [] },
+};
 
-export function scoreCareerAssessment(rows) {
+
+export function scoreCareerAssessment(rows, context = {}) {
   if (!Array.isArray(rows) || rows.length !== 120) throw new Error("A complete 120-question assessment is required.");
   const byQuestion = new Map();
   for (const row of rows) {
@@ -36,10 +50,32 @@ export function scoreCareerAssessment(rows) {
     const scoringOption = OPTION_POINTS[(QUESTION_SEEDS[questionIndex] + optionIndex) % OPTION_POINTS.length];
     for (const [category, points] of Object.entries(scoringOption)) totals[category] += points;
   }
-  const totalPoints = Object.values(totals).reduce((sum, points) => sum + points, 0);
-  const matches = CATEGORY_ORDER.map((category) => ({
+  const primaryGoal = Object.hasOwn(GOAL_RULES, context.primaryGoal) ? context.primaryGoal : "exploring";
+  const goalRule = GOAL_RULES[primaryGoal];
+  const eligible = [...goalRule.primary, ...goalRule.adjacent];
+  const eligiblePoints = eligible.reduce((sum, category) => sum + totals[category], 0);
+  const rankedMatches = eligible.map((category) => ({
     category, title: CAREER_TITLES[category], points: totals[category],
-    score: totalPoints ? Math.round((totals[category] / totalPoints) * 100) : 0,
-  })).sort((a, b) => b.score - a.score || CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category));
-  return { version: "career-discovery-v1", totalQuestions: 120, answeredCount, skippedCount, categoryScores: totals, matches: matches.slice(0, 3) };
+    score: eligiblePoints ? Math.round((totals[category] / eligiblePoints) * 100) : 0,
+    fitMode: goalRule.primary.includes(category) ? "primary" : "adjacent",
+  })).sort((a, b) => b.score - a.score || eligible.indexOf(a.category) - eligible.indexOf(b.category));
+  const primaryMatch = rankedMatches.find((match) => match.fitMode === "primary");
+  const matches = primaryMatch
+    ? [primaryMatch, ...rankedMatches.filter((match) => match.category !== primaryMatch.category).slice(0, 2)]
+    : rankedMatches.slice(0, 3);
+  return {
+    version: "career-discovery-v2",
+    primaryGoal,
+    goalCoverage: eligible.length ? "matched" : "specialized_assessment_needed",
+    totalQuestions: 120,
+    answeredCount,
+    skippedCount,
+    categoryScores: totals,
+    matches: matches.slice(0, 3),
+    guidanceNote: primaryGoal === "investing_trading_education"
+      ? "Educational and risk-awareness pathways only; no trading signals or return promises."
+      : primaryGoal === "skilled_trade_services"
+        ? "A dedicated practical-skills assessment is needed before recommending specific trade pathways."
+        : null,
+  };
 }

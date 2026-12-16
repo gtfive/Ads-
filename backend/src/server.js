@@ -1358,7 +1358,12 @@ async function handler(req, res) {
           "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
           [careerSubmitMatch[1]],
         );
-        const computedResult = scoreCareerAssessment(answerRows.rows);
+        const learnerContext = await client.query(
+          "SELECT primary_goal FROM learner_learning_contexts WHERE user_id=$1",
+          [current.user_id],
+        );
+        const primaryGoal = learnerContext.rows[0]?.primary_goal || "exploring";
+        const computedResult = scoreCareerAssessment(answerRows.rows, { primaryGoal });
         const savedResult = await client.query(
           "UPDATE career_assessments SET status='submitted',result=$2::jsonb,submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
           [careerSubmitMatch[1], JSON.stringify(computedResult)],
