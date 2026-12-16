@@ -16,6 +16,9 @@ on:
       - 'backend/**'
       - 'migrations/**'
       - 'docker-compose.yml'
+      - 'docker-compose.production.yml'
+      - 'deploy/**'
+      - 'docs/production-vps-deployment.md'
       - '.github/workflows/backend-ci.yml'
 
 permissions:
