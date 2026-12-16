@@ -209,10 +209,11 @@ const categoryOptions: AnswerOption[] = [
   { label: "Mujhe numbers, research aur financial decisions samajhna pasand hai.", points: { finance: 3, government: 1 }, reason: "Finance, analytics aur research-based decisions ki taraf rujhan dikhata hai." }
 ];
 
-const questions: Question[] = groups.flatMap((group) => group.prompts.map((prompt, index) => {
+const questions: Question[] = groups.flatMap((group, groupIndex) => group.prompts.map((prompt, index) => {
   const seed = questionsSeed(group.section, prompt, index);
   const options = [0, 1, 2, 3].map((offset) => categoryOptions[(seed + offset) % categoryOptions.length]);
-  const questionId = `Q${String(groups.slice(0, groups.indexOf(group)).reduce((sum, item) => sum + item.prompts.length, 0) + group.prompts.indexOf(prompt) + 1).padStart(3, "0")}`;
+  const questionNumber = groups.slice(0, groupIndex).reduce((sum, item) => sum + item.prompts.length, 0) + index + 1;
+  const questionId = `Q${String(questionNumber).padStart(3, "0")}`;
   return { questionId, section: group.section, dimension: group.dimension, prompt, options };
 }));
 function questionsSeed(section: string, prompt: string, index: number) {
