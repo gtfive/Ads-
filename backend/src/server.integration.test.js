@@ -45,7 +45,39 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.equal(registration.user.email, email);
   assert.ok(registration.organizationId);
 
+
   const headers = { cookie, "content-type": "application/json", origin };
+  const phone = "+91" + randomUUID().replace(/-/g, "").slice(0, 10);
+  const otpSend = await fetch(`${baseUrl}/v1/auth/phone/send-otp`, {
+    method: "POST", headers, body: JSON.stringify({ phone }),
+  });
+  assert.equal(otpSend.status, 200);
+  assert.equal(Object.hasOwn(await otpSend.clone().json(), "otp"), false);
+  const phoneLink = await fetch(`${baseUrl}/v1/auth/phone/link`, {
+    method: "POST", headers, body: JSON.stringify({ phone, otp: "123456" }),
+  });
+  assert.equal(phoneLink.status, 200);
+  const loginOtpSend = await fetch(`${baseUrl}/v1/auth/phone/send-otp`, {
+    method: "POST", headers, body: JSON.stringify({ phone }),
+  });
+  assert.equal(loginOtpSend.status, 200);
+  const wrongOtp = await fetch(`${baseUrl}/v1/auth/phone/verify-otp`, {
+    method: "POST", headers, body: JSON.stringify({ phone, otp: "000000" }),
+  });
+  assert.equal(wrongOtp.status, 401);
+  const phoneLogin = await fetch(`${baseUrl}/v1/auth/phone/verify-otp`, {
+    method: "POST", headers, body: JSON.stringify({ phone, otp: "123456" }),
+  });
+  assert.equal(phoneLogin.status, 200);
+  const phoneCookie = phoneLogin.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(phoneCookie);
+  const phoneMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: phoneCookie } });
+  assert.equal(phoneMe.status, 200);
+  const replayOtp = await fetch(`${baseUrl}/v1/auth/phone/verify-otp`, {
+    method: "POST", headers, body: JSON.stringify({ phone, otp: "123456" }),
+  });
+  assert.equal(replayOtp.status, 401);
+
   const me = await fetch(`${baseUrl}/v1/auth/me`, { headers });
   assert.equal(me.status, 200);
   assert.equal((await me.json()).organizations[0].role, "owner");
@@ -163,6 +195,8 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   const accountDelete = await fetch(`${baseUrl}/v1/organizations/${registration.organizationId}/ad-platform-accounts/${adAccount.id}`, { method: "DELETE", headers });
   assert.equal(accountDelete.status, 200);
 
+  const phoneLogout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers: { ...headers, cookie: phoneCookie } });
+  assert.equal(phoneLogout.status, 200);
   const logout = await fetch(`${baseUrl}/v1/auth/logout`, { method: "POST", headers });
   assert.equal(logout.status, 200);
   const afterLogout = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie } });
