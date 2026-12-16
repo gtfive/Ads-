@@ -141,7 +141,7 @@ async function verifyGoogleIdToken(idToken, clientId, nonceHash) {
     if (!response.ok) throw new Error("Google signing keys unavailable");
     googleJwksCache = await response.json();
     const cacheControl = response.headers.get("cache-control") || "";
-    const maxAge = Number(cacheControl.match(/max-age=(\\d+)/)?.[1] || 3600);
+    const maxAge = Number(cacheControl.match(/max-age=(\d+)/)?.[1] || 3600);
     googleJwksExpiresAt = Date.now() + Math.min(maxAge, 86400) * 1000;
   }
   const jwk = googleJwksCache.keys?.find((key) => key.kid === header.kid && key.kty === "RSA");
@@ -449,7 +449,7 @@ async function handler(req, res) {
     }
 
 
-    const oauthStartMatch = url.pathname.match(/^\\/v1\\/auth\\/oauth\\/(google|facebook)$/);
+    const oauthStartMatch = url.pathname.match(/^\/v1\/auth\/oauth\/(google|facebook)$/);
     if (method === "GET" && oauthStartMatch) {
       const provider = oauthStartMatch[1];
       const config = oauthProviderConfig(provider);
@@ -490,7 +490,7 @@ async function handler(req, res) {
       return res.end();
     }
 
-    const oauthCallbackMatch = url.pathname.match(/^\\/v1\\/auth\\/oauth\\/(google|facebook)\\/callback$/);
+    const oauthCallbackMatch = url.pathname.match(/^\/v1\/auth\/oauth\/(google|facebook)\/callback$/);
     if (method === "GET" && oauthCallbackMatch) {
       const provider = oauthCallbackMatch[1];
       const state = url.searchParams.get("state") || "";
