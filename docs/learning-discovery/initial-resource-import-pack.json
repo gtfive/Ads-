@@ -1,0 +1,203 @@
+{
+  "manifestVersion": 1,
+  "createdFor": "Mission Sky Learning Discovery Resource Engine",
+  "importInstructions": "Import this JSON through Admin > Learning > Resources. All records remain unpublished and pending human review. Confirm each provider page, current access/cost, language, course availability and source evidence before approval.",
+  "sourceCheckDate": "2026-12-16",
+  "target": "Initial verified-source starter pack; not the 1,000-resource target.",
+  "resources": [
+    {
+      "providerKey": "swayam-plus",
+      "providerName": "SWAYAM Plus",
+      "providerWebsite": "https://swayamplus.education.gov.in/",
+      "resourceType": "enrollable_course",
+      "title": "HTML5",
+      "summary": "A 13-hour online course from Infosys Springboard covering core web technologies and creating professional web pages with HTML. The provider page lists English delivery and assessment/certificate details; learners should confirm current enrolment availability on the provider site.",
+      "url": "https://swayamplus.education.gov.in/courses/html5",
+      "languageCodes": [
+        "en"
+      ],
+      "topicTags": [
+        "web-development",
+        "html5",
+        "programming"
+      ],
+      "goalTypes": [
+        "employment",
+        "business",
+        "skill-building"
+      ],
+      "skillTags": [
+        "HTML",
+        "web-page-development"
+      ],
+      "difficulty": "beginner",
+      "costModel": "free",
+      "sourceRecordUrl": "https://swayamplus.education.gov.in/courses/html5",
+      "sourceLicense": "Link only; course content remains on the provider platform."
+    },
+    {
+      "providerKey": "skill-india-digital-hub",
+      "providerName": "Skill India Digital Hub",
+      "providerWebsite": "https://www.skillindiadigital.gov.in/",
+      "resourceType": "free_resource",
+      "title": "Skill India Digital Hub — Free Online Courses Catalogue",
+      "summary": "Official catalogue of free online skill courses. The page currently lists topics including AI/ML, data science, cybersecurity, digital marketing, entrepreneurship, cloud, development and UI/UX. Individual course availability and enrolment terms must be checked on the provider site.",
+      "url": "https://www.skillindiadigital.gov.in/free-online-courses",
+      "languageCodes": [
+        "en"
+      ],
+      "topicTags": [
+        "career-skills",
+        "digital-skills",
+        "course-catalogue"
+      ],
+      "goalTypes": [
+        "employment",
+        "business",
+        "skill-building"
+      ],
+      "skillTags": [
+        "AI",
+        "data-science",
+        "cybersecurity",
+        "digital-marketing",
+        "cloud",
+        "coding",
+        "UI-UX"
+      ],
+      "difficulty": "mixed",
+      "costModel": "free",
+      "sourceRecordUrl": "https://www.skillindiadigital.gov.in/free-online-courses",
+      "sourceLicense": "Link only; third-party course content remains on the provider platform."
+    },
+    {
+      "providerKey": "nsdc",
+      "providerName": "National Skill Development Corporation (NSDC)",
+      "providerWebsite": "https://nsdcindia.org/",
+      "resourceType": "free_resource",
+      "title": "NSDC Free Learning Resources",
+      "summary": "Official NSDC resource page with job-role-aligned handbooks and e-content, model curricula and language-learning resources. Resource availability and language should be confirmed on the linked page.",
+      "url": "https://nsdcindia.org/free-learning-resources",
+      "languageCodes": [
+        "en",
+        "hi"
+      ],
+      "topicTags": [
+        "vocational-skills",
+        "job-role-training",
+        "language-learning"
+      ],
+      "goalTypes": [
+        "employment",
+        "skill-building"
+      ],
+      "skillTags": [
+        "vocational-training",
+        "job-readiness",
+        "language-skills"
+      ],
+      "difficulty": "mixed",
+      "costModel": "free",
+      "sourceRecordUrl": "https://nsdcindia.org/free-learning-resources",
+      "sourceLicense": "Link only; content remains on the provider platform."
+    },
+    {
+      "providerKey": "futureskills-prime",
+      "providerName": "FutureSkills Prime",
+      "providerWebsite": "https://www.futureskillsprime.in/",
+      "resourceType": "enrollable_course",
+      "title": "Google Cloud — Generative AI",
+      "summary": "A structured learning path covering generative AI fundamentals, large language models, responsible AI, Gemini for Google Cloud and advanced learning paths for developers and data professionals. Current price, eligibility and enrolment availability must be confirmed with the provider.",
+      "url": "https://www.futureskillsprime.in/course/generative-ai/google-clouds-generative-ai/",
+      "languageCodes": [
+        "en"
+      ],
+      "topicTags": [
+        "generative-ai",
+        "cloud",
+        "machine-learning"
+      ],
+      "goalTypes": [
+        "employment",
+        "business",
+        "skill-building"
+      ],
+      "skillTags": [
+        "LLM",
+        "responsible-AI",
+        "Google-Cloud",
+        "Gemini"
+      ],
+      "difficulty": "mixed",
+      "costModel": "unknown",
+      "sourceRecordUrl": "https://www.futureskillsprime.in/course/generative-ai/google-clouds-generative-ai/",
+      "sourceLicense": "Link only; course content remains on the provider platform."
+    },
+    {
+      "providerKey": "startup-india",
+      "providerName": "Startup India",
+      "providerWebsite": "https://www.startupindia.gov.in/",
+      "resourceType": "free_resource",
+      "title": "Startup India — Online Courses for Entrepreneurs",
+      "summary": "Official Startup India catalogue of entrepreneur-focused online learning resources. The page describes free courses across programming, security, accounting, finance, management and entrepreneurship for registered users; login may be required.",
+      "url": "https://www.startupindia.gov.in/content/sih/en/reources/online-courses.html",
+      "languageCodes": [
+        "en"
+      ],
+      "topicTags": [
+        "entrepreneurship",
+        "startup",
+        "finance",
+        "management",
+        "programming"
+      ],
+      "goalTypes": [
+        "business",
+        "entrepreneurship",
+        "skill-building"
+      ],
+      "skillTags": [
+        "business-planning",
+        "finance-basics",
+        "startup-skills"
+      ],
+      "difficulty": "mixed",
+      "costModel": "free",
+      "sourceRecordUrl": "https://www.startupindia.gov.in/content/sih/en/reources/online-courses.html",
+      "sourceLicense": "Link only; course content remains on the provider platform."
+    },
+    {
+      "providerKey": "khan-academy",
+      "providerName": "Khan Academy",
+      "providerWebsite": "https://www.khanacademy.org/",
+      "resourceType": "free_resource",
+      "title": "Informatics Practices Class 11",
+      "summary": "A free self-paced course covering computer systems, emerging technologies, Python fundamentals, data handling and introductory SQL. The provider page exposes units, lessons and practice content.",
+      "url": "https://www.khanacademy.org/computing/in-class-11-informatics-practices",
+      "languageCodes": [
+        "en"
+      ],
+      "topicTags": [
+        "computer-science",
+        "python",
+        "sql",
+        "data-literacy"
+      ],
+      "goalTypes": [
+        "education",
+        "skill-building",
+        "employment"
+      ],
+      "skillTags": [
+        "computer-basics",
+        "python",
+        "SQL",
+        "data-analysis"
+      ],
+      "difficulty": "beginner",
+      "costModel": "free",
+      "sourceRecordUrl": "https://www.khanacademy.org/computing/in-class-11-informatics-practices",
+      "sourceLicense": "Link only; content remains on the provider platform."
+    }
+  ]
+}
