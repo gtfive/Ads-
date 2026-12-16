@@ -136,6 +136,9 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const resumed = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
   assert.equal(resumed.status, 200);
   assert.equal((await resumed.json()).assessment.id, assessment.id);
+  const resumedQuestions = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  const resumedQuestionIds = (await resumedQuestions.json()).questions.map((question) => question.questionKey);
+  assert.deepEqual(resumedQuestionIds, assignedQuestionsData.questions.map((question) => question.questionKey));
 
   const tooEarly = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
   assert.equal(tooEarly.status, 409);
