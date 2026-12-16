@@ -1471,7 +1471,6 @@ async function handler(req, res) {
 
     // Mission Sky Resource Engine R2: platform-admin import, review queue and publish gate.
     if (method === "GET" && url.pathname === "/v1/admin/learning/resources") {
-      assertSameOrigin(req);
       const current = await requireSession(req);
       const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
       if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
@@ -1609,7 +1608,7 @@ async function handler(req, res) {
       if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
       const input = await body(req);
       if (!["approve","reject"].includes(input.decision) ||
-          (input.reviewNote !== undefined && !text(input.reviewNote,1,1000))) {
+          (input.reviewNote !== undefined && input.reviewNote !== "" && !text(input.reviewNote,1,1000))) {
         return json(res, 400, { error: "Choose approve or reject and provide a valid optional review note.", requestId });
       }
       if (input.decision === "approve") {
