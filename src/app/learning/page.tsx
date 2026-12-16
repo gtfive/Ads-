@@ -13,6 +13,7 @@ type Track = {
   description: string;
   outcome: string;
   stages: string[];
+  lessonCount?: number;
   tone: string;
 };
 
@@ -108,11 +109,16 @@ export default function LearningPage() {
           slug: String(item.slug ?? item.id ?? ""),
           name: String(item.title ?? item.name ?? "Learning path"),
           category: String(item.category ?? "Learning"),
-          level: (["Beginner", "Intermediate", "Advanced", "Founder"].includes(String(item.level)) ? String(item.level) : "Beginner") as Track["level"],
-          duration: item.modulesCount ? `${String(item.modulesCount)} modules` : "Self-paced",
-          description: String(item.description ?? ""),
-          outcome: String(item.outcome ?? item.description ?? "Build practical skills through structured learning."),
+          level: ({ beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", founder: "Founder" }[String(item.level ?? "").toLowerCase()] ?? "Beginner") as Track["level"],
+          duration: Number.isFinite(Number(item.estimatedMinutes)) && Number(item.estimatedMinutes) > 0
+            ? `${String(item.estimatedMinutes)} min`
+            : Number.isFinite(Number(item.lessonCount)) && Number(item.lessonCount) > 0
+              ? `${String(item.lessonCount)} lessons`
+              : "Self-paced",
+          description: String(item.description ?? item.summary ?? ""),
+          outcome: String(item.outcome ?? item.summary ?? item.description ?? "Build practical skills through structured learning."),
           stages: [],
+          lessonCount: Number.isFinite(Number(item.lessonCount)) ? Number(item.lessonCount) : 0,
           tone: tones[index % tones.length],
         }));
         if (active) {
@@ -164,7 +170,6 @@ export default function LearningPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/75 to-[#06172f]/15" />
           <div className="relative flex min-h-[260px] items-center px-6 py-9 text-white sm:min-h-[300px] sm:px-10">
             <div className="max-w-2xl"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-200">MISSION SKY · LEARNING DISCOVERY</p><h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Explore Our Learning Paths</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">Choose from curated learning paths designed to help you build in-demand skills and achieve your goals.</p>
-              <label className="mt-5 flex max-w-md items-center gap-3 rounded-full bg-white px-4 py-3 text-slate-500 shadow-lg"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 flex-1 bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400" /></label>
             </div>
           </div>
           <span className="absolute bottom-5 right-6 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur">{catalogue.length} learning paths</span>
@@ -213,9 +218,9 @@ export default function LearningPage() {
           {filteredTracks.length === 0 && <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><h3 className="font-semibold">No matching learning paths</h3><p className="mt-2 text-sm text-slate-500">Try a different keyword or reset the level filter.</p><button type="button" onClick={() => { setQuery(""); setLevel("All levels"); }} className="mt-4 text-xs font-bold text-blue-700">Clear search and filters</button></div>}
 
           {selectedTrack && <section className="mt-6 rounded-2xl border border-blue-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-blue-700">PATH OVERVIEW · SAMPLE CURRICULUM</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>
-            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "Open the learning path to review its published modules, lessons and resources. Enrolment and progress are handled by your account." : "This is sample curriculum content. The live catalogue will replace these examples when the API is available."}</p>
+            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-blue-700">{catalogueMode === "live" ? "PUBLISHED LEARNING PATH" : "SAMPLE LEARNING PATH"}</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
+            {catalogueMode === "live" ? <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-sm font-semibold text-slate-800">Published content</p><p className="mt-1 text-sm text-slate-600">{selectedTrack.lessonCount ?? 0} published lessons · {selectedTrack.duration}</p><p className="mt-2 text-xs leading-5 text-slate-500">Open this path to view its actual modules, lessons and learning resources. Your enrolment and progress are saved to your account.</p></div> : <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>}
+            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "This path is loaded from the Mission Sky catalogue. Open it to review published modules and lessons." : "This is sample catalogue content for preview only. It is not yet published learning material."}</p>
           </section>}
         </section>
 
