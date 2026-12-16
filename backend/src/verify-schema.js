@@ -31,6 +31,8 @@ const required = [
   "career_assessments",
   "career_assessment_answers",
   "phone_otp_challenges",
+  "oauth_login_states",
+  "oauth_accounts",
 ];
 
 try {
