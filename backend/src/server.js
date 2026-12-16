@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { pool, transaction } from "./db.js";
 import { createSessionToken, hashPassword, sha256, verifyPassword } from "./security.js";
+import { scoreCareerAssessment } from "./career-scoring.js";
 
 const PORT = Number(process.env.PORT || 8080);
 const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
@@ -62,6 +63,33 @@ async function session(req) {
   );
   return result.rows[0] || null;
 }
+
+async function authRateLimited(req, route, email, limit = 8) {
+  const address = process.env.NODE_ENV === "test" ? `${req.socket.remoteAddress || "unknown"}:${req.headers.host || "test"}` : (req.socket.remoteAddress || "unknown");
+  const keys = [
+    sha256(`auth:${route}:ip:${address}`),
+    sha256(`auth:${route}:email:${String(email).trim().toLowerCase()}`),
+  ];
+  for (const key of keys) {
+    const result = await pool.query(
+      `INSERT INTO auth_rate_limits(key_hash,window_started_at,attempts)
+       VALUES($1,now(),1)
+       ON CONFLICT(key_hash) DO UPDATE SET
+         attempts=CASE WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN 1 ELSE auth_rate_limits.attempts+1 END,
+         window_started_at=CASE WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN now() ELSE auth_rate_limits.window_started_at END,
+         blocked_until=CASE
+           WHEN auth_rate_limits.window_started_at < now()-interval '15 minutes' THEN NULL
+           WHEN auth_rate_limits.attempts+1 > $2 THEN now()+interval '15 minutes'
+           ELSE auth_rate_limits.blocked_until END,
+         updated_at=now()
+       RETURNING attempts,blocked_until`,
+      [key, limit],
+    );
+    if (result.rows[0].blocked_until && new Date(result.rows[0].blocked_until).getTime() > Date.now()) return true;
+  }
+  return false;
+}
+
 async function requireSession(req) {
   const current = await session(req);
   if (!current) throw Object.assign(new Error("Authentication required"), { status: 401 });
@@ -117,6 +145,7 @@ async function handler(req, res) {
     if (method === "POST" && url.pathname === "/v1/auth/register") {
       assertSameOrigin(req);
       const input = await body(req);
+      if (emailValid(input.email) && await authRateLimited(req, "register", input.email, 6)) return json(res, 429, { error: "Too many registration attempts. Try again in 15 minutes.", requestId }, { "retry-after": "900" });
       if (!emailValid(input.email) || !text(input.fullName, 2, 120) || typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128) {
         return json(res, 400, { error: "Provide a valid email, full name, and password (12–128 characters).", requestId });
       }
@@ -140,6 +169,7 @@ async function handler(req, res) {
       assertSameOrigin(req);
       const input = await body(req);
       if (!emailValid(input.email) || typeof input.password !== "string") return json(res, 400, { error: "Invalid email or password.", requestId });
+      if (await authRateLimited(req, "login", input.email, 8)) return json(res, 429, { error: "Too many login attempts. Try again in 15 minutes.", requestId }, { "retry-after": "900" });
       const found = await pool.query("SELECT id,email,full_name,password_hash,status FROM users WHERE email_normalized = lower(trim($1))", [input.email]);
       const user = found.rows[0];
       if (!user || user.status !== "active" || !(await verifyPassword(input.password, user.password_hash))) return json(res, 401, { error: "Invalid email or password.", requestId });
@@ -433,6 +463,383 @@ async function handler(req, res) {
       if (!result) return json(res,404,{error:"Campaign not found",requestId});
       if (result.conflict) return json(res,409,{error:"Campaign was changed by another request. Reload it and retry.",requestId});
       return json(res,200,{campaign:campaign(result)});
+    }
+
+
+    // Mission Sky Learning Discovery: public catalogue and authenticated learner workspace.
+    if (method === "GET" && url.pathname === "/v1/learning/tracks") {
+      const result = await pool.query(
+        `SELECT t.id,t.slug,t.title,t.summary,t.description,t.level,t.category,t.estimated_minutes AS "estimatedMinutes",
+          t.published_at AS "publishedAt",COUNT(DISTINCT l.id)::int AS "lessonCount"
+         FROM learning_tracks t LEFT JOIN learning_lessons l ON l.track_id=t.id AND l.status='published'
+         WHERE t.status='published' GROUP BY t.id ORDER BY t.published_at DESC LIMIT 100`,
+      );
+      return json(res, 200, { tracks: result.rows });
+    }
+
+    const learningTrackMatch = url.pathname.match(/^\/v1\/learning\/tracks\/([a-z0-9]+(?:-[a-z0-9]+)*)$/);
+    if (method === "GET" && learningTrackMatch) {
+      const found = await pool.query(
+        `SELECT id,slug,title,summary,description,level,category,estimated_minutes AS "estimatedMinutes"
+         FROM learning_tracks WHERE slug=$1 AND status='published'`,
+        [learningTrackMatch[1]],
+      );
+      if (!found.rowCount) return json(res, 404, { error: "Learning path not found", requestId });
+      const modules = await pool.query(
+        `SELECT m.id,m.title,m.summary,m.position,
+          COALESCE(jsonb_agg(jsonb_build_object('id',l.id,'slug',l.slug,'title',l.title,'summary',l.summary,'estimatedMinutes',l.estimated_minutes,'position',l.position)
+            ORDER BY l.position) FILTER (WHERE l.id IS NOT NULL), '[]'::jsonb) AS lessons
+         FROM learning_modules m LEFT JOIN learning_lessons l ON l.module_id=m.id AND l.status='published'
+         WHERE m.track_id=$1 GROUP BY m.id ORDER BY m.position`,
+        [found.rows[0].id],
+      );
+      return json(res, 200, { track: { ...found.rows[0], modules: modules.rows } });
+    }
+
+
+    const lessonReadMatch = url.pathname.match(/^\/v1\/learning\/lessons\/([0-9a-f-]{36})$/i);
+    if (method === "GET" && lessonReadMatch) {
+      const current = await requireSession(req);
+      const lesson = await pool.query(
+        "SELECT l.id,l.slug,l.title,l.summary,l.content_blocks AS \"contentBlocks\",l.estimated_minutes AS \"estimatedMinutes\",t.id AS \"trackId\",t.slug AS \"trackSlug\",t.title AS \"trackTitle\" FROM learning_lessons l JOIN learning_tracks t ON t.id=l.track_id JOIN learning_enrollments e ON e.track_id=t.id AND e.user_id=$2 AND e.status IN ('active','completed') WHERE l.id=$1 AND l.status='published' AND t.status='published'",
+        [lessonReadMatch[1], current.user_id],
+      );
+      if (!lesson.rowCount) return json(res, 404, { error: "Lesson not found for an active enrollment", requestId });
+      const resources = await pool.query(
+        "SELECT id,title,url,resource_type AS \"resourceType\",attribution,license_note AS \"licenseNote\" FROM learning_lesson_resources WHERE lesson_id=$1 ORDER BY position",
+        [lessonReadMatch[1]],
+      );
+      return json(res, 200, { lesson: lesson.rows[0], resources: resources.rows });
+    }
+
+    const adminResourceMatch = url.pathname.match(/^\/v1\/admin\/learning\/lessons\/([0-9a-f-]{36})\/resources$/i);
+    if (method === "POST" && adminResourceMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!text(input.title,2,180) || typeof input.url !== "string" || !input.url.startsWith("https://") ||
+          !["article","video","documentation","exercise","tool","other"].includes(input.resourceType) ||
+          !Number.isInteger(input.position) || input.position < 1) {
+        return json(res,400,{error:"Valid resource title, HTTPS URL, resource type and position are required.",requestId});
+      }
+      const created = await pool.query(
+        "INSERT INTO learning_lesson_resources(id,lesson_id,title,url,resource_type,attribution,license_note,position) SELECT $1,l.id,$3,$4,$5,$6,$7,$8 FROM learning_lessons l JOIN learning_tracks t ON t.id=l.track_id WHERE l.id=$2 AND t.status='draft' RETURNING id,lesson_id AS \"lessonId\",title,url,resource_type AS \"resourceType\",attribution,license_note AS \"licenseNote\",position",
+        [randomUUID(),adminResourceMatch[1],input.title.trim(),input.url,input.resourceType,input.attribution ?? null,input.licenseNote ?? null,input.position],
+      );
+      return json(res,created.rowCount?201:404,created.rowCount?{resource:created.rows[0]}:{error:"Lesson in a draft learning path not found",requestId});
+    }
+
+    if (method === "POST" && url.pathname === "/v1/learning/enrollments") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (!validUuid(input.trackId)) return json(res, 400, { error: "A valid trackId is required.", requestId });
+      const track = await pool.query("SELECT id FROM learning_tracks WHERE id=$1 AND status='published'", [input.trackId]);
+      if (!track.rowCount) return json(res, 404, { error: "Published learning path not found", requestId });
+      const result = await pool.query(
+        `INSERT INTO learning_enrollments(id,user_id,track_id) VALUES($1,$2,$3)
+         ON CONFLICT(user_id,track_id) DO UPDATE SET updated_at=learning_enrollments.updated_at
+         RETURNING id,track_id AS "trackId",status,enrolled_at AS "enrolledAt"`,
+        [randomUUID(), current.user_id, input.trackId],
+      );
+      return json(res, 201, { enrollment: result.rows[0] });
+    }
+
+    if (method === "GET" && url.pathname === "/v1/learning/enrollments") {
+      const current = await requireSession(req);
+      const result = await pool.query(
+        `SELECT e.id,e.track_id AS "trackId",e.status,e.enrolled_at AS "enrolledAt",e.completed_at AS "completedAt",
+          t.slug,t.title,t.summary,
+          COUNT(DISTINCT l.id)::int AS "totalLessons",
+          COUNT(DISTINCT p.lesson_id) FILTER(WHERE p.status='completed')::int AS "completedLessons"
+         FROM learning_enrollments e JOIN learning_tracks t ON t.id=e.track_id
+         LEFT JOIN learning_lessons l ON l.track_id=t.id AND l.status='published'
+         LEFT JOIN learning_lesson_progress p ON p.enrollment_id=e.id AND p.lesson_id=l.id
+         WHERE e.user_id=$1 GROUP BY e.id,t.id ORDER BY e.enrolled_at DESC`,
+        [current.user_id],
+      );
+      return json(res, 200, { enrollments: result.rows });
+    }
+
+    const enrollmentProgressMatch = url.pathname.match(/^\/v1\/learning\/enrollments\/([0-9a-f-]{36})\/progress$/i);
+    if (method === "GET" && enrollmentProgressMatch) {
+      const current = await requireSession(req);
+      const enrollment = await pool.query(
+        "SELECT id,track_id,status FROM learning_enrollments WHERE id=$1 AND user_id=$2",
+        [enrollmentProgressMatch[1], current.user_id],
+      );
+      if (!enrollment.rowCount) return json(res, 404, { error: "Enrollment not found", requestId });
+      const progress = await pool.query(
+        `SELECT p.lesson_id AS "lessonId",p.status,p.started_at AS "startedAt",p.completed_at AS "completedAt",p.updated_at AS "updatedAt"
+         FROM learning_lesson_progress p WHERE p.enrollment_id=$1 ORDER BY p.updated_at DESC`,
+        [enrollment.rows[0].id],
+      );
+      return json(res, 200, { enrollment: enrollment.rows[0], progress: progress.rows });
+    }
+
+    const lessonProgressMatch = url.pathname.match(/^\/v1\/learning\/enrollments\/([0-9a-f-]{36})\/lessons\/([0-9a-f-]{36})\/progress$/i);
+    if (method === "PUT" && lessonProgressMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (!["in_progress","completed"].includes(input.status)) return json(res, 400, { error: "status must be in_progress or completed.", requestId });
+      const result = await transaction(async (client) => {
+        const enrollment = await client.query(
+          "SELECT id,track_id FROM learning_enrollments WHERE id=$1 AND user_id=$2 AND status <> 'paused' FOR UPDATE",
+          [lessonProgressMatch[1], current.user_id],
+        );
+        if (!enrollment.rowCount) return { error: "enrollment" };
+        const trackId = enrollment.rows[0].track_id;
+        const lesson = await client.query(
+          "SELECT id FROM learning_lessons WHERE id=$1 AND track_id=$2 AND status='published'",
+          [lessonProgressMatch[2], trackId],
+        );
+        if (!lesson.rowCount) return { error: "lesson" };
+        const updated = await client.query(
+          `INSERT INTO learning_lesson_progress(id,enrollment_id,lesson_id,track_id,status,completed_at)
+           VALUES($1,$2,$3,$4,$5,CASE WHEN $5='completed' THEN now() ELSE NULL END)
+           ON CONFLICT(enrollment_id,lesson_id) DO UPDATE SET status=EXCLUDED.status,
+             completed_at=EXCLUDED.completed_at,updated_at=now()
+           RETURNING lesson_id AS "lessonId",status,started_at AS "startedAt",completed_at AS "completedAt",updated_at AS "updatedAt"`,
+          [randomUUID(), enrollment.rows[0].id, lessonProgressMatch[2], trackId, input.status],
+        );
+        const totals = await client.query(
+          `SELECT COUNT(*)::int AS total,
+             COUNT(*) FILTER(WHERE p.status='completed')::int AS completed
+           FROM learning_lessons l LEFT JOIN learning_lesson_progress p
+             ON p.lesson_id=l.id AND p.enrollment_id=$1
+           WHERE l.track_id=$2 AND l.status='published'`,
+          [enrollment.rows[0].id, trackId],
+        );
+        const complete = totals.rows[0].total > 0 && totals.rows[0].completed === totals.rows[0].total;
+        await client.query(
+          "UPDATE learning_enrollments SET status=$1,completed_at=$2,updated_at=now() WHERE id=$3",
+          [complete ? "completed" : "active", complete ? new Date() : null, enrollment.rows[0].id],
+        );
+        return { progress: updated.rows[0], completedLessons: totals.rows[0].completed, totalLessons: totals.rows[0].total, enrollmentCompleted: complete };
+      });
+      if (result.error === "enrollment") return json(res, 404, { error: "Enrollment not found", requestId });
+      if (result.error === "lesson") return json(res, 404, { error: "Published lesson not found in this enrollment", requestId });
+      return json(res, 200, result);
+    }
+
+    // Platform-admin content management. Admin access is granted explicitly in platform_admins.
+    if (url.pathname === "/v1/admin/learning/tracks" && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!text(input.slug, 3, 120) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug) ||
+          !text(input.title, 3, 160) || !text(input.summary, 10, 320) || !text(input.description, 10, 10000) ||
+          !["beginner","intermediate","founder"].includes(input.level) || !text(input.category, 2, 80) ||
+          (input.estimatedMinutes !== undefined && (!Number.isInteger(input.estimatedMinutes) || input.estimatedMinutes < 1))) {
+        return json(res, 400, { error: "Invalid learning path details.", requestId });
+      }
+      try {
+        const created = await pool.query(
+          `INSERT INTO learning_tracks(id,slug,title,summary,description,level,category,estimated_minutes,created_by)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id,slug,title,summary,description,level,category,estimated_minutes AS "estimatedMinutes",status`,
+          [randomUUID(),input.slug,input.title.trim(),input.summary.trim(),input.description.trim(),input.level,input.category.trim(),input.estimatedMinutes ?? null,current.user_id],
+        );
+        return json(res, 201, { track: created.rows[0] });
+      } catch (error) {
+        if (error.code === "23505") return json(res, 409, { error: "A learning path with this slug already exists.", requestId });
+        throw error;
+      }
+    }
+
+    const adminTrackMatch = url.pathname.match(/^\/v1\/admin\/learning\/tracks\/([0-9a-f-]{36})$/i);
+    if (adminTrackMatch && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!["draft","published","archived"].includes(input.status)) return json(res, 400, { error: "A valid status is required.", requestId });
+      if (input.status === "published") {
+        const content = await pool.query(
+          `SELECT COUNT(DISTINCT m.id)::int AS modules,COUNT(DISTINCT l.id)::int AS lessons
+           FROM learning_modules m LEFT JOIN learning_lessons l ON l.module_id=m.id AND l.status='published'
+           WHERE m.track_id=$1`, [adminTrackMatch[1]],
+        );
+        if (!content.rows[0]?.modules || !content.rows[0]?.lessons) return json(res, 409, { error: "Add at least one module and one published lesson before publishing.", requestId });
+      }
+      const updated = await pool.query(
+        `UPDATE learning_tracks SET status=$1,published_at=CASE WHEN $1='published' THEN COALESCE(published_at,now()) ELSE NULL END
+         WHERE id=$2 RETURNING id,slug,title,status,published_at AS "publishedAt"`,
+        [input.status,adminTrackMatch[1]],
+      );
+      return json(res, updated.rowCount ? 200 : 404, updated.rowCount ? { track: updated.rows[0] } : { error: "Learning path not found", requestId });
+    }
+
+    const adminModuleMatch = url.pathname.match(/^\/v1\/admin\/learning\/tracks\/([0-9a-f-]{36})\/modules$/i);
+    if (adminModuleMatch && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      if (!text(input.title,2,160) || !Number.isInteger(input.position) || input.position < 1) return json(res,400,{error:"Valid title and positive position are required.",requestId});
+      const created = await pool.query(
+        `INSERT INTO learning_modules(id,track_id,title,summary,position)
+         SELECT $1,id,$3,$4,$5 FROM learning_tracks WHERE id=$2 AND status='draft'
+         RETURNING id,track_id AS "trackId",title,summary,position`,
+        [randomUUID(),adminModuleMatch[1],input.title.trim(),input.summary ?? null,input.position],
+      );
+      return json(res,created.rowCount?201:404,created.rowCount?{module:created.rows[0]}:{error:"Draft learning path not found",requestId});
+    }
+
+    const adminLessonMatch = url.pathname.match(/^\/v1\/admin\/learning\/modules\/([0-9a-f-]{36})\/lessons$/i);
+    if (adminLessonMatch && method === "POST") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res, 403, { error: "Platform administrator access required", requestId });
+      const input = await body(req);
+      const blocks = input.contentBlocks ?? [];
+      if (!text(input.slug,2,120) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug) || !text(input.title,2,180) ||
+          !Array.isArray(blocks) || blocks.length > 100 || !Number.isInteger(input.position) || input.position < 1 ||
+          (input.estimatedMinutes !== undefined && (!Number.isInteger(input.estimatedMinutes) || input.estimatedMinutes < 1))) {
+        return json(res,400,{error:"Invalid lesson details or content blocks.",requestId});
+      }
+      const created = await pool.query(
+        `INSERT INTO learning_lessons(id,track_id,module_id,slug,title,summary,content_blocks,estimated_minutes,position)
+         SELECT $1,m.track_id,m.id,$3,$4,$5,$6::jsonb,$7,$8 FROM learning_modules m
+         JOIN learning_tracks t ON t.id=m.track_id WHERE m.id=$2 AND t.status='draft'
+         RETURNING id,track_id AS "trackId",module_id AS "moduleId",slug,title,summary,content_blocks AS "contentBlocks",status,position`,
+        [randomUUID(),adminLessonMatch[1],input.slug,input.title.trim(),input.summary ?? null,JSON.stringify(blocks),input.estimatedMinutes ?? null,input.position],
+      );
+      return json(res,created.rowCount?201:404,created.rowCount?{lesson:created.rows[0]}:{error:"Module in a draft learning path not found",requestId});
+    }
+
+    const adminLessonPublishMatch = url.pathname.match(/^\/v1\/admin\/learning\/lessons\/([0-9a-f-]{36})$/i);
+    if (adminLessonPublishMatch && method === "PATCH") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const admin = await pool.query("SELECT 1 FROM platform_admins WHERE user_id=$1", [current.user_id]);
+      if (!admin.rowCount) return json(res,403,{error:"Platform administrator access required",requestId});
+      const input = await body(req);
+      if (!["draft","published","archived"].includes(input.status)) return json(res,400,{error:"A valid lesson status is required.",requestId});
+      const updated = await pool.query(
+        `UPDATE learning_lessons SET status=$1,published_at=CASE WHEN $1='published' THEN COALESCE(published_at,now()) ELSE NULL END
+         WHERE id=$2 AND EXISTS(SELECT 1 FROM learning_tracks t WHERE t.id=learning_lessons.track_id AND t.status='draft')
+         RETURNING id,slug,title,status,published_at AS "publishedAt"`,
+        [input.status,adminLessonPublishMatch[1]],
+      );
+      return json(res,updated.rowCount?200:404,updated.rowCount?{lesson:updated.rows[0]}:{error:"Lesson not found or parent path is not draft",requestId});
+    }
+
+
+    // Career Discovery: private, resumable assessment answers. The server owns the 120-question policy.
+    if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const existing = await pool.query(
+        "SELECT id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 AND status='draft' ORDER BY created_at DESC LIMIT 1",
+        [current.user_id],
+      );
+      if (existing.rowCount) return json(res, 200, { assessment: existing.rows[0], resumed: true });
+      const created = await pool.query(
+        "INSERT INTO career_assessments(id,user_id) VALUES($1,$2) RETURNING id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\"",
+        [randomUUID(), current.user_id],
+      );
+      return json(res, 201, { assessment: created.rows[0], resumed: false });
+    }
+
+    if (method === "GET" && url.pathname === "/v1/career-discovery/assessments/current") {
+      const current = await requireSession(req);
+      const result = await pool.query(
+        "SELECT id,status,total_questions AS \"totalQuestions\",submitted_at AS \"submittedAt\",result,created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+        [current.user_id],
+      );
+      if (!result.rowCount) return json(res, 200, { assessment: null, answers: [] });
+      const assessment = result.rows[0];
+      const answers = await pool.query(
+        "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\",updated_at AS \"updatedAt\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
+        [assessment.id],
+      );
+      return json(res, 200, { assessment, answers: answers.rows });
+    }
+
+    const careerAnswerMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/answers\/(Q(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120))$/i);
+    if (method === "PUT" && careerAnswerMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (typeof input.isSkipped !== "boolean") return json(res, 400, { error: "isSkipped must be a boolean.", requestId });
+      let encodedAnswer = null;
+      if (!input.isSkipped) {
+        if (!input.answer || !Number.isInteger(input.answer.optionIndex) || input.answer.optionIndex < 0 || input.answer.optionIndex > 3) return json(res, 400, { error: "answer.optionIndex must be an integer from 0 to 3.", requestId });
+        try { encodedAnswer = JSON.stringify(input.answer); } catch { return json(res, 400, { error: "Answer must be valid JSON.", requestId }); }
+        if (Buffer.byteLength(encodedAnswer, "utf8") > 4096) return json(res, 413, { error: "Answer is too large.", requestId });
+      } else if (input.answer !== undefined && input.answer !== null) {
+        return json(res, 400, { error: "Skipped answers cannot include answer content.", requestId });
+      }
+      const saved = await transaction(async (client) => {
+        const assessment = await client.query(
+          "SELECT id,total_questions FROM career_assessments WHERE id=$1 AND user_id=$2 AND status='draft' FOR UPDATE",
+          [careerAnswerMatch[1], current.user_id],
+        );
+        if (!assessment.rowCount) return { error: "not_found" };
+        const existingAnswer = await client.query(
+          "SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1 AND question_id=$2",
+          [careerAnswerMatch[1], careerAnswerMatch[2]],
+        );
+        if (!existingAnswer.rowCount) {
+          const total = await client.query("SELECT COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1", [careerAnswerMatch[1]]);
+          if (total.rows[0].total >= assessment.rows[0].total_questions) return { error: "limit" };
+        }
+        await client.query(
+          "INSERT INTO career_assessment_answers(assessment_id,question_id,answer,is_skipped) VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(assessment_id,question_id) DO UPDATE SET answer=EXCLUDED.answer,is_skipped=EXCLUDED.is_skipped,updated_at=now()",
+          [careerAnswerMatch[1], careerAnswerMatch[2], encodedAnswer, input.isSkipped],
+        );
+        const counts = await client.query(
+          "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped,COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1",
+          [careerAnswerMatch[1]],
+        );
+        return counts.rows[0];
+      });
+      if (saved.error === "not_found") return json(res, 404, { error: "Draft assessment not found.", requestId });
+      if (saved.error === "limit") return json(res, 409, { error: "The assessment already contains the maximum number of question responses.", requestId });
+      return json(res, 200, { saved: true, counts: saved });
+    }
+
+    const careerSubmitMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/submit$/i);
+    if (method === "POST" && careerSubmitMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const submitted = await transaction(async (client) => {
+        const assessment = await client.query(
+          "SELECT id,status,total_questions FROM career_assessments WHERE id=$1 AND user_id=$2 FOR UPDATE",
+          [careerSubmitMatch[1], current.user_id],
+        );
+        if (!assessment.rowCount) return { error: "not_found" };
+        if (assessment.rows[0].status !== "draft") return { error: "closed" };
+        const counts = await client.query(
+          "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped FROM career_assessment_answers WHERE assessment_id=$1",
+          [careerSubmitMatch[1]],
+        );
+        const { answered, skipped } = counts.rows[0];
+        if (answered < 80 || skipped > 40 || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
+        const answerRows = await client.query(
+          "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
+          [careerSubmitMatch[1]],
+        );
+        const computedResult = scoreCareerAssessment(answerRows.rows);
+        const savedResult = await client.query(
+          "UPDATE career_assessments SET status='submitted',result=$2::jsonb,submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
+          [careerSubmitMatch[1], JSON.stringify(computedResult)],
+        );
+        return { answered, skipped, submittedAt: savedResult.rows[0].submittedAt, result: computedResult };
+      });
+      if (submitted.error === "not_found") return json(res, 404, { error: "Assessment not found.", requestId });
+      if (submitted.error === "closed") return json(res, 409, { error: "This assessment has already been submitted.", requestId });
+      if (submitted.error === "incomplete") return json(res, 409, { error: "Answer at least 80 questions and skip no more than 40 before submitting.", answered: submitted.answered, skipped: submitted.skipped, requestId });
+      return json(res, 200, { success: true, assessment: { status: "submitted", ...submitted } });
     }
 
     return json(res, 404, { error: "Route not found", requestId });

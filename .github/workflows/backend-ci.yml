@@ -55,6 +55,10 @@ jobs:
           node --check backend/src/security.js
           node --check backend/src/server.js
           node --check backend/src/verify-schema.js
+      - name: Check operations shell scripts
+        run: |
+          bash -n backend/ops/backup-postgres.sh
+          bash -n backend/ops/restore-postgres-to-empty-db.sh
       - name: Apply migrations to clean PostgreSQL
         working-directory: backend
         run: npm run migrate
