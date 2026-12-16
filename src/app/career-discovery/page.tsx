@@ -10,7 +10,7 @@ type Category = "technology" | "creative" | "business" | "healthcare" | "teachin
 type AnswerOption = { label: string; points: Partial<Record<Category, number>>; reason: string };
 type Question = { section: string; dimension: Dimension; prompt: string; options: AnswerOption[] };
 type Career = { title: string; category: Category; description: string; jobs: string[]; courses: string[]; nextSteps: string[]; fitMode?: "primary" | "adjacent" };
-type ServerCareerMatch = { category: string; score: number };
+type ServerCareerMatch = { category: string; score: number; fitMode?: "primary" | "adjacent" };
 type LearnerGoal = "employment" | "entrepreneurship" | "freelancing" | "creator_digital_business" | "investing_trading_education" | "research_innovation" | "public_service" | "skilled_trade_services" | "social_impact" | "exploring";
 const goalLabels: Record<LearnerGoal, string> = {
   employment: "Employment / job pathway",
