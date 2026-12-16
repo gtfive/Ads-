@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -11,6 +11,12 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [password, setPassword] = useState("");
+
+  const passwordStrength = useMemo(() => {
+    const checks = [password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)];
+    return checks.filter(Boolean).length;
+  }, [password]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,9 +24,9 @@ export default function SignUpPage() {
     setSuccess("");
     setLoading(true);
     const form = new FormData(event.currentTarget);
-    const password = String(form.get("password"));
-    if (password !== String(form.get("confirmPassword"))) {
-      setError("The passwords do not match.");
+    const passwordValue = String(form.get("password") || "");
+    if (passwordValue !== String(form.get("confirmPassword") || "")) {
+      setError("Passwords do not match. Please check both fields.");
       setLoading(false);
       return;
     }
@@ -29,13 +35,19 @@ export default function SignUpPage() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: String(form.get("name")).trim(), email: String(form.get("email")).trim(), password }),
+        body: JSON.stringify({
+          name: String(form.get("name") || "").trim(),
+          email: String(form.get("email") || "").trim(),
+          password: passwordValue,
+        }),
       });
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.message || "Account creation failed. Please try again.");
+      if (!response.ok) throw new Error(payload?.message || payload?.error || "We couldn't create your account. Please try again.");
       const verificationRequired = payload?.verificationRequired === true;
-      setSuccess(payload?.message || (verificationRequired ? "Account created. Check your email to verify your address before signing in." : "Your account has been created. Continue to sign in."));
-      if (!verificationRequired) window.setTimeout(() => router.replace("/sign-in"), 900);
+      setSuccess(payload?.message || (verificationRequired
+        ? "Your account is ready. Check your email to verify your address before signing in."
+        : "Your account has been created. Taking you to sign in…"));
+      if (!verificationRequired) window.setTimeout(() => router.replace("/sign-in"), 1000);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create your account right now.");
     } finally {
@@ -43,33 +55,113 @@ export default function SignUpPage() {
     }
   }
 
+  const inputClass = "mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10";
+  const strengthLabel = ["Add a password", "Getting started", "Fair", "Good", "Strong"][passwordStrength];
+
   return (
-    <main className="relative flex min-h-[calc(100vh-48px)] items-center justify-center overflow-hidden bg-[#f4f7fc] px-4 py-10">
-      <div className="pointer-events-none absolute -right-24 top-10 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl" />
-      <div className="relative grid w-full max-w-[1040px] overflow-hidden rounded-[30px] border border-white bg-white/90 shadow-[0_24px_80px_rgba(20,43,82,.10)] backdrop-blur-xl lg:grid-cols-[.88fr_1.12fr]">
-        <section className="hidden flex-col justify-between bg-[#071a33] p-10 text-white lg:flex">
-          <Link href="/" className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 font-black">✦</span><span className="text-sm font-extrabold tracking-[.18em]">MISSION SKY</span></Link>
-          <div><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-300">ONE ACCOUNT. MANY POSSIBILITIES.</p><h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight">Make room for what you can become.</h1><p className="mt-4 text-sm leading-7 text-slate-300">Create your account and bring your learning, goals and progress together.</p></div>
-          <p className="text-[10px] text-slate-500">LEARN · BUILD · GROW</p>
-        </section>
-        <section className="p-6 sm:p-10">
-          <Link href="/" className="mb-7 inline-flex items-center gap-3 lg:hidden"><span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-700 font-black text-white">✦</span><span className="text-sm font-extrabold tracking-[.16em]">MISSION SKY</span></Link>
-          <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-blue-700">Start your journey</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Create your account</h2>
-          <p className="mt-2 text-sm text-slate-500">Free to join. Your next step starts here.</p>
-          <form onSubmit={handleSubmit} className="mt-7 grid gap-4 sm:grid-cols-2">
-            <label className="block sm:col-span-2"><span className="text-xs font-bold text-slate-700">Full name</span><input name="name" required maxLength={120} autoComplete="name" className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="Your full name" /></label>
-            <label className="block sm:col-span-2"><span className="text-xs font-bold text-slate-700">Email address</span><input name="email" type="email" required autoComplete="email" className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="you@example.com" /></label>
-            <div className="sm:col-span-2"><label htmlFor="new-password" className="text-xs font-bold text-slate-700">Create password</label><div className="relative mt-2"><input id="new-password" name="password" type={showPassword ? "text" : "password"} required minLength={12} maxLength={128} autoComplete="new-password" className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="At least 12 characters" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-3 my-auto h-8 rounded-lg px-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50">{showPassword ? "Hide" : "Show"}</button></div><p className="mt-1 text-[10px] text-slate-400">Use at least 12 characters and avoid reusing another account password.</p></div>
-            <div className="sm:col-span-2"><label htmlFor="confirm-password" className="text-xs font-bold text-slate-700">Confirm password</label><div className="relative mt-2"><input id="confirm-password" name="confirmPassword" type={showConfirm ? "text" : "password"} required minLength={12} maxLength={128} autoComplete="new-password" className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="Enter your password again" /><button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute inset-y-0 right-3 my-auto h-8 rounded-lg px-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50">{showConfirm ? "Hide" : "Show"}</button></div></div>
-            {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800 sm:col-span-2">{error}</p>}
-            {success && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-800 sm:col-span-2">{success}</p>}
-            <button type="submit" disabled={loading} className="h-12 rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:from-blue-800 hover:to-blue-700 disabled:cursor-wait disabled:opacity-60 sm:col-span-2">{loading ? "Creating account…" : "Create my free account  →"}</button>
-          </form>
-          <div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Or sign up with</span><span className="h-px flex-1 bg-slate-200" /></div>
-          <div className="grid grid-cols-2 gap-3"><button type="button" disabled title="Google OAuth setup pending" className="h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-400">G&nbsp; Google · Soon</button><button type="button" disabled title="Facebook OAuth setup pending" className="h-11 rounded-xl border border-slate-200 text-xs font-bold text-slate-400">f&nbsp; Facebook · Soon</button></div>
-          <p className="mt-3 text-center text-[10px] text-slate-400">Social sign-up activates after secure provider configuration.</p>
-          <p className="mt-6 text-center text-xs text-slate-500">Already have an account? <Link href="/sign-in" className="font-extrabold text-blue-700">Sign in</Link></p>
+    <main className="relative isolate flex min-h-[calc(100vh-48px)] items-center justify-center overflow-hidden bg-[#f3f6fb] px-4 py-8 sm:px-6 lg:py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-28 top-12 h-80 w-80 rounded-full bg-sky-200/50 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
+
+      <div className="relative grid w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/80 bg-white shadow-[0_28px_100px_rgba(15,35,70,.14)] lg:min-h-[690px] lg:grid-cols-[.92fr_1.08fr]">
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#071a33] p-10 text-white lg:flex xl:p-14">
+          <div aria-hidden="true" className="absolute -right-36 top-24 h-[28rem] w-[28rem] rounded-full border border-sky-300/15" />
+          <div aria-hidden="true" className="absolute -right-20 top-48 h-80 w-80 rounded-full border border-sky-300/10" />
+          <Link href="/" className="relative inline-flex w-fit items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-300 to-blue-600 text-xl font-black shadow-lg shadow-blue-950/40">✦</span>
+            <span className="text-sm font-extrabold tracking-[.2em]">MISSION SKY</span>
+          </Link>
+
+          <div className="relative max-w-md">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-[10px] font-bold tracking-[.18em] text-sky-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> YOUR NEXT CHAPTER
+            </span>
+            <h1 className="mt-7 text-5xl font-semibold leading-[1.08] tracking-[-.045em] xl:text-[3.6rem]">
+              Your future is bigger than one path.
+            </h1>
+            <p className="mt-6 max-w-sm text-sm leading-7 text-slate-300">
+              Discover opportunities, learn useful skills and turn your ideas into something real — at your own pace.
+            </p>
+            <div className="mt-10 space-y-4">
+              {[
+                ["01", "Find a direction that fits your goal"],
+                ["02", "Build skills with practical resources"],
+                ["03", "Track your progress in one place"],
+              ].map(([number, label]) => (
+                <div key={number} className="flex items-center gap-4">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[.06] text-[11px] font-bold text-sky-200">{number}</span>
+                  <span className="text-xs font-medium text-slate-200">{label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="relative text-[10px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</p>
+        </aside>
+
+        <section className="flex items-center justify-center px-5 py-8 sm:px-10 lg:px-12 xl:px-16">
+          <div className="w-full max-w-[460px]">
+            <Link href="/" className="mb-8 inline-flex items-center gap-3 lg:hidden">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 font-black text-white">✦</span>
+              <span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION SKY</span>
+            </Link>
+
+            <div className="mb-7">
+              <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-blue-700">Create your free account</p>
+              <h2 className="mt-3 text-3xl font-bold tracking-[-.045em] text-slate-950 sm:text-[2.15rem]">Start with your next step.</h2>
+              <p className="mt-3 text-sm leading-6 text-slate-500">One account for your goals, learning and progress.</p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <label className="block">
+                <span className="text-xs font-bold text-slate-700">Full name</span>
+                <input name="name" required maxLength={120} autoComplete="name" className={inputClass} placeholder="Enter your full name" />
+              </label>
+              <label className="block">
+                <span className="text-xs font-bold text-slate-700">Email address</span>
+                <input name="email" type="email" required autoComplete="email" className={inputClass} placeholder="you@example.com" />
+              </label>
+
+              <div>
+                <label htmlFor="new-password" className="text-xs font-bold text-slate-700">Create password</label>
+                <div className="relative mt-2">
+                  <input id="new-password" name="password" type={showPassword ? "text" : "password"} required minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10" placeholder="At least 12 characters" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute inset-y-0 right-3 my-auto h-8 rounded-lg px-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50">{showPassword ? "Hide" : "Show"}</button>
+                </div>
+                <div className="mt-2 flex items-center gap-2" aria-live="polite">
+                  <div className="grid flex-1 grid-cols-4 gap-1">
+                    {[1, 2, 3, 4].map((step) => <span key={step} className={`h-1 rounded-full ${passwordStrength >= step ? (passwordStrength >= 3 ? "bg-emerald-500" : "bg-amber-400") : "bg-slate-200"}`} />)}
+                  </div>
+                  <span className="min-w-20 text-right text-[10px] font-semibold text-slate-500">{strengthLabel}</span>
+                </div>
+                <p className="mt-2 text-[10px] leading-4 text-slate-400">Use 12+ characters with a mix of letters, numbers and symbols. Never reuse an important password.</p>
+              </div>
+
+              <div>
+                <label htmlFor="confirm-password" className="text-xs font-bold text-slate-700">Confirm password</label>
+                <div className="relative mt-2">
+                  <input id="confirm-password" name="confirmPassword" type={showConfirm ? "text" : "password"} required minLength={12} maxLength={128} autoComplete="new-password" className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-20 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10" placeholder="Enter your password again" />
+                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} aria-label={showConfirm ? "Hide confirmation password" : "Show confirmation password"} className="absolute inset-y-0 right-3 my-auto h-8 rounded-lg px-2 text-[11px] font-bold text-blue-700 hover:bg-blue-50">{showConfirm ? "Hide" : "Show"}</button>
+                </div>
+              </div>
+
+              {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-5 text-rose-800">{error}</p>}
+              {success && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-800">{success}</p>}
+
+              <button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 to-sky-600 text-sm font-bold text-white shadow-lg shadow-blue-700/20 transition hover:-translate-y-0.5 hover:from-blue-800 hover:to-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-wait disabled:opacity-60">
+                {loading ? "Creating your account…" : "Create my free account  →"}
+              </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3">
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-[10px] font-semibold uppercase tracking-[.16em] text-slate-400">Secure account access</span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+            <p className="text-center text-xs text-slate-500">
+              Already have an account? <Link href="/sign-in" className="font-extrabold text-blue-700 hover:text-blue-900">Sign in</Link>
+            </p>
+            <p className="mt-5 text-center text-[10px] leading-5 text-slate-400">Your account details are used to create and secure your Mission Sky account.</p>
+          </div>
         </section>
       </div>
     </main>
