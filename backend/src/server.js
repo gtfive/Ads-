@@ -165,6 +165,8 @@ async function verifyGoogleIdToken(idToken, clientId, nonceHash) {
 }
 async function fetchOAuthProfile(provider, code, redirectUri, stateRow, config) {
   if (process.env.NODE_ENV === "test") {
+    const testVerifier = decryptOAuthVerifier(stateRow);
+    if (testVerifier.length < 43) throw new Error("OAuth test verifier was not encrypted correctly");
     return { id: `test-${provider}-${code}`, email: `${provider}-${code}@example.test`, name: "Mission Sky Test User", emailVerified: provider === "google" };
   }
   if (provider === "google") {
@@ -543,7 +545,6 @@ async function handler(req, res) {
         }
         oauthRedirect(res, "/learning/my-learning", null, cookie(result.token, SESSION_DAYS * 86400));
       } catch (error) {
-        if (process.env.NODE_ENV === "test") process.stderr.write(`OAuth test failure (${provider}): ${error.stack || error.message}\\n`);
         const safeCode = error.status === 409 ? "account_exists" : error.status === 403 ? "account_unavailable" : "oauth_failed";
         oauthRedirect(res, "/sign-in", safeCode);
       }
