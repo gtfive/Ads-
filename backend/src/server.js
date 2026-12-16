@@ -216,7 +216,8 @@ async function completeOAuthIdentity(provider, profile, intent, userId) {
   const collision = await pool.query("SELECT id FROM users WHERE email_normalized=lower(trim($1))", [profile.email]);
   if (collision.rowCount) throw Object.assign(new Error("An account already uses this email. Sign in with that account first, then link this provider."), { status: 409 });
   const userIdNew = randomUUID(), organizationId = randomUUID(), token = createSessionToken();
-  const fullName = (profile.name || "Mission Sky Member").trim().slice(0, 120) || "Mission Sky Member";
+  const candidateName = (profile.name || "Mission Sky Member").trim().slice(0, 120);
+  const fullName = candidateName.length >= 2 ? candidateName : "Mission Sky Member";
   const randomPasswordHash = await hashPassword(randomBytes(32).toString("base64url"));
   const created = await transaction(async (client) => {
     const user = await client.query(
@@ -454,21 +455,27 @@ async function handler(req, res) {
       const provider = oauthStartMatch[1];
       const config = oauthProviderConfig(provider);
       if (!config.clientId || !config.clientSecret) return json(res, 503, { error: "This sign-in provider is not configured yet.", requestId });
+      let redirectUri;
+      let encrypted;
+      try {
+        redirectUri = oauthCallbackUri(provider);
+        encrypted = encryptOAuthVerifier(randomBytes(32).toString("base64url"));
+      } catch {
+        return json(res, 503, { error: "Social sign-in is not configured on this server yet.", requestId });
+      }
       if (await authRateLimited(req, "oauth-start", provider, 10)) return json(res, 429, { error: "Too many sign-in attempts. Try again later.", requestId }, { "retry-after": "900" });
       const intent = url.searchParams.get("intent") === "link" ? "link" : "login";
       let current = null;
       if (intent === "link") current = await requireSession(req);
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
-      const verifier = randomBytes(32).toString("base64url");
-      const encrypted = encryptOAuthVerifier(verifier);
+      const verifier = decryptOAuthVerifier(encrypted);
       const stateId = randomUUID();
       await pool.query("DELETE FROM oauth_login_states WHERE expires_at<now() OR consumed_at IS NOT NULL");
       await pool.query(
         "INSERT INTO oauth_login_states(id,provider,intent,user_id,session_id,state_hash,nonce_hash,verifier_ciphertext,verifier_iv,verifier_tag,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now()+interval '10 minutes')",
         [stateId, provider, intent, current?.user_id || null, current?.session_id || null, sha256(state), sha256(nonce), encrypted.ciphertext, encrypted.iv, encrypted.tag],
       );
-      const redirectUri = oauthCallbackUri(provider);
       let authorization;
       if (provider === "google") {
         authorization = new URL("https://accounts.google.com/o/oauth2/v2/auth");
