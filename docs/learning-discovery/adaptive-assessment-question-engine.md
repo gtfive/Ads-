@@ -22,4 +22,4 @@ Replace the idea of forcing every learner through an identical long questionnair
 Existing assessment records and answer rows are preserved. Question assignments snapshot question versions so later edits do not silently alter an in-progress assessment. Rules must be deterministic, testable and explainable.
 
 ## Current implementation boundary
-This milestone adds the schema and product policy foundation only. It does not yet replace the current fixed question UI, activate adaptive selection in the API, or claim the consent gate is enforced. Server-side consent enforcement and the learner-facing consent screen remain required before any assessment questions are exposed.
+This milestone adds the schema and product policy foundation only. It does not yet replace the current fixed question UI or activate adaptive selection in the API. Server-side consent enforcement is implemented, and the learner-facing consent gate is now available; adaptive selection and question-bank activation remain future work.
