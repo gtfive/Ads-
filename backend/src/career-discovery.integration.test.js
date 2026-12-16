@@ -54,7 +54,7 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const invalidQuestion = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/FAKE`, { method: "PUT", headers, body: JSON.stringify({ answer: "invalid", isSkipped: false }) });
   assert.equal(invalidQuestion.status, 404);
 
-  for (let i = 1; i <= 80; i += 1) {
+  for (let i = 1; i <= 79; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
       method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: i % 4 }, isSkipped: false }),
     });
@@ -66,8 +66,17 @@ test("Career Discovery assessment saves privately, resumes, validates submission
       assert.equal(lowercaseAlias.status, 200);
     }
   }
-  const partialSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
-  assert.equal(partialSubmit.status, 409);
+  const belowMinimumSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
+  assert.equal(belowMinimumSubmit.status, 409);
+  const belowMinimumData = await belowMinimumSubmit.json();
+  assert.equal(belowMinimumData.answered, 79);
+  assert.equal(belowMinimumData.skipped, 0);
+  assert.match(belowMinimumData.error, /at least 80 questions/i);
+
+  const boundaryAnswer = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q080`, {
+    method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: 0 }, isSkipped: false }),
+  });
+  assert.equal(boundaryAnswer.status, 200);
 
   for (let i = 81; i <= 120; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
