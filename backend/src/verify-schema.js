@@ -15,7 +15,11 @@ const required = [
   "career_regions", "career_regional_trend_snapshots", "career_regional_trend_summaries",
   "career_assessment_question_bank", "career_assessment_question_rules",
   "career_assessment_question_assignments", "learning_freshness_reviews",
-  "career_recommendation_policies", "career_pathway_goal_eligibility",\n  "learning_resource_providers", "learning_resources", "learning_resource_provider_capabilities",\n  "learner_resource_enrollments", "learner_resource_progress", "learner_resource_notes",\n  "learning_resource_live_sessions", "learner_ad_preferences", "learning_ad_events",\n  "learning_resource_import_batches",
+  "career_recommendation_policies", "career_pathway_goal_eligibility",
+  "learning_resource_providers", "learning_resources", "learning_resource_provider_capabilities",
+  "learner_resource_enrollments", "learner_resource_progress", "learner_resource_notes",
+  "learning_resource_live_sessions", "learner_ad_preferences", "learning_ad_events",
+  "learning_resource_import_batches",
 ];
 
 try {
@@ -120,7 +124,15 @@ try {
     seededAssessmentQuestions: seededQuestions.rows[0].total,
   }) + "\n");
 
-  const resourceReviewGuardrails = await pool.query(\n    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",\n    [["learning_resources_published_requires_review_chk"]],\n  );\n  if (!resourceReviewGuardrails.rows.some((row) => row.conname === "learning_resources_published_requires_review_chk")) {\n    throw new Error("Resource publication must require verified human review and source evidence");\n  }\n\n  const freshnessGuardrails = await pool.query(
+  const resourceReviewGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learning_resources_published_requires_review_chk"]],
+  );
+  if (!resourceReviewGuardrails.rows.some((row) => row.conname === "learning_resources_published_requires_review_chk")) {
+    throw new Error("Resource publication must require verified human review and source evidence");
+  }
+
+  const freshnessGuardrails = await pool.query(
     "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
     [["learning_resources_verified_requires_terms_chk", "learning_tracks_current_requires_review_chk"]],
   );
