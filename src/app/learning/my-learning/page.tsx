@@ -138,6 +138,10 @@ export default function MyLearningPage() {
               <p className="text-[9px] font-extrabold tracking-[.18em] text-blue-700">ACCOUNT SECURITY</p>
               <h2 className="mt-2 text-lg font-extrabold">Enable phone sign-in</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">Verify your mobile number once. After linking, you can use it to sign in with a one-time code.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a href="/api/v1/auth/oauth/google?intent=link" className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Google sign-in</a>
+                <a href="/api/v1/auth/oauth/facebook?intent=link" className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Facebook sign-in</a>
+              </div>
               <form onSubmit={phoneOtpSent ? handlePhoneLink : handlePhoneSend} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="block"><span className="text-[10px] font-bold text-slate-600">Mobile number</span><input type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>
                 {phoneOtpSent && <label className="block"><span className="text-[10px] font-bold text-slate-600">Six-digit code</span><input type="text" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} value={phoneOtp} onChange={(event) => setPhoneOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter code" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>}
