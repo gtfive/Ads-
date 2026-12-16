@@ -8,6 +8,9 @@ const PORT = Number(process.env.PORT || 8080);
 const COOKIE = process.env.SESSION_COOKIE_NAME || "ads_session";
 const SESSION_DAYS = 14;
 const MAX_BODY = 32 * 1024;
+const ASSESSMENT_TERMS_VERSION = "2026-12-16-v1";
+const ASSESSMENT_PRIVACY_VERSION = "2026-12-16-v1";
+const ASSESSMENT_ACKNOWLEDGEMENT_VERSION = "assessment-consent-v1";
 const origins = new Set((process.env.ALLOWED_ORIGINS || "").split(",").map((v) => v.trim()).filter(Boolean));
 
 function json(res, status, body, headers = {}) {
@@ -287,6 +290,24 @@ async function requireSession(req) {
   const current = await session(req);
   if (!current) throw Object.assign(new Error("Authentication required"), { status: 401 });
   return current;
+}
+async function hasCurrentAssessmentConsent(userId) {
+  const result = await pool.query(
+    `SELECT 1 FROM learner_assessment_consents
+     WHERE user_id=$1 AND terms_version=$2 AND privacy_notice_version=$3
+       AND acknowledgement_version=$4 AND accepted=true
+     ORDER BY accepted_at DESC LIMIT 1`,
+    [userId, ASSESSMENT_TERMS_VERSION, ASSESSMENT_PRIVACY_VERSION, ASSESSMENT_ACKNOWLEDGEMENT_VERSION],
+  );
+  return result.rowCount > 0;
+}
+function assessmentConsentRequired(res, requestId) {
+  return json(res, 403, {
+    error: "Review and accept the current Terms & Conditions and Privacy Notice before continuing.",
+    code: "ASSESSMENT_CONSENT_REQUIRED",
+    consent: { termsVersion: ASSESSMENT_TERMS_VERSION, privacyNoticeVersion: ASSESSMENT_PRIVACY_VERSION, acknowledgementVersion: ASSESSMENT_ACKNOWLEDGEMENT_VERSION },
+    requestId,
+  });
 }
 async function orgRole(userId, orgId) {
   if (!validUuid(orgId)) return null;
@@ -1109,6 +1130,42 @@ async function handler(req, res) {
     }
 
 
+    // Assessment consent is version-specific; a material document update requires fresh acceptance.
+    if (method === "GET" && url.pathname === "/v1/career-discovery/consent") {
+      const current = await requireSession(req);
+      const accepted = await hasCurrentAssessmentConsent(current.user_id);
+      return json(res, 200, {
+        accepted,
+        versions: { termsVersion: ASSESSMENT_TERMS_VERSION, privacyNoticeVersion: ASSESSMENT_PRIVACY_VERSION, acknowledgementVersion: ASSESSMENT_ACKNOWLEDGEMENT_VERSION },
+        documents: { terms: "/legal/assessment-terms", privacy: "/legal/assessment-privacy" },
+      });
+    }
+
+    if (method === "POST" && url.pathname === "/v1/career-discovery/consent") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      const locale = typeof input.locale === "string" && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(input.locale) ? input.locale : "en";
+      if (input.accepted !== true || input.termsVersion !== ASSESSMENT_TERMS_VERSION ||
+          input.privacyNoticeVersion !== ASSESSMENT_PRIVACY_VERSION ||
+          input.acknowledgementVersion !== ASSESSMENT_ACKNOWLEDGEMENT_VERSION) {
+        return json(res, 400, { error: "Explicit acceptance of the current document versions is required.", code: "INVALID_CONSENT", requestId });
+      }
+      const saved = await pool.query(
+        `INSERT INTO learner_assessment_consents(user_id,terms_version,privacy_notice_version,acknowledgement_version,accepted,locale)
+         VALUES($1,$2,$3,$4,true,$5)
+         ON CONFLICT(user_id,terms_version,privacy_notice_version,acknowledgement_version) DO NOTHING
+         RETURNING accepted_at AS "acceptedAt"`,
+        [current.user_id, ASSESSMENT_TERMS_VERSION, ASSESSMENT_PRIVACY_VERSION, ASSESSMENT_ACKNOWLEDGEMENT_VERSION, locale],
+      );
+      const existing = saved.rowCount ? saved.rows[0] : (await pool.query(
+        `SELECT accepted_at AS "acceptedAt" FROM learner_assessment_consents
+         WHERE user_id=$1 AND terms_version=$2 AND privacy_notice_version=$3 AND acknowledgement_version=$4`,
+        [current.user_id, ASSESSMENT_TERMS_VERSION, ASSESSMENT_PRIVACY_VERSION, ASSESSMENT_ACKNOWLEDGEMENT_VERSION],
+      )).rows[0];
+      return json(res, 200, { accepted: true, acceptedAt: existing.acceptedAt, versions: { termsVersion: ASSESSMENT_TERMS_VERSION, privacyNoticeVersion: ASSESSMENT_PRIVACY_VERSION, acknowledgementVersion: ASSESSMENT_ACKNOWLEDGEMENT_VERSION } });
+    }
+
     // Career Discovery: private, resumable assessment answers. The server owns the 120-question policy.
     if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
       assertSameOrigin(req);
@@ -1127,6 +1184,7 @@ async function handler(req, res) {
 
     if (method === "GET" && url.pathname === "/v1/career-discovery/assessments/current") {
       const current = await requireSession(req);
+      if (!(await hasCurrentAssessmentConsent(current.user_id))) return assessmentConsentRequired(res, requestId);
       const result = await pool.query(
         "SELECT id,status,total_questions AS \"totalQuestions\",submitted_at AS \"submittedAt\",result,created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
         [current.user_id],
@@ -1144,6 +1202,7 @@ async function handler(req, res) {
     if (method === "PUT" && careerAnswerMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
+      if (!(await hasCurrentAssessmentConsent(current.user_id))) return assessmentConsentRequired(res, requestId);
       const input = await body(req);
       const questionId = careerAnswerMatch[2].toUpperCase();
       if (typeof input.isSkipped !== "boolean") return json(res, 400, { error: "isSkipped must be a boolean.", requestId });
@@ -1188,6 +1247,7 @@ async function handler(req, res) {
     if (method === "POST" && careerSubmitMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
+      if (!(await hasCurrentAssessmentConsent(current.user_id))) return assessmentConsentRequired(res, requestId);
       const submitted = await transaction(async (client) => {
         const assessment = await client.query(
           "SELECT id,status,total_questions FROM career_assessments WHERE id=$1 AND user_id=$2 FOR UPDATE",
