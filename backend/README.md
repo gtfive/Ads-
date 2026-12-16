@@ -62,3 +62,12 @@ The integration test `backend/src/learning.integration.test.js` covers admin pub
 - Configure `PHONE_OTP_PEPPER` with a unique random secret of at least 32 characters and configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` in the private server environment. These values are never stored in source control.
 - Codes are limited to five verification attempts, have a 60-second resend cooldown, and authentication routes use hashed persistent rate-limit keys. Test mode uses a fixed test-only code and never sends SMS; production does not return OTP values.
 - Production SMS delivery is not active until the owner configures valid Twilio credentials and tests delivery from the deployed API.
+
+
+## Google and Facebook sign-in
+- The browser starts OAuth through `GET /v1/auth/oauth/google` or `GET /v1/auth/oauth/facebook`; callbacks return to `/api/v1/auth/oauth/{provider}/callback` on the frontend origin and are forwarded to the API.
+- Google uses authorization code flow, PKCE S256, a one-time state, nonce validation, and Google JWKS signature verification. Facebook uses authorization code flow and one-time state before fetching the minimal profile fields needed for account sign-in.
+- Provider identities are stored as provider subject IDs; access tokens are not persisted. Existing email/password accounts are not silently linked by matching email. Sign in to the existing account and explicitly link the provider from the account dashboard.
+- Linking is bound to the initiating account session and OAuth state is one-time and expires after ten minutes. The state verifier is encrypted with AES-256-GCM at rest.
+- Configure `APP_BASE_URL`, `OAUTH_STATE_ENCRYPTION_KEY` (base64-encoded 32 random bytes), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `FACEBOOK_OAUTH_APP_ID`, and `FACEBOOK_OAUTH_APP_SECRET` in the private API environment. Register these exact redirect URIs with the providers: `APP_BASE_URL/api/v1/auth/oauth/google/callback` and `APP_BASE_URL/api/v1/auth/oauth/facebook/callback`.
+- Facebook API version is configurable with `FACEBOOK_GRAPH_VERSION`. No provider credentials or secrets are included in source control. Social sign-in is unavailable until real provider credentials and exact redirect URLs are configured.
