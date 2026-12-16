@@ -51,6 +51,8 @@ test("Career Discovery assessment saves privately, resumes, validates submission
 
   const tooEarly = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
   assert.equal(tooEarly.status, 409);
+  const invalidQuestion = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/FAKE`, { method: "PUT", headers, body: JSON.stringify({ answer: "invalid", isSkipped: false }) });
+  assert.equal(invalidQuestion.status, 404);
 
   for (let i = 1; i <= 80; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
@@ -58,6 +60,9 @@ test("Career Discovery assessment saves privately, resumes, validates submission
     });
     assert.equal(saved.status, 200);
   }
+  const partialSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
+  assert.equal(partialSubmit.status, 409);
+
   for (let i = 81; i <= 120; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
       method: "PUT", headers, body: JSON.stringify({ isSkipped: true }),
