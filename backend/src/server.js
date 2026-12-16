@@ -301,6 +301,84 @@ async function hasCurrentAssessmentConsent(userId) {
   );
   return result.rowCount > 0;
 }
+const QUESTION_DIMENSION_PRIORITY = {
+  employment: ["technical","analytical","people","practical","communication","business","research","leadership","design","helping","creative","independent"],
+  entrepreneurship: ["business","leadership","communication","analytical","creative","design","technical","independent","research","people","practical","helping"],
+  freelancing: ["independent","communication","creative","technical","business","design","leadership","analytical","research","practical","people","helping"],
+  creator_digital_business: ["communication","creative","design","business","leadership","independent","technical","research","people","analytical","helping","practical"],
+  investing_trading_education: ["analytical","research","independent","business","technical","communication","leadership","creative","design","people","helping","practical"],
+  research_innovation: ["research","analytical","technical","creative","design","independent","communication","business","leadership","people","helping","practical"],
+  public_service: ["helping","people","communication","leadership","analytical","research","practical","business","creative","technical","design","independent"],
+  skilled_trade_services: ["practical","technical","independent","analytical","leadership","communication","business","design","people","research","creative","helping"],
+  social_impact: ["helping","people","communication","leadership","research","practical","creative","business","analytical","design","technical","independent"],
+  exploring: [],
+};
+
+async function ensureAssessmentQuestionAssignments(client, assessmentId, userId) {
+  const existing = await client.query(
+    "SELECT COUNT(*)::int AS total FROM career_assessment_question_assignments WHERE assessment_id=$1",
+    [assessmentId],
+  );
+  if (existing.rows[0].total === 120) return;
+  if (existing.rows[0].total !== 0) throw new Error("Assessment question assignment snapshot is incomplete.");
+  const context = await client.query(
+    "SELECT primary_goal,preferred_languages FROM learner_learning_contexts WHERE user_id=$1",
+    [userId],
+  );
+  const primaryGoal = context.rows[0]?.primary_goal || "exploring";
+  const preferredLanguages = context.rows[0]?.preferred_languages || ["en"];
+  const localeResult = await client.query(
+    `SELECT locale FROM career_assessment_question_bank
+      WHERE is_active=true AND locale=ANY($1::text[])
+      GROUP BY locale
+      ORDER BY MIN(array_position($1::text[],locale)) LIMIT 1`,
+    [preferredLanguages],
+  );
+  const locale = localeResult.rows[0]?.locale || "en";
+  const dimensions = QUESTION_DIMENSION_PRIORITY[primaryGoal] || [];
+  const inserted = await client.query(
+    `WITH selected AS (
+       SELECT question_key,question_version,locale,dimension_key,display_order,
+              ROW_NUMBER() OVER (
+                ORDER BY
+                  CASE WHEN cardinality($4::text[])=0 THEN display_order
+                       WHEN dimension_key=ANY($4::text[]) THEN array_position($4::text[],dimension_key)
+                       ELSE 100 END,
+                  display_order,question_key
+              ) AS sequence_number
+       FROM career_assessment_question_bank
+       WHERE is_active=true AND locale=$3
+         AND effective_from<=now() AND (effective_until IS NULL OR effective_until>now())
+         AND (eligible_goal_types='[]'::jsonb OR eligible_goal_types ? $2)
+     )
+     INSERT INTO career_assessment_question_assignments(
+       assessment_id,question_key,question_version,locale,sequence_number,selection_reason
+     )
+     SELECT $1,question_key,question_version,locale,sequence_number,
+            CASE WHEN $2='exploring' THEN 'Baseline exploratory sequence'
+                 ELSE 'Goal-aligned sequence for ' || $2 || '; prioritised dimension ' || dimension_key END
+     FROM selected ORDER BY sequence_number
+     RETURNING question_key`,
+    [assessmentId,primaryGoal,locale,dimensions],
+  );
+  if (inserted.rowCount !== 120) throw new Error(`Expected 120 active assessment questions; assigned ${inserted.rowCount}.`);
+}
+
+async function loadAssessmentQuestions(client, assessmentId) {
+  const result = await client.query(
+    `SELECT a.question_key AS "questionKey",a.question_version AS "questionVersion",
+       a.locale,a.sequence_number AS "sequenceNumber",a.selection_reason AS "selectionReason",
+       q.section_key AS "section",q.dimension_key AS "dimension",q.prompt,q.help_text AS "helpText",
+       q.options,a.question_key AS "questionId",q.allow_skip AS "allowSkip"
+     FROM career_assessment_question_assignments a
+     JOIN career_assessment_question_bank q
+       ON q.question_key=a.question_key AND q.question_version=a.question_version AND q.locale=a.locale
+     WHERE a.assessment_id=$1 ORDER BY a.sequence_number`,
+    [assessmentId],
+  );
+  return result.rows;
+}
+
 function assessmentConsentRequired(res, requestId) {
   return json(res, 403, {
     error: "Review and accept the current Terms & Conditions and Privacy Notice before continuing.",
@@ -1263,16 +1341,23 @@ async function handler(req, res) {
       assertSameOrigin(req);
       const current = await requireSession(req);
       if (!(await hasCurrentAssessmentConsent(current.user_id))) return assessmentConsentRequired(res, requestId);
-      const existing = await pool.query(
-        "SELECT id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 AND status='draft' ORDER BY created_at DESC LIMIT 1",
-        [current.user_id],
-      );
-      if (existing.rowCount) return json(res, 200, { assessment: existing.rows[0], resumed: true });
-      const created = await pool.query(
-        "INSERT INTO career_assessments(id,user_id) VALUES($1,$2) RETURNING id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\"",
-        [randomUUID(), current.user_id],
-      );
-      return json(res, 201, { assessment: created.rows[0], resumed: false });
+      const started = await transaction(async (client) => {
+        const existing = await client.query(
+          "SELECT id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 AND status='draft' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+          [current.user_id],
+        );
+        if (existing.rowCount) {
+          await ensureAssessmentQuestionAssignments(client,existing.rows[0].id,current.user_id);
+          return { assessment: existing.rows[0], resumed: true };
+        }
+        const created = await client.query(
+          "INSERT INTO career_assessments(id,user_id) VALUES($1,$2) RETURNING id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\"",
+          [randomUUID(),current.user_id],
+        );
+        await ensureAssessmentQuestionAssignments(client,created.rows[0].id,current.user_id);
+        return { assessment: created.rows[0], resumed: false };
+      });
+      return json(res, started.resumed ? 200 : 201, started);
     }
 
     if (method === "GET" && url.pathname === "/v1/career-discovery/assessments/current") {
@@ -1288,7 +1373,8 @@ async function handler(req, res) {
         "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\",updated_at AS \"updatedAt\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
         [assessment.id],
       );
-      return json(res, 200, { assessment, answers: answers.rows });
+      const questions = await loadAssessmentQuestions(pool,assessment.id);
+      return json(res, 200, { assessment, answers: answers.rows, questions });
     }
 
     const careerAnswerMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/answers\/(Q(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120))$/i);
@@ -1313,6 +1399,11 @@ async function handler(req, res) {
           [careerAnswerMatch[1], current.user_id],
         );
         if (!assessment.rowCount) return { error: "not_found" };
+        const assignedQuestion = await client.query(
+          "SELECT 1 FROM career_assessment_question_assignments WHERE assessment_id=$1 AND question_key=$2",
+          [careerAnswerMatch[1],questionId],
+        );
+        if (!assignedQuestion.rowCount) return { error: "unassigned" };
         const existingAnswer = await client.query(
           "SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1 AND question_id=$2",
           [careerAnswerMatch[1], questionId],
@@ -1332,6 +1423,7 @@ async function handler(req, res) {
         return counts.rows[0];
       });
       if (saved.error === "not_found") return json(res, 404, { error: "Draft assessment not found.", requestId });
+      if (saved.error === "unassigned") return json(res, 400, { error: "This question is not assigned to the assessment.", code: "QUESTION_NOT_ASSIGNED", requestId });
       if (saved.error === "limit") return json(res, 409, { error: "The assessment already contains the maximum number of question responses.", requestId });
       return json(res, 200, { saved: true, counts: saved });
     }
