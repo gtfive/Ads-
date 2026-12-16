@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type LoginMethod = "email" | "phone";
 
@@ -17,6 +17,21 @@ export default function SignInPage() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("authError");
+    if (!code) return;
+    const messages: Record<string, string> = {
+      account_exists: "An account already uses this email. Sign in with that account, then link Google or Facebook from your dashboard.",
+      account_unavailable: "This account is currently unavailable. Please contact support.",
+      oauth_cancelled: "Sign-in was cancelled. You can try again.",
+      oauth_state_expired: "That sign-in attempt expired. Please try again.",
+      oauth_session_changed: "Your account session changed during provider linking. Please sign in and try again.",
+      oauth_failed: "Social sign-in could not be completed. Please try again.",
+    };
+    setError(messages[code] || "Social sign-in could not be completed. Please try again.");
+  }, []);
+
 
   async function readError(response: Response, fallback: string) {
     const payload = await response.json().catch(() => null);
