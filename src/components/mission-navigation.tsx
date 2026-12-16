@@ -5,30 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 const primary = [
-  { label: "Home", href: "/" },
-  { label: "Products", href: "/products" },
-  { label: "Learning Discovery", href: "/learning" },
-  { label: "AI Studio", href: "/ai-studio" },
-  { label: "AI Assistant", href: "/ai-assistant" },
-  { label: "API & Integrations", href: "/integrations" },
-  { label: "Marketplace", href: "/marketplace" },
-  { label: "Business Solutions", href: "/business-solutions" },
-  { label: "Developers", href: "/developers" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Help & Support", href: "/support" },
+  { label: "Home", href: "/ads" },
+  { label: "Ads Management", href: "/ads" },
+  { label: "AI Tools", href: "/ai-tools" },
+  { label: "Data Analytics", href: "/analytics" },
+  { label: "Business Recommendations", href: "/business-recommendations" },
+  { label: "Business Operations", href: "/business-operations" },
+  { label: "Learning Discovery", href: "/career-discovery" },
 ];
-
 const contextual: Record<string, { label: string; href: string }[]> = {
-  products: [{label:"All products",href:"/products"},{label:"Learning Discovery",href:"/learning"},{label:"AI Studio",href:"/ai-studio"},{label:"AI Assistant",href:"/ai-assistant"}],
-  learning: [{label:"Overview",href:"/learning"},{label:"Explore paths",href:"/learning/explore-paths"},{label:"My learning",href:"/learning/my-learning"},{label:"Projects",href:"/learning/projects"},{label:"Skill assessment",href:"/learning/skill-assessment"},{label:"Certificates",href:"/learning/certificates"},{label:"Resources",href:"/learning/resources"}],
-  "ai-studio": [{label:"Studio overview",href:"/ai-studio"},{label:"Image tools",href:"/ai-studio/image-tools"},{label:"Video tools",href:"/ai-studio/video-tools"},{label:"Writing",href:"/ai-studio/writing"},{label:"Design",href:"/ai-studio/design"},{label:"My creations",href:"/ai-studio/my-creations"},{label:"Templates",href:"/ai-studio/templates"}],
-  "ai-assistant": [{label:"Assistant home",href:"/ai-assistant"},{label:"New conversation",href:"/ai-assistant/new-chat"},{label:"History",href:"/ai-assistant/history"},{label:"Knowledge base",href:"/ai-assistant/knowledge-base"},{label:"Knowledge Engine",href:"/ai-assistant/knowledge-engine"},{label:"Model Studio",href:"/ai-assistant/model-studio"},{label:"Memory Workspace",href:"/ai-assistant/memory-workspace"},{label:"Preferences",href:"/ai-assistant/preferences"}],
-  integrations: [{label:"Overview",href:"/integrations"},{label:"API keys",href:"/integrations/api-keys"},{label:"Connected apps",href:"/integrations/connected-apps"},{label:"Webhooks",href:"/integrations/webhooks"},{label:"Documentation",href:"/integrations/documentation"}],
-  marketplace: [{label:"Discover",href:"/marketplace"},{label:"AI tools",href:"/marketplace/ai-tools"},{label:"Templates",href:"/marketplace/templates"},{label:"Extensions",href:"/marketplace/extensions"},{label:"My library",href:"/marketplace/my-library"}],
-  "business-solutions": [{label:"Overview",href:"/business-solutions"},{label:"For teams",href:"/business-solutions/teams"},{label:"For agencies",href:"/business-solutions/agencies"},{label:"Enterprise",href:"/business-solutions/enterprise"},{label:"Contact sales",href:"/business-solutions/contact-sales"}],
-  developers: [{label:"Developer home",href:"/developers"},{label:"Documentation",href:"/developers/documentation"},{label:"API reference",href:"/developers/api-reference"},{label:"SDKs",href:"/developers/sdks"},{label:"Changelog",href:"/developers/changelog"}],
-  pricing: [{label:"Plans",href:"/pricing"},{label:"Compare plans",href:"/pricing/compare-plans"},{label:"Billing FAQ",href:"/pricing/billing-faq"}],
-  support: [{label:"Help center",href:"/support"},{label:"Getting started",href:"/support/getting-started"},{label:"Contact support",href:"/support/contact"},{label:"System status",href:"/support/system-status"},{label:"FAQs",href:"/support/faqs"}],
+  "career-discovery": [{label:"Start assessment",href:"/career-discovery"},{label:"Learning resources",href:"/learning/resources"},{label:"Explore learning paths",href:"/learning"}],
 };
 
 export function MissionNavigation() {
@@ -36,23 +22,8 @@ export function MissionNavigation() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const section = pathname.split("/").filter(Boolean)[0] || "home";
-  if (pathname === "/") return null;
-  const isAds = section === "ads" || ["campaigns","accounts","analytics","reports","organization","notifications","profile"].includes(section);
-  if (isAds) return null;
-  const links = contextual[section];
-  const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
-  return (
-    <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur">
-      <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-6">
-        <button type="button" onClick={() => router.back()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50" aria-label="Go back"><span aria-hidden="true">←</span><span className="hidden sm:inline">Back</span></button>
-        <Link href="/" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700"><span aria-hidden="true">⌂</span> Home</Link>
-        <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
-          {primary.filter((item) => item.href !== "/").map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ${active(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>{item.label}</Link>)}
-        </div>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open ? "Close" : "Menu"} <span aria-hidden="true">{open ? "×" : "☰"}</span></button>
-      </div>
-      {open && <nav aria-label="Mobile product navigation" className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-blue-50 text-blue-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}</nav>}
-      {links && <nav aria-label={section + " section navigation"} className="border-t border-slate-100 bg-slate-50/80"><div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6">{links.map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${active(item.href) ? "bg-white text-blue-800 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}</div></nav>}
-    </div>
-  );
+  const workspaceSections = ["ads","ai-tools","analytics","business-recommendations","business-operations","accounts","reports","organization","notifications","profile"];
+  if (workspaceSections.includes(section)) return null;
+  const active = (href: string) => href === "/ads" ? pathname === "/" || pathname === "/ads" : pathname === href || pathname.startsWith(href + "/");
+  return <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur"><div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-6"><button type="button" onClick={()=>router.back()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50" aria-label="Go back"><span aria-hidden="true">←</span><span className="hidden sm:inline">Back</span></button><Link href="/ads" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700"><span aria-hidden="true">⌂</span> Workspace Home</Link><div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">{primary.slice(1).map(item=><Link key={item.href} href={item.href} className={"whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold "+(active(item.href)?"bg-blue-50 text-blue-800":"text-slate-500 hover:bg-slate-50")}>{item.label}</Link>)}</div><button type="button" onClick={()=>setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open?"Close":"Menu"} <span aria-hidden="true">{open?"×":"☰"}</span></button></div>{open&&<nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-1 border-t border-slate-100 p-3 lg:hidden">{primary.map(item=><Link key={item.href} onClick={()=>setOpen(false)} href={item.href} className="rounded-lg bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-700">{item.label}</Link>)}</nav>}{contextual[section]&&<nav aria-label="Learning Discovery navigation" className="border-t border-slate-100 bg-slate-50/80"><div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6">{contextual[section].map(item=><Link key={item.href} href={item.href} className="whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-white">{item.label}</Link>)}</div></nav>}</div>;
 }
