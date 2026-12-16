@@ -49,6 +49,57 @@ try {
   const missing = result.rows.filter((row) => !row.exists).map((row) => row.name);
   if (missing.length) throw new Error("Missing database tables: " + missing.join(", "));
   process.stdout.write(JSON.stringify({ event: "schema_verified", tables: required.length }) + "\n");
+
+  const requiredSourceColumns = [
+    "access_method",
+    "data_format",
+    "pathway_coverage",
+    "coverage_notes",
+    "terms_url",
+    "terms_review_status",
+    "terms_reviewed_at",
+    "last_successful_fetch_at",
+    "last_fetch_status",
+    "source_quality_notes",
+  ];
+  const sourceColumns = await pool.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'career_intelligence_sources' AND column_name = ANY($1::text[])",
+    [requiredSourceColumns],
+  );
+  const presentSourceColumns = new Set(sourceColumns.rows.map((row) => row.column_name));
+  const missingSourceColumns = requiredSourceColumns.filter((name) => !presentSourceColumns.has(name));
+  if (missingSourceColumns.length) {
+    throw new Error("Missing source governance columns: " + missingSourceColumns.join(", "));
+  }
+  process.stdout.write(JSON.stringify({ event: "source_governance_columns_verified", columns: requiredSourceColumns.length }) + "\n");
+
+  const requiredSourceKeys = [
+    "india_mospi_plfs_api",
+    "india_ncs_occupation_shortage_index",
+    "india_plfs_microdata_catalog",
+    "global_ilostat",
+    "global_oecd_employment_database",
+    "india_msde_future_skills_report",
+    "india_startup_india_portal",
+    "india_udyam_msme_factsheet",
+    "india_sebi_investor_education",
+    "global_wef_future_of_jobs",
+  ];
+  const sources = await pool.query(
+    "SELECT source_key, terms_review_status FROM career_intelligence_sources WHERE source_key = ANY($1::text[])",
+    [requiredSourceKeys],
+  );
+  const sourceByKey = new Map(sources.rows.map((row) => [row.source_key, row]));
+  const missingSources = requiredSourceKeys.filter((key) => !sourceByKey.has(key));
+  if (missingSources.length) throw new Error("Missing seeded intelligence sources: " + missingSources.join(", "));
+  const unexpectedlyApproved = sources.rows
+    .filter((row) => row.terms_review_status === "verified")
+    .map((row) => row.source_key);
+  if (unexpectedlyApproved.length) {
+    throw new Error("Seeded sources must not be marked terms-verified without review: " + unexpectedlyApproved.join(", "));
+  }
+  process.stdout.write(JSON.stringify({ event: "intelligence_source_catalog_verified", sources: requiredSourceKeys.length }) + "\n");
+
   const requiredConstraints = [
     "campaigns_account_same_org_fk",
     "ad_groups_campaign_same_org_fk",

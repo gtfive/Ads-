@@ -1,0 +1,130 @@
+-- Milestone 45: vetted source catalogue and source-governance metadata.
+-- No source is treated as reusable/API-authorized until its terms are reviewed.
+
+ALTER TABLE career_intelligence_sources
+  ADD COLUMN access_method TEXT NOT NULL DEFAULT 'manual_review'
+    CHECK (access_method IN ('api','download','dashboard','publication','educational_resource','manual_review')),
+  ADD COLUMN data_format JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN pathway_coverage JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN coverage_notes TEXT,
+  ADD COLUMN terms_url TEXT,
+  ADD COLUMN terms_review_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (terms_review_status IN ('pending','verified','restricted','unknown')),
+  ADD COLUMN terms_reviewed_at TIMESTAMPTZ,
+  ADD COLUMN last_successful_fetch_at TIMESTAMPTZ,
+  ADD COLUMN last_fetch_status TEXT NOT NULL DEFAULT 'not_started'
+    CHECK (last_fetch_status IN ('not_started','success','partial','failed','manual_only')),
+  ADD COLUMN source_quality_notes TEXT,
+  ADD CONSTRAINT career_intelligence_source_terms_review_check
+    CHECK (terms_review_status <> 'verified' OR terms_reviewed_at IS NOT NULL);
+
+INSERT INTO career_intelligence_sources
+  (source_key, publisher, source_type, base_url, geography_scope, trust_tier,
+   refresh_interval_days, licence_notes, access_method, data_format,
+   pathway_coverage, coverage_notes, terms_url, terms_review_status,
+   last_fetch_status, source_quality_notes)
+VALUES
+  ('india_mospi_plfs_api', 'Ministry of Statistics and Programme Implementation (MoSPI)',
+   'government', 'https://api.mospi.gov.in/plfs', 'IN', 1, 30,
+   'Official API documentation is discoverable; reuse, rate limits and attribution terms must be reviewed before automated ingestion.',
+   'api', '["JSON","OpenAPI"]'::jsonb,
+   '["employment","skilled_trade_services","entrepreneurship"]'::jsonb,
+   'Official labour force indicators; interpret survey estimates at their published geographic and time resolution. Not a direct measure of business success or freelance earnings.',
+   'https://api.mospi.gov.in/plfs', 'pending', 'not_started',
+   'Primary national statistical source. Preserve survey period, methodology version, sample limitations and geography with every observation.'),
+
+  ('india_ncs_occupation_shortage_index', 'Directorate General of Employment / National Career Service',
+   'government', 'https://ncs.gov.in/assets/dashboards/district-wise-osi-dashboard.html', 'IN', 1, 90,
+   'Dashboard is publicly viewable; automated extraction and redistribution permissions require review.',
+   'dashboard', '["HTML","CSV upload supported by dashboard"]'::jsonb,
+   '["employment","skilled_trade_services"]'::jsonb,
+   'District and quarter relative occupation shortage/surplus index based on PLFS/NCO-2015. Relative within district-quarter; not absolute vacancy counts and not evidence about entrepreneurship demand.',
+   'https://ncs.gov.in/assets/dashboards/district-wise-osi-dashboard.html', 'pending', 'manual_only',
+   'Do not compare raw index values across districts or label an occupation obsolete from this index alone.'),
+
+  ('india_plfs_microdata_catalog', 'MoSPI / National Sample Survey Office',
+   'government', 'https://microdata.gov.in/NADA/index.php/catalog/PLFS', 'IN', 1, 90,
+   'Public-use catalogue is available; each dataset file has its own access and use conditions that must be checked.',
+   'download', '["Catalogue metadata","Public-use microdata"]'::jsonb,
+   '["employment","entrepreneurship","skilled_trade_services"]'::jsonb,
+   'Unit-level survey data and metadata. Requires statistical expertise, weighting and disclosure-safe aggregation; not suitable for naive individual-level inference.',
+   'https://microdata.gov.in/NADA/index.php/catalog/PLFS', 'pending', 'not_started',
+   'Keep survey design, weights, definitions and release vintage. Do not infer district-level estimates where sample sizes do not support them.'),
+
+  ('global_ilostat', 'International Labour Organization (ILO)',
+   'research', 'https://ilostat.ilo.org/data/', 'GLOBAL', 1, 90,
+   'Public data and web service are available; confirm dataset-specific licensing, attribution and API terms before reuse.',
+   'api', '["ILOSTAT web service","CSV","Data explorer"]'::jsonb,
+   '["employment","skilled_trade_services","entrepreneurship"]'::jsonb,
+   'Harmonized international labour statistics; country and regional comparability depends on indicator, source survey and modelled-estimate metadata.',
+   'https://ilostat.ilo.org/data/', 'pending', 'not_started',
+   'Retain indicator definitions, reference period, country coverage and modelled-versus-observed status.'),
+
+  ('global_oecd_employment_database', 'Organisation for Economic Co-operation and Development (OECD)',
+   'research', 'https://www.oecd.org/en/data/datasets/oecd-employment-database.html', 'GLOBAL', 2, 180,
+   'Dataset access is public; reuse and redistribution conditions must be checked for the selected series.',
+   'download', '["OECD dataset","Statistical annex"]'::jsonb,
+   '["employment","skilled_trade_services"]'::jsonb,
+   'Strong comparative coverage for OECD members and selected non-members; not a substitute for India district-level evidence.',
+   'https://www.oecd.org/en/data/datasets/oecd-employment-database.html', 'pending', 'not_started',
+   'Use only for supported countries and indicators; do not extrapolate OECD trends to unsupported geographies.'),
+
+  ('india_msde_future_skills_report', 'Ministry of Skill Development and Entrepreneurship (MSDE)',
+   'government', 'https://www.msde.gov.in/static/uploads/2025/07/6a62ad4129b524c392ed1450393804f4.pdf', 'IN', 1, 365,
+   'Government report is publicly accessible; confirm document reuse and attribution requirements before republishing excerpts or derived datasets.',
+   'publication', '["PDF"]'::jsonb,
+   '["employment","entrepreneurship","skilled_trade_services","research_innovation"]'::jsonb,
+   'Sector and skill anticipation context; report findings have a defined publication period and must not be presented as live vacancies.',
+   'https://www.msde.gov.in/static/uploads/2025/07/6a62ad4129b524c392ed1450393804f4.pdf', 'pending', 'manual_only',
+   'Treat projections as scenarios and dated research, not guaranteed job or income forecasts.'),
+
+  ('india_startup_india_portal', 'Department for Promotion of Industry and Internal Trade (DPIIT) / Startup India',
+   'government', 'https://www.startupindia.gov.in/', 'IN', 1, 90,
+   'Public portal pages are viewable; startup data access, reuse and redistribution conditions require review.',
+   'dashboard', '["HTML","Portal dashboard"]'::jsonb,
+   '["entrepreneurship","research_innovation","social_impact"]'::jsonb,
+   'Startup recognition and ecosystem programmes indicate formal startup activity and support; they do not measure startup survival, profitability or an individual idea’s viability.',
+   'https://www.startupindia.gov.in/content/sih/en/startupgov/startup_recognition_page.html', 'pending', 'manual_only',
+   'Never infer founder success rates or expected returns from recognition counts alone.'),
+
+  ('india_udyam_msme_factsheet', 'Ministry of Micro, Small and Medium Enterprises (MSME)',
+   'government', 'https://udyamregistration.gov.in/', 'IN', 1, 30,
+   'Official factsheet is publicly viewable; automated extraction and reuse terms require review.',
+   'dashboard', '["HTML","Factsheet dashboard"]'::jsonb,
+   '["entrepreneurship","skilled_trade_services"]'::jsonb,
+   'MSME registration and reported employment are ecosystem indicators; registrations are not equivalent to active businesses, profitability or local unmet demand.',
+   'https://udyamregistration.gov.in/', 'pending', 'manual_only',
+   'Store factsheet date and distinguish Udyam from Udyam Assist Platform (UAP) counts.'),
+
+  ('india_sebi_investor_education', 'Securities and Exchange Board of India (SEBI)',
+   'government', 'https://investor.sebi.gov.in/', 'IN', 1, 180,
+   'Investor education content is publicly accessible; confirm reuse conditions before reproducing materials.',
+   'educational_resource', '["HTML","PDF","Video"]'::jsonb,
+   '["investing_trading_education"]'::jsonb,
+   'Use for investor education, risk, due diligence and regulatory awareness; it is not a signal of trading profitability or a recommendation to trade.',
+   'https://investor.sebi.gov.in/', 'pending', 'manual_only',
+   'Trading/investing education must include risk, capital-loss possibility and regulated-market safeguards.'),
+
+  ('global_wef_future_of_jobs', 'World Economic Forum',
+   'industry_report', 'https://www.weforum.org/publications/the-future-of-jobs-report-2025/', 'GLOBAL', 2, 365,
+   'Report is publicly readable; copyright and reuse restrictions apply. Do not copy or redistribute report content without permission.',
+   'publication', '["PDF","HTML"]'::jsonb,
+   '["employment","entrepreneurship","freelancing","creator_digital_business","research_innovation"]'::jsonb,
+   'Employer-survey-based future skill and role expectations; use as a directional scenario and pair with national/regional evidence.',
+   'https://www.weforum.org/publications/the-future-of-jobs-report-2025/', 'pending', 'manual_only',
+   'Record survey geography, employer sample, publication date and forecast horizon; do not treat forecasts as certainty.')
+ON CONFLICT (source_key) DO UPDATE SET
+  publisher = EXCLUDED.publisher,
+  source_type = EXCLUDED.source_type,
+  base_url = EXCLUDED.base_url,
+  geography_scope = EXCLUDED.geography_scope,
+  trust_tier = EXCLUDED.trust_tier,
+  refresh_interval_days = EXCLUDED.refresh_interval_days,
+  licence_notes = EXCLUDED.licence_notes,
+  access_method = EXCLUDED.access_method,
+  data_format = EXCLUDED.data_format,
+  pathway_coverage = EXCLUDED.pathway_coverage,
+  coverage_notes = EXCLUDED.coverage_notes,
+  terms_url = EXCLUDED.terms_url,
+  source_quality_notes = EXCLUDED.source_quality_notes,
+  updated_at = now();
