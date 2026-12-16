@@ -16,6 +16,10 @@ const required = [
   "career_assessment_question_bank", "career_assessment_question_rules",
   "career_assessment_question_assignments", "learning_freshness_reviews",
   "career_recommendation_policies", "career_pathway_goal_eligibility",
+  "learning_resource_providers", "learning_resources", "learning_resource_provider_capabilities",
+  "learner_resource_enrollments", "learner_resource_progress", "learner_resource_notes",
+  "learning_resource_live_sessions", "learner_ad_preferences", "learning_ad_events",
+  "learning_resource_import_batches",
 ];
 
 try {
@@ -82,6 +86,14 @@ try {
       "goal_alignment_score", "feasibility_score", "evidence_quality_score", "freshness_score",
       "risk_fit_score", "prerequisite_gaps", "evidence_snapshot",
     ],
+    learning_resources: [
+      "resource_key", "provider_id", "resource_type", "canonical_url", "language_codes",
+      "freshness_status", "review_status", "reviewed_by", "reviewed_at", "is_published",
+      "source_record_url", "verified_by", "last_verified_at",
+    ],
+    learning_resource_import_batches: [
+      "imported_by", "source_label", "submitted_count", "accepted_count", "rejected_count", "status",
+    ],
   };
 
   for (const [table, columns] of Object.entries(requiredColumnsByTable)) {
@@ -119,6 +131,14 @@ try {
     adaptiveQuestionForeignKeys: 4,
     seededAssessmentQuestions: seededQuestions.rows[0].total,
   }) + "\n");
+
+  const resourceReviewGuardrails = await pool.query(
+    "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
+    [["learning_resources_published_requires_review_chk"]],
+  );
+  if (!resourceReviewGuardrails.rows.some((row) => row.conname === "learning_resources_published_requires_review_chk")) {
+    throw new Error("Resource publication must require verified human review and source evidence");
+  }
 
   const freshnessGuardrails = await pool.query(
     "SELECT conname FROM pg_constraint WHERE conname = ANY($1::text[])",
