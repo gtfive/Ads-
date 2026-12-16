@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeCareerDiscoveryRecovery, readCareerDiscoveryDraft } from "./career-discovery-draft";
+import { canSkipCareerDiscoveryQuestion, mergeCareerDiscoveryRecovery, readCareerDiscoveryDraft } from "./career-discovery-draft";
 
 describe("Career Discovery local draft recovery", () => {
   it("validates local answer indexes and removes answers marked skipped", () => {
@@ -38,5 +38,16 @@ describe("Career Discovery local draft recovery", () => {
     ], local, 3);
     expect(local).toBeNull();
     expect(merged).toEqual({ answers: {}, skipped: [], localOnly: [] });
+  });
+});
+
+describe("Career Discovery skip eligibility", () => {
+  it("allows skipping the final question when the skip allowance remains", () => {
+    expect(canSkipCareerDiscoveryQuestion(119, 120, 39, 40, false)).toBe(true);
+  });
+
+  it("blocks skipping when the limit is reached or the question is already skipped", () => {
+    expect(canSkipCareerDiscoveryQuestion(119, 120, 40, 40, false)).toBe(false);
+    expect(canSkipCareerDiscoveryQuestion(119, 120, 39, 40, true)).toBe(false);
   });
 });

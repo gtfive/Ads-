@@ -86,3 +86,7 @@ export function mergeCareerDiscoveryRecovery(
 
   return { answers, skipped: [...new Set(skipped)], localOnly };
 }
+
+export function canSkipCareerDiscoveryQuestion(index: number, questionCount: number, skipCount: number, maxSkips: number, alreadySkipped: boolean): boolean {
+  return Number.isInteger(index) && index >= 0 && index < questionCount && skipCount < maxSkips && !alreadySkipped;
+}
