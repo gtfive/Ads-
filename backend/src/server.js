@@ -732,6 +732,103 @@ async function handler(req, res) {
       return json(res,updated.rowCount?200:404,updated.rowCount?{lesson:updated.rows[0]}:{error:"Lesson not found or parent path is not draft",requestId});
     }
 
+
+    // Career Discovery: private, resumable assessment answers. The server owns the 120-question policy.
+    if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const existing = await pool.query(
+        "SELECT id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 AND status='draft' ORDER BY created_at DESC LIMIT 1",
+        [current.user_id],
+      );
+      if (existing.rowCount) return json(res, 200, { assessment: existing.rows[0], resumed: true });
+      const created = await pool.query(
+        "INSERT INTO career_assessments(id,user_id) VALUES($1,$2) RETURNING id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\"",
+        [randomUUID(), current.user_id],
+      );
+      return json(res, 201, { assessment: created.rows[0], resumed: false });
+    }
+
+    if (method === "GET" && url.pathname === "/v1/career-discovery/assessments/current") {
+      const current = await requireSession(req);
+      const result = await pool.query(
+        "SELECT id,status,total_questions AS \"totalQuestions\",submitted_at AS \"submittedAt\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+        [current.user_id],
+      );
+      if (!result.rowCount) return json(res, 200, { assessment: null, answers: [] });
+      const assessment = result.rows[0];
+      const answers = await pool.query(
+        "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\",updated_at AS \"updatedAt\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
+        [assessment.id],
+      );
+      return json(res, 200, { assessment, answers: answers.rows });
+    }
+
+    const careerAnswerMatch = url.pathname.match(/^\\/v1\\/career-discovery\\/assessments\\/([0-9a-f-]{36})\\/answers\\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})$/i);
+    if (method === "PUT" && careerAnswerMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const input = await body(req);
+      if (typeof input.isSkipped !== "boolean") return json(res, 400, { error: "isSkipped must be a boolean.", requestId });
+      let encodedAnswer = null;
+      if (!input.isSkipped) {
+        if (!Object.prototype.hasOwnProperty.call(input, "answer") || input.answer === null) return json(res, 400, { error: "A non-empty answer is required unless the question is skipped.", requestId });
+        try { encodedAnswer = JSON.stringify(input.answer); } catch { return json(res, 400, { error: "Answer must be valid JSON.", requestId }); }
+        if (Buffer.byteLength(encodedAnswer, "utf8") > 4096) return json(res, 413, { error: "Answer is too large.", requestId });
+      } else if (input.answer !== undefined && input.answer !== null) {
+        return json(res, 400, { error: "Skipped answers cannot include answer content.", requestId });
+      }
+      const saved = await transaction(async (client) => {
+        const assessment = await client.query(
+          "SELECT id,total_questions FROM career_assessments WHERE id=$1 AND user_id=$2 AND status='draft' FOR UPDATE",
+          [careerAnswerMatch[1], current.user_id],
+        );
+        if (!assessment.rowCount) return { error: "not_found" };
+        await client.query(
+          "INSERT INTO career_assessment_answers(assessment_id,question_id,answer,is_skipped) VALUES($1,$2,$3::jsonb,$4) ON CONFLICT(assessment_id,question_id) DO UPDATE SET answer=EXCLUDED.answer,is_skipped=EXCLUDED.is_skipped,updated_at=now()",
+          [careerAnswerMatch[1], careerAnswerMatch[2], encodedAnswer, input.isSkipped],
+        );
+        const counts = await client.query(
+          "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped,COUNT(*)::int AS total FROM career_assessment_answers WHERE assessment_id=$1",
+          [careerAnswerMatch[1]],
+        );
+        if (counts.rows[0].total > assessment.rows[0].total_questions) return { error: "limit" };
+        return counts.rows[0];
+      });
+      if (saved.error === "not_found") return json(res, 404, { error: "Draft assessment not found.", requestId });
+      if (saved.error === "limit") return json(res, 409, { error: "The assessment already contains the maximum number of question responses.", requestId });
+      return json(res, 200, { saved: true, counts: saved });
+    }
+
+    const careerSubmitMatch = url.pathname.match(/^\\/v1\\/career-discovery\\/assessments\\/([0-9a-f-]{36})\\/submit$/i);
+    if (method === "POST" && careerSubmitMatch) {
+      assertSameOrigin(req);
+      const current = await requireSession(req);
+      const submitted = await transaction(async (client) => {
+        const assessment = await client.query(
+          "SELECT id,status,total_questions FROM career_assessments WHERE id=$1 AND user_id=$2 FOR UPDATE",
+          [careerSubmitMatch[1], current.user_id],
+        );
+        if (!assessment.rowCount) return { error: "not_found" };
+        if (assessment.rows[0].status !== "draft") return { error: "closed" };
+        const counts = await client.query(
+          "SELECT COUNT(*) FILTER(WHERE NOT is_skipped)::int AS answered,COUNT(*) FILTER(WHERE is_skipped)::int AS skipped FROM career_assessment_answers WHERE assessment_id=$1",
+          [careerSubmitMatch[1]],
+        );
+        const { answered, skipped } = counts.rows[0];
+        if (answered < 80 || skipped > 40 || answered + skipped > assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
+        const result = await client.query(
+          "UPDATE career_assessments SET status='submitted',submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
+          [careerSubmitMatch[1]],
+        );
+        return { answered, skipped, submittedAt: result.rows[0].submittedAt };
+      });
+      if (submitted.error === "not_found") return json(res, 404, { error: "Assessment not found.", requestId });
+      if (submitted.error === "closed") return json(res, 409, { error: "This assessment has already been submitted.", requestId });
+      if (submitted.error === "incomplete") return json(res, 409, { error: "Answer at least 80 questions and skip no more than 40 before submitting.", answered: submitted.answered, skipped: submitted.skipped, requestId });
+      return json(res, 200, { success: true, assessment: { status: "submitted", ...submitted } });
+    }
+
     return json(res, 404, { error: "Route not found", requestId });
   } catch (error) {
     const status = Number.isInteger(error.status) ? error.status : (error.code === "23505" ? 409 : 500);
