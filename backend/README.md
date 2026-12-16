@@ -24,3 +24,24 @@ Registration creates the first user and a personal owner workspace. Passwords mu
 Vercel can host the frontend, but it is not the PostgreSQL server. Run PostgreSQL and this API on a VPS/server controlled by the owner. Keep the database private; expose only the HTTPS API through a reverse proxy. Do not commit secrets or put DATABASE_URL in browser code.
 
 Production rollout is blocked until a VPS, firewall, TLS domain, secret values, backup destination, and recovery process are configured and verified. Compose is for local development, not an internet-exposed production deployment.
+
+## Mission Sky Learning Discovery API
+
+Authentication registration and login attempts are rate-limited in PostgreSQL using hashed IP/email keys with a 15-minute window; raw IP/email values are not stored in the rate-limit table.\n\nThe Learning Discovery domain reuses the shared `users` and `auth_sessions` identity tables; it does not create a second learner login system. Migration `006_learning_discovery.sql` adds tracks, modules, lessons, HTTPS learning resources, enrollments, and lesson progress.
+
+Routes:
+- Public catalogue: `GET /v1/learning/tracks`; `GET /v1/learning/tracks/:slug`.
+- Learner: `POST /v1/learning/enrollments`; `GET /v1/learning/enrollments`; `GET /v1/learning/enrollments/:id/progress`; `GET /v1/learning/lessons/:lessonId`; `PUT /v1/learning/enrollments/:id/lessons/:lessonId/progress`.
+- Platform admin: `POST /v1/admin/learning/tracks`; `PATCH /v1/admin/learning/tracks/:id`; `POST /v1/admin/learning/tracks/:id/modules`; `POST /v1/admin/learning/modules/:id/lessons`; `PATCH /v1/admin/learning/lessons/:id`; `POST /v1/admin/learning/lessons/:id/resources`.
+
+Admin access is deliberately explicit and separate from ordinary workspace ownership. After registering the designated owner/admin account in a trusted local or server environment, grant access using a database operator session:
+
+```sql
+INSERT INTO platform_admins(user_id)
+SELECT id FROM users WHERE email_normalized = lower(trim('OWNER_EMAIL'))
+ON CONFLICT (user_id) DO NOTHING;
+```
+
+Replace `OWNER_EMAIL` with the intended account email in the trusted database console; never expose database credentials in the browser or commit them. No course seed data is included. Only publish genuine, reviewed learning content with appropriate attribution and licensing. A course can be published only after it has at least one module and one published lesson.
+
+The integration test `backend/src/learning.integration.test.js` covers admin publishing, public catalogue visibility, enrollment, protected lesson reading, progress persistence, dashboard aggregation, and learner/admin authorization. These tests require the CI PostgreSQL service or a local test database and must pass before merge. The migration has not been applied to any owner production database.
