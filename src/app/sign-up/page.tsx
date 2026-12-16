@@ -36,7 +36,7 @@ export default function SignUpPage() {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: String(form.get("name") || "").trim(),
+          fullName: String(form.get("name") || "").trim(),
           email: String(form.get("email") || "").trim(),
           password: passwordValue,
         }),
