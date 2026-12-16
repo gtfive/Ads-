@@ -78,6 +78,40 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   });
   assert.equal(replayOtp.status, 401);
 
+
+  const googleLinkStart = await fetch(`${baseUrl}/v1/auth/oauth/google?intent=link`, { headers, redirect: "manual" });
+  assert.equal(googleLinkStart.status, 302);
+  const googleLinkState = new URL(googleLinkStart.headers.get("location")).searchParams.get("state");
+  assert.ok(googleLinkState);
+  const googleLinkCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLinkState)}`, { headers, redirect: "manual" });
+  assert.equal(googleLinkCallback.status, 303);
+  assert.match(googleLinkCallback.headers.get("location"), /learning\\/my-learning$/);
+
+  const googleLoginStart = await fetch(`${baseUrl}/v1/auth/oauth/google`, { redirect: "manual" });
+  assert.equal(googleLoginStart.status, 302);
+  const googleLoginState = new URL(googleLoginStart.headers.get("location")).searchParams.get("state");
+  const googleLoginCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLoginState)}`, { redirect: "manual" });
+  assert.equal(googleLoginCallback.status, 303);
+  const googleCookie = googleLoginCallback.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(googleCookie);
+  const googleMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: googleCookie } });
+  assert.equal(googleMe.status, 200);
+  assert.equal((await googleMe.json()).user.id, registration.user.id);
+  const replayGoogleState = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLoginState)}`, { redirect: "manual" });
+  assert.equal(replayGoogleState.status, 303);
+  assert.match(replayGoogleState.headers.get("location"), /authError=oauth_state_expired/);
+
+  const facebookStart = await fetch(`${baseUrl}/v1/auth/oauth/facebook`, { redirect: "manual" });
+  assert.equal(facebookStart.status, 302);
+  const facebookState = new URL(facebookStart.headers.get("location")).searchParams.get("state");
+  const facebookCallback = await fetch(`${baseUrl}/v1/auth/oauth/facebook/callback?code=new-facebook-user&state=${encodeURIComponent(facebookState)}`, { redirect: "manual" });
+  assert.equal(facebookCallback.status, 303);
+  const facebookCookie = facebookCallback.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(facebookCookie);
+  const facebookMe = await fetch(`${baseUrl}/v1/auth/me`, { headers: { cookie: facebookCookie } });
+  assert.equal(facebookMe.status, 200);
+  assert.match((await facebookMe.json()).user.email, /facebook-new-facebook-user@example\\.test$/);
+
   const me = await fetch(`${baseUrl}/v1/auth/me`, { headers });
   assert.equal(me.status, 200);
   assert.equal((await me.json()).organizations[0].role, "owner");
