@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { rankCareersFromServer } from "@/lib/career-results";
-import { mergeCareerDiscoveryRecovery, readCareerDiscoveryDraft } from "@/lib/career-discovery-draft";
+import { canSkipCareerDiscoveryQuestion, mergeCareerDiscoveryRecovery, readCareerDiscoveryDraft } from "@/lib/career-discovery-draft";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Dimension = "creative" | "analytical" | "technical" | "people" | "business" | "practical" | "research" | "communication" | "leadership" | "design" | "helping" | "independent";
@@ -377,7 +377,7 @@ export default function CareerDiscoveryPage() {
   }
 
   function skip() {
-    if (skipped.includes(index) || skipCount >= MAX_SKIPS) return;
+    if (!canSkipCareerDiscoveryQuestion(index, questions.length, skipCount, MAX_SKIPS, skipped.includes(index))) return;
     const nextAnswers = { ...answers };
     delete nextAnswers[index];
     const nextSkipped = [...skipped, index];
@@ -462,7 +462,7 @@ export default function CareerDiscoveryPage() {
       <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-fuchsia-500 transition-all duration-500" style={{ width: progress + "%" }} /></div><p className="mt-2 text-right text-[10px] font-semibold text-slate-400">{progress}% journey complete</p>
       <p className="mt-7 max-w-3xl text-xl font-extrabold leading-8 tracking-tight text-slate-900 sm:text-[1.65rem] sm:leading-10">{current.prompt}</p><p className="mt-2 text-xs leading-5 text-slate-500">Jo option aapko sabse zyada represent karta hai, use chunein.</p>
       <div className="mt-6 grid gap-3">{current.options.map((option, optionIndex) => <button key={option.label} onClick={() => choose(optionIndex)} disabled={isRestoring} className={`group flex min-h-[68px] items-start gap-4 rounded-2xl border p-4 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 ${currentAnswer === optionIndex ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100 shadow-blue-100" : "border-slate-200/90 bg-white"}`}><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-extrabold text-slate-600 transition group-hover:bg-blue-100 group-hover:text-blue-700">{String.fromCharCode(65 + optionIndex)}</span><span className="pt-1 text-sm font-medium leading-6 text-slate-800">{option.label}</span></button>)}</div>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={previous} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Pichla sawal</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={isRestoring || skipCount >= MAX_SKIPS || skipped.includes(index) || index === questions.length - 1} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip karein ({MAX_SKIPS - skipCount} baaki)</button><button onClick={() => persist()} disabled={isRestoring} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800 disabled:opacity-40">Progress save karein</button>{index === questions.length - 1 && <button onClick={finish} disabled={!canFinish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Career result dekhein</button>}</div></div>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><button disabled={index === 0} onClick={previous} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">← Pichla sawal</button><div className="flex flex-wrap gap-2"><button onClick={skip} disabled={isRestoring || !canSkipCareerDiscoveryQuestion(index, questions.length, skipCount, MAX_SKIPS, skipped.includes(index))} className="rounded-full border border-slate-300 px-5 py-2.5 text-xs font-bold disabled:opacity-40">Skip karein ({MAX_SKIPS - skipCount} baaki)</button><button onClick={() => persist()} disabled={isRestoring} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-xs font-bold text-blue-800 disabled:opacity-40">Progress save karein</button>{index === questions.length - 1 && <button onClick={finish} disabled={!canFinish} className="rounded-full bg-blue-600 px-5 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Career result dekhein</button>}</div></div>
       {saved && <p className="mt-3 text-right text-[10px] text-emerald-700">{persistenceMode === "account" ? "Progress aapke account mein save hai." : "Progress is device par save hai."}</p>}
       {index === questions.length - 1 && !canFinish && <p className="mt-3 text-right text-xs font-semibold text-amber-700">Result unlock karne ke liye kam se kam 80 answers aur maximum 40 skips complete karein.</p>}
     </section>
