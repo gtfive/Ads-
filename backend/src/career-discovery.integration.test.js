@@ -45,6 +45,25 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   assert.equal(created.status, 201);
   const assessment = (await created.json()).assessment;
 
+  // Milestone 42: reject malformed answer payloads without persisting them.
+  const invalidAnswerPayloads = [
+    { isSkipped: "false", answer: { optionIndex: 1 } },
+    { isSkipped: false, answer: { optionIndex: -1 } },
+    { isSkipped: false, answer: { optionIndex: 4 } },
+    { isSkipped: false, answer: { optionIndex: 1.5 } },
+    { isSkipped: false, answer: { optionIndex: "1" } },
+    { isSkipped: true, answer: { optionIndex: 1 } },
+    { isSkipped: false, answer: { optionIndex: 1, note: "x".repeat(4096) } },
+  ];
+  for (const payload of invalidAnswerPayloads) {
+    const rejected = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q001`, {
+      method: "PUT", headers, body: JSON.stringify(payload),
+    });
+    assert.ok([400, 413].includes(rejected.status), `Expected invalid answer rejection, got ${rejected.status}`);
+  }
+  const afterInvalidWrites = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal((await afterInvalidWrites.json()).answers.length, 0);
+
   const resumed = await fetch(`${baseUrl}/v1/career-discovery/assessments`, { method: "POST", headers, body: "{}" });
   assert.equal(resumed.status, 200);
   assert.equal((await resumed.json()).assessment.id, assessment.id);
