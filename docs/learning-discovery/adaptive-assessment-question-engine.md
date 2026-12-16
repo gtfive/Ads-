@@ -16,6 +16,7 @@ Replace the idea of forcing every learner through an identical long questionnair
 - `career_assessment_question_bank` stores versioned, localized prompts and answer options.
 - `career_assessment_question_rules` stores auditable follow-up rules and their rationale.
 - `career_assessment_question_assignments` snapshots the exact ordered question versions selected for each assessment.
+- Database foreign keys require every rule and assignment to reference an existing exact question version and locale; question versions used by assessments cannot be deleted while referenced.
 
 ## Compatibility and safeguards
 Existing assessment records and answer rows are preserved. Question assignments snapshot question versions so later edits do not silently alter an in-progress assessment. Rules must be deterministic, testable and explainable.
