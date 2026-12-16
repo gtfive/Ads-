@@ -20,6 +20,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    command: ["sh", "-c", "node src/migrate.js && node src/server.js"]
     restart: unless-stopped
     environment:
       NODE_ENV: production
