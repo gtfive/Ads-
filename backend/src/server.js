@@ -764,7 +764,7 @@ async function handler(req, res) {
       return json(res, 200, { assessment, answers: answers.rows });
     }
 
-    const careerAnswerMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/answers\/([A-Za-z0-9][A-Za-z0-9._-]{0,79})$/i);
+    const careerAnswerMatch = url.pathname.match(/^\/v1\/career-discovery\/assessments\/([0-9a-f-]{36})\/answers\/(Q(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120))$/i);
     if (method === "PUT" && careerAnswerMatch) {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -823,7 +823,7 @@ async function handler(req, res) {
           [careerSubmitMatch[1]],
         );
         const { answered, skipped } = counts.rows[0];
-        if (answered < 80 || skipped > 40 || answered + skipped > assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
+        if (answered < 80 || skipped > 40 || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
         const result = await client.query(
           "UPDATE career_assessments SET status='submitted',submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING submitted_at AS \"submittedAt\"",
           [careerSubmitMatch[1]],
