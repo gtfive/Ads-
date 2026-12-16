@@ -14,7 +14,8 @@ const required = [
   "learner_learning_contexts", "learner_recommendation_runs", "learner_recommendation_items",
   "career_regions", "career_regional_trend_snapshots", "career_regional_trend_summaries",
   "career_assessment_question_bank", "career_assessment_question_rules",
-  "career_assessment_question_assignments",
+  "career_assessment_question_assignments", "learning_freshness_reviews",
+  "career_recommendation_policies", "career_pathway_goal_eligibility",
 ];
 
 try {
@@ -55,6 +56,31 @@ try {
     ],
     career_assessment_question_assignments: [
       "assessment_id", "question_key", "question_version", "locale", "sequence_number", "selection_reason",
+    ],
+    learning_tracks: [
+      "content_version", "freshness_status", "last_reviewed_at", "next_review_at", "freshness_reviewed_by",
+    ],
+    learning_lesson_resources: [
+      "verification_status", "terms_review_status", "source_published_at", "last_verified_at",
+      "next_verification_at", "verification_note",
+    ],
+    learning_freshness_reviews: [
+      "track_id", "resource_id", "review_scope", "outcome", "check_method", "terms_review_status",
+      "checked_at", "next_review_at", "reviewed_by",
+    ],
+    career_recommendation_policies: [
+      "policy_key", "policy_version", "status", "scoring_weights", "goal_alignment_rules",
+      "evidence_freshness_rules", "fairness_guardrails", "reviewed_by", "reviewed_at",
+    ],
+    career_pathway_goal_eligibility: [
+      "pathway_id", "goal_type", "fit_mode", "rationale", "status", "reviewed_by", "reviewed_at",
+    ],
+    learner_recommendation_runs: [
+      "primary_goal_snapshot", "policy_id", "policy_version", "evidence_snapshot_at",
+    ],
+    learner_recommendation_items: [
+      "goal_alignment_score", "feasibility_score", "evidence_quality_score", "freshness_score",
+      "risk_fit_score", "prerequisite_gaps", "evidence_snapshot",
     ],
   };
 
