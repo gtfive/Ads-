@@ -1170,6 +1170,7 @@ async function handler(req, res) {
     if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
       assertSameOrigin(req);
       const current = await requireSession(req);
+      if (!(await hasCurrentAssessmentConsent(current.user_id))) return assessmentConsentRequired(res, requestId);
       const existing = await pool.query(
         "SELECT id,status,total_questions AS \"totalQuestions\",created_at AS \"createdAt\",updated_at AS \"updatedAt\" FROM career_assessments WHERE user_id=$1 AND status='draft' ORDER BY created_at DESC LIMIT 1",
         [current.user_id],
