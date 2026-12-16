@@ -42,6 +42,10 @@ function text(value, min, max) { return typeof value === "string" && value.trim(
 function validUuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function emailValid(value) { return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 function phoneValid(value) { return typeof value === "string" && /^\+[1-9]\d{7,14}$/.test(value); }
+function phoneOtpConfigured() {
+  const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper-0123456789abcdef" : "");
+  return pepper.length >= 32;
+}
 function phoneOtpDigest(phone, code) {
   const pepper = process.env.PHONE_OTP_PEPPER || (process.env.NODE_ENV === "test" ? "test-only-phone-otp-pepper-0123456789abcdef" : "");
   if (pepper.length < 32) throw new Error("PHONE_OTP_PEPPER must be configured with at least 32 characters");
@@ -230,6 +234,7 @@ async function handler(req, res) {
         [phone, cooldown],
       );
       if (recent.rowCount) return json(res, 429, { error: "Please wait before requesting another code.", requestId }, { "retry-after": String(cooldown) });
+      if (!phoneOtpConfigured()) return json(res, 503, { error: "Phone verification is not configured on this server yet.", requestId });
       const code = process.env.NODE_ENV === "test" ? "123456" : String(randomInt(0, 1000000)).padStart(6, "0");
       const challengeId = randomUUID();
       await pool.query("DELETE FROM phone_otp_challenges WHERE created_at<now()-interval '1 day'");
