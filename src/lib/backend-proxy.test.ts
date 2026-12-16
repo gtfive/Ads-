@@ -12,8 +12,8 @@ describe("resolveBackendTarget", () => {
     expect(target.toString()).toBe("http://127.0.0.1:8080/v1/health/ready");
   });
 
-  it.each([[".."], ["."], ["auth/login"], [""], ["bad\\npath"]])("rejects unsafe path segments %j", (path) => {
-    expect(() => resolveBackendTarget("https://api.example.com", path)).toThrow();
+  it.each(["..", ".", "auth/login", "", "bad\\npath"])("rejects unsafe path segments %j", (path) => {
+    expect(() => resolveBackendTarget("https://api.example.com", [path])).toThrow();
   });
 
   it.each([
