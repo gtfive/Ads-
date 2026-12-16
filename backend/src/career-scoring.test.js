@@ -28,6 +28,29 @@ test("skipped questions add no answer points and the 80-answer minimum is suppor
   assert.ok(Object.values(result.categoryScores).reduce((sum, value) => sum + value, 0) > 0);
 });
 
+test("entrepreneurship-first learners receive business-aligned pathways, not job-first categories", () => {
+  const result = scoreCareerAssessment(makeRows(), { primaryGoal: "entrepreneurship" });
+  assert.equal(result.primaryGoal, "entrepreneurship");
+  assert.equal(result.goalCoverage, "matched");
+  assert.ok(result.matches.length > 0);
+  assert.ok(result.matches.every((match) => ["business", "technology", "creative", "finance"].includes(match.category)));
+  assert.equal(result.matches[0].fitMode, "primary");
+});
+
+test("skilled-trade goal is not given unrelated recommendations when evidence coverage is missing", () => {
+  const result = scoreCareerAssessment(makeRows(), { primaryGoal: "skilled_trade_services" });
+  assert.equal(result.goalCoverage, "specialized_assessment_needed");
+  assert.deepEqual(result.matches, []);
+  assert.match(result.guidanceNote, /practical-skills assessment/i);
+});
+
+test("employment remains an explicit job-pathway goal", () => {
+  const result = scoreCareerAssessment(makeRows(), { primaryGoal: "employment" });
+  assert.equal(result.primaryGoal, "employment");
+  assert.equal(result.matches.length, 3);
+  assert.ok(result.matches.every((match) => match.fitMode === "primary"));
+});
+
 test("rejects incomplete, duplicate and invalid option data", () => {
   assert.throws(() => scoreCareerAssessment(makeRows(79).slice(1)));
   const duplicate = makeRows();
