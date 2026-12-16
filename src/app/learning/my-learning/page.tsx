@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Enrollment = {
   id: string;
@@ -54,9 +54,9 @@ export default function MyLearningPage() {
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
 
-  function normalizePhone(value: string) { return value.replace(/[\\s()-]/g, ""); }
+  function normalizePhone(value: string) { return value.replace(/[\s()-]/g, ""); }
 
-  async function handlePhoneSend(event: React.FormEvent<HTMLFormElement>) {
+  async function handlePhoneSend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPhoneBusy(true);
     setPhoneError("");
@@ -79,7 +79,7 @@ export default function MyLearningPage() {
     }
   }
 
-  async function handlePhoneLink(event: React.FormEvent<HTMLFormElement>) {
+  async function handlePhoneLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPhoneBusy(true);
     setPhoneError("");
@@ -140,7 +140,7 @@ export default function MyLearningPage() {
               <p className="mt-1 text-xs leading-5 text-slate-500">Verify your mobile number once. After linking, you can use it to sign in with a one-time code.</p>
               <form onSubmit={phoneOtpSent ? handlePhoneLink : handlePhoneSend} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="block"><span className="text-[10px] font-bold text-slate-600">Mobile number</span><input type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>
-                {phoneOtpSent && <label className="block"><span className="text-[10px] font-bold text-slate-600">Six-digit code</span><input type="text" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} value={phoneOtp} onChange={(event) => setPhoneOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))} placeholder="Enter code" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>}
+                {phoneOtpSent && <label className="block"><span className="text-[10px] font-bold text-slate-600">Six-digit code</span><input type="text" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} value={phoneOtp} onChange={(event) => setPhoneOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter code" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>}
                 <button type="submit" disabled={phoneBusy} className="self-end rounded-xl bg-blue-700 px-4 py-3 text-[10px] font-bold text-white hover:bg-blue-800 disabled:opacity-50">{phoneBusy ? "Please wait…" : phoneOtpSent ? "Verify & link" : "Send code"}</button>
               </form>
               {phoneNotice && <p role="status" className="mt-3 text-xs text-emerald-700">{phoneNotice}</p>}
