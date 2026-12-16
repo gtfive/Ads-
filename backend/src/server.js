@@ -1188,6 +1188,7 @@ async function handler(req, res) {
       assertSameOrigin(req);
       const current = await requireSession(req);
       const input = await body(req);
+      if (!input || typeof input !== "object" || Array.isArray(input)) return json(res, 400, { error: "A learner context object is required.", code: "INVALID_LEARNER_CONTEXT", requestId });
       const goals = ["employment","entrepreneurship","freelancing","creator_digital_business","investing_trading_education","research_innovation","public_service","skilled_trade_services","social_impact","exploring"];
       const positions = ["school_student","college_student","working","unemployed","self_employed","business_owner","career_break","career_changer","unspecified"];
       const devices = ["mobile_only","computer_access","shared_device","none","unspecified"];
