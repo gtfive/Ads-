@@ -100,6 +100,25 @@ test("Career Discovery assessment saves privately, resumes, validates submission
     [randomUUID(), outsiderId, sha256(outsiderToken)],
   );
   const outsiderCookie = `ads_session=${encodeURIComponent(outsiderToken)}`;
-  const outsider = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
-  assert.equal((await outsider.json()).assessment, null);
+  const outsiderHeaders = { cookie: outsiderCookie, origin, "content-type": "application/json" };
+
+  const privateAssessment = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie: outsiderCookie } });
+  assert.equal((await privateAssessment.json()).assessment, null);
+
+  const crossUserAnswerWrite = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q001`, {
+    method: "PUT", headers: outsiderHeaders, body: JSON.stringify({ answer: { optionIndex: 2 }, isSkipped: false }),
+  });
+  assert.equal(crossUserAnswerWrite.status, 404);
+
+  const crossUserSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, {
+    method: "POST", headers: outsiderHeaders, body: "{}",
+  });
+  assert.equal(crossUserSubmit.status, 404);
+
+  const ownerStillSeesSubmission = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
+  assert.equal(ownerStillSeesSubmission.status, 200);
+  const ownerData = await ownerStillSeesSubmission.json();
+  assert.equal(ownerData.assessment.id, assessment.id);
+  assert.equal(ownerData.assessment.status, "submitted");
+  assert.equal(ownerData.answers.length, 120);
 });
