@@ -85,7 +85,7 @@ test("API registration, tenant isolation, campaign lifecycle, and logout", { tim
   assert.ok(googleLinkState);
   const googleLinkCallback = await fetch(`${baseUrl}/v1/auth/oauth/google/callback?code=linked-google&state=${encodeURIComponent(googleLinkState)}`, { headers, redirect: "manual" });
   assert.equal(googleLinkCallback.status, 303);
-  assert.match(googleLinkCallback.headers.get("location"), /learning\/my-learning$/);
+  assert.match(googleLinkCallback.headers.get("location"), /providerLinked=google/);
 
   const googleLoginStart = await fetch(`${baseUrl}/v1/auth/oauth/google`, { redirect: "manual" });
   assert.equal(googleLoginStart.status, 302);
