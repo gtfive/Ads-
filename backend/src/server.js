@@ -925,7 +925,10 @@ async function handler(req, res) {
         `SELECT e.id,e.track_id AS "trackId",e.status,e.enrolled_at AS "enrolledAt",e.completed_at AS "completedAt",
           t.slug,t.title,t.summary,
           COUNT(DISTINCT l.id)::int AS "totalLessons",
-          COUNT(DISTINCT p.lesson_id) FILTER(WHERE p.status='completed')::int AS "completedLessons"
+          COUNT(DISTINCT p.lesson_id) FILTER(WHERE p.status='completed')::int AS "completedLessons",
+          CASE WHEN COUNT(DISTINCT l.id)=0 THEN 0
+            ELSE ROUND(100.0 * COUNT(DISTINCT p.lesson_id) FILTER(WHERE p.status='completed') / COUNT(DISTINCT l.id))::int
+          END AS "progressPercent"
          FROM learning_enrollments e JOIN learning_tracks t ON t.id=e.track_id
          LEFT JOIN learning_lessons l ON l.track_id=t.id AND l.status='published'
          LEFT JOIN learning_lesson_progress p ON p.enrollment_id=e.id AND p.lesson_id=l.id
