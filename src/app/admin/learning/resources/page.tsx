@@ -182,7 +182,7 @@ export default function ResourceAdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-7 lg:px-10">
         <Link href="/admin/learning" className="text-xs font-semibold text-blue-700 hover:text-blue-900">← Learning management</Link>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
