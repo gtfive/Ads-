@@ -14,7 +14,7 @@ type SupabaseUser = {
   email?: string;
   email_confirmed_at?: string | null;
   phone_confirmed_at?: string | null;
-  app_metadata?: { role?: string };
+  app_metadata?: { role?: string; owner_secret_verified?: boolean; owner_email_otp_verified?: boolean };
 };
 
 export default async function OwnerConsoleLayout({ children }: { children: React.ReactNode }) {
@@ -50,7 +50,9 @@ export default async function OwnerConsoleLayout({ children }: { children: React
       verifiedEmail !== ownerEmail ||
       !user.email_confirmed_at ||
       !user.phone_confirmed_at ||
-      user.app_metadata?.role !== "owner"
+      user.app_metadata?.role !== "owner" ||
+      user.app_metadata?.owner_secret_verified !== true ||
+      user.app_metadata?.owner_email_otp_verified !== true
     ) {
       redirect("/owner-access?status=owner-verification-required");
     }
