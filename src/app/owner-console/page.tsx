@@ -9,6 +9,7 @@ type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "
 type CatalogueItem = { id: string; name: string; type: string; description: string; status: string; archived: boolean; featured: boolean };
 type MediaAsset = { id: string; storage_path: string; original_name: string; mime_type: string; size_bytes: number; category: string; alt_text: string; caption: string; status: string; created_at: string; preview_url: string | null };
 type ContentRelease = { id: string; content_type: "catalogue" | "media"; content_id: string; version_number: number; status: string; snapshot?: Record<string, unknown>; change_summary: string; created_at: string; updated_at: string; hub_content_release_events?: { id: string; action: string; from_status: string | null; to_status: string; comment: string; created_at: string }[] };
+type AuditLogEvent = { id: string; event: string; category: string; actor: string; time: string; outcome: string; action: string; target_table: string; target_id: string; changed_fields: string[]; before_data: Record<string, unknown> | null; after_data: Record<string, unknown> | null };
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
   { id: "overview", label: "Control Center", group: "Workspace", icon: "◫" },
@@ -138,12 +139,6 @@ export default function OwnerConsolePage() {
     Employee: ["catalogue", "services"],
     Partner: ["campaigns"],
   });
-  const [versions, setVersions] = useState(() => [{
-    id: 1,
-    label: "Initial workspace baseline",
-    createdAt: "Session start",
-    snapshot: { siteTitle, logoText, ctaText, siteDescription, banner, catalogue, services, publicLinks, publicSections, rolePermissions },
-  }]);
   const [versionLabel, setVersionLabel] = useState("");
   const [categories, setCategories] = useState([
     { id: 1, name: "Business & Growth", type: "Product", description: "Business tools and growth solutions", active: true },
@@ -204,12 +199,11 @@ export default function OwnerConsolePage() {
   const [releaseBusy, setReleaseBusy] = useState<string | null>(null);
   const [auditFilter, setAuditFilter] = useState("All");
   const [auditSearch, setAuditSearch] = useState("");
-  const [auditEvents] = useState([
-    { id: "AUD-1004", event: "Festival & Experiences module added", category: "Development", actor: "Development workspace", time: "Latest milestone", outcome: "Preview" },
-    { id: "AUD-1003", event: "Orders and subscriptions overview added", category: "Development", actor: "Development workspace", time: "Previous milestone", outcome: "Preview" },
-    { id: "AUD-1002", event: "Notifications center added", category: "Development", actor: "Development workspace", time: "Previous milestone", outcome: "Preview" },
-    { id: "AUD-1001", event: "Owner access gateway prototype created", category: "Security", actor: "Development workspace", time: "Initial milestone", outcome: "Preview" },
-  ]);
+  const [auditEvents, setAuditEvents] = useState<AuditLogEvent[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [orderFilter, setOrderFilter] = useState("All");
   const [orderSearch, setOrderSearch] = useState("");
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
@@ -250,6 +244,30 @@ export default function OwnerConsolePage() {
       })
       .catch((error: unknown) => { if (active) setCatalogueError(error instanceof Error ? error.message : "Catalogue could not be loaded."); })
       .finally(() => { if (active) setCatalogueLoading(false); });
+    return () => { active = false; };
+  }, [section]);
+
+  useEffect(() => {
+    if (section !== "activity") return;
+    let active = true;
+    setAuditLoading(true); setAuditError("");
+    fetch("/api/v1/hub/audit?limit=100", { cache: "no-store" })
+      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Audit history could not be loaded."); return Array.isArray(payload.events) ? payload.events : []; })
+      .then((rows: Record<string, unknown>[]) => { if (!active) return; setAuditEvents(rows.map(row => ({ id:String(row.id),event:String(row.event_type),category:String(row.event_category),actor:String(row.actor_role||"unknown")+(row.actor_id?" · "+String(row.actor_id).slice(0,8):" · system"),time:new Date(String(row.created_at)).toLocaleString(),outcome:String(row.outcome),action:String(row.action),target_table:String(row.target_table),target_id:String(row.target_id),changed_fields:Array.isArray(row.changed_fields)?row.changed_fields.map(String):[],before_data:row.before_data&&typeof row.before_data==="object"?row.before_data as Record<string,unknown>:null,after_data:row.after_data&&typeof row.after_data==="object"?row.after_data as Record<string,unknown>:null }))); })
+      .catch(error => { if (active) setAuditError(error instanceof Error ? error.message : "Audit history could not be loaded."); })
+      .finally(() => { if (active) setAuditLoading(false); });
+    return () => { active = false; };
+  }, [section]);
+
+  useEffect(() => {
+    if (section !== "history") return;
+    let active = true;
+    setHistoryLoading(true); setHistoryError("");
+    fetch("/api/v1/hub/releases", { cache: "no-store" })
+      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Version history could not be loaded."); return Array.isArray(payload.releases) ? payload.releases : []; })
+      .then((rows: ContentRelease[]) => { if (active) setContentReleases(rows); })
+      .catch(error => { if (active) setHistoryError(error instanceof Error ? error.message : "Version history could not be loaded."); })
+      .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
   }, [section]);
 
@@ -411,29 +429,6 @@ export default function OwnerConsolePage() {
   function publishDraft() {
     setPublished(true);
     setNotice("Preview state marked as ready to publish. Changes are still local to this prototype and are not saved to the live website.");
-  }
-
-  function createVersion() {
-    const label = versionLabel.trim() || `Workspace checkpoint ${versions.length + 1}`;
-    const snapshot = { siteTitle, logoText, ctaText, siteDescription, banner, catalogue, services, publicLinks, publicSections, rolePermissions };
-    setVersions((current) => [...current, { id: Date.now(), label, createdAt: new Date().toLocaleString(), snapshot }].slice(-10));
-    setVersionLabel("");
-    setNotice("A local session checkpoint was created. It is not stored permanently and will be cleared when this page session resets.");
-  }
-
-  function restoreVersion(version: (typeof versions)[number]) {
-    setSiteTitle(version.snapshot.siteTitle);
-    setLogoText(version.snapshot.logoText);
-    setCtaText(version.snapshot.ctaText);
-    setSiteDescription(version.snapshot.siteDescription);
-    setBanner(version.snapshot.banner);
-    setCatalogue(version.snapshot.catalogue);
-    setServices(version.snapshot.services);
-    setPublicLinks(version.snapshot.publicLinks);
-    setPublicSections(version.snapshot.publicSections);
-    setRolePermissions(version.snapshot.rolePermissions);
-    setPublished(false);
-    setNotice(`Restored "${version.label}" in this local preview. No live website content was changed.`);
   }
 
   function prepareInvitation() {
@@ -774,20 +769,21 @@ export default function OwnerConsolePage() {
             {section === "campaigns" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Campaign intelligence</h2><p className="mt-1 text-xs text-slate-500">Owner view for campaign analytics and connected platform research.</p></div><div className="grid gap-3 sm:grid-cols-3"><Metric label="Ad platforms" value="04" hint="Potential integrations" /><Metric label="Campaigns" value="—" hint="Awaiting account connection" /><Metric label="Performance data" value="—" hint="No live data loaded" /></div><div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6"><div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50"><div className="text-center"><p className="text-sm font-semibold text-slate-700">Campaign analytics workspace</p><p className="mt-2 text-xs text-slate-400">Connect approved accounts to view performance trends.</p></div></div><button onClick={() => setNotice("Campaign connectors are not enabled in this prototype. Existing campaign management routes and backend remain untouched.")} className="mt-4 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700">Integration setup information</button></div></div>}
 
             {section === "activity" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">GOVERNANCE & TRANSPARENCY</p><h2 className="mt-2 text-xl font-semibold">Activity & audit log</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Review administrative activity, development milestones and security-related events in one place.</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">PREVIEW RECORDS</span><button onClick={() => { const rows = auditEvents.filter((x) => (auditFilter === "All" || x.category === auditFilter) && [x.id, x.event, x.actor, x.category].some((v) => v.toLowerCase().includes(auditSearch.toLowerCase()))); const quote = (value: string) => `"${value.replace(/"/g, '""')}"`; const csv = ["ID,Event,Category,Actor,Time,Outcome", ...rows.map((x) => [x.id, x.event, x.category, x.actor, x.time, x.outcome].map(quote).join(","))].join("\\n"); const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" }); const url = window.URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "mission-agni-audit-preview.csv"; link.click(); window.URL.revokeObjectURL(url); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-bold text-slate-700">Export filtered CSV</button></div></div>
-              <div className="mb-5 grid gap-3 sm:grid-cols-3"><Metric label="Events listed" value={String(auditEvents.length)} hint="Sample audit entries" /><Metric label="Security events" value={String(auditEvents.filter((x) => x.category === "Security").length)} hint="Preview category" /><Metric label="Development events" value={String(auditEvents.filter((x) => x.category === "Development").length)} hint="Preview category" /></div>
-              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex flex-wrap gap-2">{["All", "Security", "Development", "Content", "Team"].map((f) => <button key={f} onClick={() => setAuditFilter(f)} className={`rounded-lg px-3 py-2 text-[10px] font-bold ${auditFilter === f ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-600"}`}>{f}</button>)}</div><input value={auditSearch} onChange={(e) => setAuditSearch(e.target.value)} placeholder="Search events..." className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs sm:max-w-xs" /></div>
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="hidden grid-cols-[1.5fr_1fr_1fr_auto] gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:grid"><span>Event</span><span>Actor / source</span><span>Time</span><span>Outcome</span></div>{auditEvents.filter((x) => (auditFilter === "All" || x.category === auditFilter) && [x.id, x.event, x.actor, x.category].some((v) => v.toLowerCase().includes(auditSearch.toLowerCase()))).map((item) => <div key={item.id} className="grid gap-2 border-b border-slate-50 px-4 py-4 last:border-0 sm:grid-cols-[1.5fr_1fr_1fr_auto] sm:items-center sm:gap-3"><div><p className="text-xs font-semibold">{item.event}</p><p className="mt-1 text-[9px] text-slate-400">{item.id} · {item.category}</p></div><p className="text-[10px] text-slate-500">{item.actor}</p><p className="text-[10px] text-slate-500">{item.time}</p><span className="w-fit rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600">{item.outcome}</span></div>)}{auditEvents.filter((x) => (auditFilter === "All" || x.category === auditFilter) && [x.id, x.event, x.actor, x.category].some((v) => v.toLowerCase().includes(auditSearch.toLowerCase()))).length === 0 && <div className="p-8 text-center text-xs text-slate-500">No events match this filter.</div>}</div>
-              <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Audit policy requirements</h3><div className="mt-3 grid gap-3 sm:grid-cols-2"><p className="text-[10px] leading-5 text-slate-500">• Record actor, action, target, timestamp and outcome.<br/>• Keep security and permission changes traceable.<br/>• Protect logs from unauthorised edits.</p><p className="text-[10px] leading-5 text-slate-500">• Restrict log visibility by role.<br/>• Redact secrets, OTPs, tokens and personal payment data.<br/>• Define retention and export policy.</p></div></div>
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">These are illustrative preview entries, not a real security audit trail. No user actions are being recorded by this panel. Production audit logs must be written server-side, timestamped reliably, tamper-resistant and access-controlled. Do not treat this demo as proof of account activity.</div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">LIVE DATABASE · APPEND-ONLY</p><h2 className="mt-2 text-xl font-semibold">Activity & audit log</h2><p className="mt-1 max-w-2xl text-xs text-slate-500">Server-recorded changes to catalogue, media, publishing releases and service records. Sensitive fields are excluded from audit snapshots.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[9px] font-bold text-emerald-800">SUPABASE CONNECTED</span></div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-3"><Metric label="Events loaded" value={String(auditEvents.length)} hint="Latest 100 database events" /><Metric label="Publishing events" value={String(auditEvents.filter(x=>x.category==="Publishing").length)} hint="Release lifecycle" /><Metric label="Content & media" value={String(auditEvents.filter(x=>x.category==="Content"||x.category==="Media").length)} hint="Persisted changes" /></div>
+              {auditError&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{auditError}</div>}
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex flex-wrap gap-2">{["All","Content","Media","Publishing","System"].map(f=><button key={f} onClick={()=>setAuditFilter(f)} className={`rounded-lg px-3 py-2 text-[10px] font-bold ${auditFilter===f?"bg-slate-950 text-white":"border border-slate-200 bg-white text-slate-600"}`}>{f}</button>)}</div><input value={auditSearch} onChange={e=>setAuditSearch(e.target.value)} placeholder="Search events, target, actor..." className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs sm:max-w-xs" /></div>
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="hidden grid-cols-[1.4fr_1fr_1fr_auto] gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[9px] font-bold uppercase tracking-wider text-slate-400 sm:grid"><span>Event / target</span><span>Actor</span><span>Time</span><span>Outcome</span></div>{auditLoading?<div className="p-8 text-center text-xs text-slate-500">Loading live audit events…</div>:auditEvents.filter(x=>(auditFilter==="All"||x.category===auditFilter)&&[x.id,x.event,x.actor,x.category,x.target_id,x.target_table].some(v=>v.toLowerCase().includes(auditSearch.toLowerCase()))).map(item=><details key={item.id} className="border-b border-slate-100 last:border-0"><summary className="grid cursor-pointer list-none gap-2 px-4 py-4 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:items-center sm:gap-3"><div><p className="text-xs font-semibold">{item.event}</p><p className="mt-1 break-all text-[9px] text-slate-400">{item.target_table} · {item.target_id}</p></div><p className="text-[10px] text-slate-500">{item.actor}</p><p className="text-[10px] text-slate-500">{item.time}</p><span className="w-fit rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold text-emerald-700">{item.outcome}</span></summary><div className="grid gap-3 bg-slate-50 px-4 py-3 text-[10px] sm:grid-cols-2"><div><p className="font-semibold text-slate-700">Changed fields</p><p className="mt-1 break-words text-slate-500">{item.changed_fields.join(", ")||"No field list recorded"}</p><p className="mt-2 font-semibold text-slate-700">Action</p><p className="mt-1 text-slate-500">{item.action}</p></div><div><p className="font-semibold text-slate-700">Before / after snapshot</p><pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-white p-2 text-[9px] text-slate-500">{JSON.stringify({before:item.before_data,after:item.after_data},null,2)}</pre></div></div></details>)}{!auditLoading&&auditEvents.filter(x=>(auditFilter==="All"||x.category===auditFilter)&&[x.id,x.event,x.actor,x.category,x.target_id,x.target_table].some(v=>v.toLowerCase().includes(auditSearch.toLowerCase()))).length===0&&<div className="p-8 text-center text-xs text-slate-500">No real database events match this filter.</div>}</div>
+              <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Audit integrity & limitations</h3><div className="mt-3 grid gap-3 sm:grid-cols-2"><p className="text-[10px] leading-5 text-slate-500">• Database triggers write events inside the same transaction as each data change.<br/>• Authenticated users cannot insert, update or delete audit rows.<br/>• Read access is restricted to platform Owner / Manager.</p><p className="text-[10px] leading-5 text-slate-500">• Passwords, tokens, OTPs, email, phone, payment data and media storage paths are excluded.<br/>• This log covers the instrumented Supabase tables only; failed login attempts and external OAuth provider events need separate security-event instrumentation.</p></div></div>
             </div>}
 
             {section === "history" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Version history & rollback</h2><p className="mt-1 text-xs text-slate-500">Create checkpoints of your current owner workspace and restore an earlier version.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">SESSION ONLY</span></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="text-sm font-semibold">Create a checkpoint</h3><p className="mt-1 text-[10px] leading-5 text-slate-500">A checkpoint captures website text, catalogue, service messages, menu visibility, homepage sections and role-scope selections.</p><div className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={versionLabel} onChange={(event) => setVersionLabel(event.target.value)} placeholder="Checkpoint name (optional)" maxLength={60} className="h-10 flex-1 rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-cyan-500" /><button onClick={createVersion} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">＋ Create checkpoint</button></div></div>
-              <div className="mb-4 grid gap-3 sm:grid-cols-3"><Metric label="Saved checkpoints" value={String(versions.length)} hint="Current browser session" /><Metric label="History limit" value="10" hint="Oldest checkpoint drops first" /><Metric label="Live rollback" value="Disabled" hint="Requires secure persistence" /></div>
-              <div className="space-y-3">{[...versions].reverse().map((version, index) => <div key={version.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-xs font-semibold">{version.label}</h3>{index === 0 && <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-bold text-cyan-800">LATEST</span>}</div><p className="mt-1 text-[10px] text-slate-400">{version.createdAt}</p><p className="mt-1 text-[10px] text-slate-500">Includes content, catalogue, navigation, services and role-scope preview.</p></div><button onClick={() => restoreVersion(version)} disabled={index === 0} className="shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Restore this version</button></div>)}</div>
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Important: this is an in-memory prototype. Refreshing or leaving the page may clear checkpoints. Production-grade version history needs database persistence, owner authorization, immutable audit records and a reviewed rollback operation.</div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">DATABASE-BACKED VERSION CONTROL</p><h2 className="mt-2 text-xl font-semibold">Version history & safe rollback</h2><p className="mt-1 max-w-2xl text-xs text-slate-500">Every saved release is a numbered snapshot. Rollback never overwrites live content: it creates a new draft that must pass review and Owner approval.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-[9px] font-bold text-emerald-800">PERSISTENT HISTORY</span></div>
+              {historyError&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{historyError}</div>}
+              <div className="mb-5 grid gap-3 sm:grid-cols-3"><Metric label="Saved versions" value={String(contentReleases.length)} hint="Supabase release snapshots" /><Metric label="Published versions" value={String(contentReleases.filter(x=>x.status==="published").length)} hint="Live history" /><Metric label="Rollback drafts" value={String(contentReleases.filter(x=>x.change_summary.toLowerCase().includes("rollback")).length)} hint="Awaiting review" /></div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Version timeline</h3><p className="mt-1 text-[10px] text-slate-500">Latest versions are shown first. Choose an older snapshot to create a safe rollback draft.</p>
+                {historyLoading?<p className="py-8 text-center text-xs text-slate-500">Loading saved versions…</p>:contentReleases.length===0?<p className="py-8 text-center text-xs text-slate-500">No saved release versions yet. Create a draft in Publishing Workflow to begin persistent version history.</p>:<div className="mt-4 space-y-3">{[...contentReleases].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime()).map(version=><article key={version.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold">{version.content_type==="catalogue"?"Catalogue":"Media"} · Version {version.version_number}</p><p className="mt-1 break-all text-[9px] text-slate-400">{version.content_id} · {new Date(version.created_at).toLocaleString()}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[9px] font-bold uppercase text-slate-700">{version.status}</span></div><p className="mt-2 text-[10px] text-slate-600">{version.change_summary||"No release note supplied."}</p><details className="mt-3"><summary className="cursor-pointer text-[10px] font-semibold text-slate-600">Inspect saved snapshot</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-slate-50 p-3 text-[9px] text-slate-500">{JSON.stringify(version.snapshot||{},null,2)}</pre></details><div className="mt-3 flex flex-wrap items-center gap-2"><button disabled={!!releaseBusy} onClick={async()=>{setReleaseBusy(version.id);setHistoryError("");try{const response=await fetch("/api/v1/hub/releases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"rollback_draft",sourceReleaseId:version.id,changeSummary:"Rollback draft copied from version "+version.version_number})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(typeof payload.message==="string"?payload.message:"Rollback draft could not be created.");const refreshed=await fetch("/api/v1/hub/releases",{cache:"no-store"});const data=await refreshed.json().catch(()=>({}));if(!refreshed.ok)throw new Error("Draft created but version history could not refresh.");setContentReleases(Array.isArray(data.releases)?data.releases:[]);setHistoryError("Rollback draft created. Live content is unchanged; review and Owner approval are required before publishing.");}catch(error){setHistoryError(error instanceof Error?error.message:"Rollback draft could not be created.");}finally{setReleaseBusy(null);}}} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold disabled:opacity-40">{releaseBusy===version.id?"Creating draft…":"Create rollback draft"}</button><span className="text-[9px] text-slate-400">No direct live overwrite</span></div></article>)}</div>}
+              </div>
             </div>}
 
             {section === "workflow" && <div>
