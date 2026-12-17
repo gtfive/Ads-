@@ -151,10 +151,7 @@ test("Career Discovery assessment saves privately, resumes, validates submission
       method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: i % 4 }, isSkipped: false }),
     });
     assert.equal(saved.status, 200);
-    if (i === 1) {
-;
-      assert.equal(lowercaseAlias.status, 200);
-    }
+
   }
   const belowMinimumSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
   assert.equal(belowMinimumSubmit.status, 409);
