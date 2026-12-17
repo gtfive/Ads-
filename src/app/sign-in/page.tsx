@@ -113,12 +113,6 @@ export default function SignInPage() {
     }
   }
 
-  function continueWithProvider(provider: "google" | "facebook") {
-    setError("");
-    // The backend OAuth route must create and validate state/PKCE before redirecting.
-    window.location.assign(`/api/v1/auth/oauth/${provider}`);
-  }
-
   function changeMethod(nextMethod: LoginMethod) {
     setMethod(nextMethod);
     setError("");
