@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
 function ResetPasswordForm() {
   const router = useRouter();
-  const params = useSearchParams();
-  const token = params.get("token") || "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -16,11 +14,10 @@ function ResetPasswordForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setSuccess("");
-    if (!token) { setError("This reset link is missing its token. Request a new one."); return; }
     if (password !== confirm) { setError("The passwords do not match."); return; }
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/auth/password-reset/confirm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, password }) });
+      const response = await fetch("/api/v1/auth/password-reset/confirm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.message || "This reset link is invalid or expired.");
       setSuccess("Password updated. Sign in with your new password.");
