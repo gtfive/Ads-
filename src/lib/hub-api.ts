@@ -97,7 +97,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const category = typeof input.category === "string" ? input.category.trim() : "";
     const route = typeof input.route === "string" ? input.route.trim() : "";
     const itemType = input.itemType;
-    const status = input.status ?? "draft";
+    const status = input.status;
     const sortOrder = input.sortOrder === undefined ? 100 : Number(input.sortOrder);
     if ((!itemId && (!allowedTypes.includes(String(itemType)) || title.length < 2 || title.length > 120)) ||
         (itemId && itemType !== undefined && !allowedTypes.includes(String(itemType))) ||
@@ -109,19 +109,25 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
         !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) {
       return NextResponse.json({ error: "INVALID_CATALOGUE_ITEM", message: "Provide a valid type, title, description, category, internal route, status and sort order." }, { status: 400 });
     }
-    const slug = (title || "item").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 76);
+    const slug = slugify(title || "item");
+    const categoryValue = category || (typeof itemType === "string" ? itemType[0].toUpperCase() + itemType.slice(1) : "");
+    const routeValue = route || (title ? `/${slug}` : "");
+    if (!itemId && (categoryValue.length < 2 || categoryValue.length > 80 || !routeValue.startsWith("/") || routeValue.startsWith("//"))) {
+      return NextResponse.json({ error: "INVALID_CATALOGUE_ITEM", message: "A valid category and internal route are required." }, { status: 400 });
+    }
     const record: Record<string, unknown> = {
       updated_by: user.id,
-      ...(itemId ? {} : { item_key: `${slug || "item"}-${crypto.randomUUID().slice(0, 8)}`, created_by: user.id }),
+      ...(itemId ? {} : { item_key: `${slug || "item"}-${crypto.randomUUID().slice(0, 8)}`, created_by: user.id, category: categoryValue, route: routeValue }),
     };
     if (itemType !== undefined) record.item_type = itemType;
     if (title) record.title = title;
     if (input.description !== undefined) record.description = description;
     if (category) record.category = category;
     if (route) record.route = route;
-    if (status !== undefined) {
-      record.status = status;
-      record.is_listed = status === "published";
+    if (status !== undefined || !itemId) {
+      const nextStatus = status ?? "draft";
+      record.status = nextStatus;
+      record.is_listed = nextStatus === "published";
     }
     if (input.isFeatured !== undefined) record.is_featured = input.isFeatured === true;
     if (input.sortOrder !== undefined || !itemId) record.sort_order = sortOrder;
