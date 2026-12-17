@@ -262,7 +262,7 @@ export default function OwnerConsolePage() {
     if (section !== "history") return;
     let active = true;
     setHistoryLoading(true); setHistoryError("");
-    fetch("/api/v1/hub/releases", { cache: "no-store" })
+    fetch("/api/v1/hub/releases?includeSnapshot=1", { cache: "no-store" })
       .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Version history could not be loaded."); return Array.isArray(payload.releases) ? payload.releases : []; })
       .then((rows: ContentRelease[]) => { if (active) setContentReleases(rows); })
       .catch(error => { if (active) setHistoryError(error instanceof Error ? error.message : "Version history could not be loaded."); })
