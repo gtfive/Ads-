@@ -8,7 +8,7 @@ describe("AI Assistant conversation experience", () => {
   it("starts with a clearly labelled offline preview", () => {
     render(<AIAssistantPage />);
 
-    expect(screen.getByText("Sky Assistant")).toBeInTheDocument();
+    expect(screen.getByText("Agni Assistant")).toBeInTheDocument();
     expect(screen.getByText("MODEL OFFLINE")).toBeInTheDocument();
     expect(screen.getByText(/not connected to a live AI model/i)).toBeInTheDocument();
   });
