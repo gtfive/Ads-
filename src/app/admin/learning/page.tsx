@@ -118,7 +118,7 @@ export default function LearningAdminPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
