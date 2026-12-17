@@ -112,7 +112,7 @@ export default function LearningResourcesPage() {
     <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link href="/learning" className="text-sm font-bold tracking-wide">MISSION SKY <span className="text-blue-600">/</span> LEARNING RESOURCES</Link>
+          <Link href="/learning" className="text-sm font-bold tracking-wide">MISSION AGNI <span className="text-blue-600">/</span> LEARNING RESOURCES</Link>
           <Link href="/learning" className="text-xs font-semibold text-slate-500 hover:text-slate-900">← Learning Discovery</Link>
         </div>
       </header>
@@ -120,7 +120,7 @@ export default function LearningResourcesPage() {
       <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8 sm:py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION SKY · RESOURCE ENGINE</p>
+            <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION AGNI · RESOURCE ENGINE</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">Find your next learning resource.</h1>
             <p className="mt-4 text-sm leading-6 text-slate-500">Explore verified free resources and structured courses. Filter by your goal, language and budget — without assuming every learner wants the same future.</p>
           </div>
@@ -210,7 +210,7 @@ export default function LearningResourcesPage() {
                   <a href={resource.url} target="_blank" rel="noreferrer" className={`mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-xs font-bold text-white ${isCourse ? "bg-violet-700 hover:bg-violet-800" : "bg-blue-700 hover:bg-blue-800"}`}>
                     {isCourse ? "Continue to provider enrollment ↗" : "Open free resource ↗"}
                   </a>
-                  <p className="mt-2 text-center text-[10px] leading-4 text-slate-400">{isCourse ? "Enrollment happens on the provider’s official website. Return to Mission Sky afterwards." : "Learning content opens on the original provider website."}</p>
+                  <p className="mt-2 text-center text-[10px] leading-4 text-slate-400">{isCourse ? "Enrollment happens on the provider’s official website. Return to Mission Agni afterwards." : "Learning content opens on the original provider website."}</p>
                 </article>
               );
             })}
@@ -219,10 +219,10 @@ export default function LearningResourcesPage() {
 
         <section className="mt-9 rounded-2xl border border-blue-100 bg-blue-50/70 p-5 sm:p-6">
           <p className="text-sm font-semibold text-slate-800">How we keep this catalogue trustworthy</p>
-          <p className="mt-2 text-xs leading-6 text-slate-600">Only reviewed, current resources are shown. Provider-hosted lessons, live classes and real-time progress will appear inside Mission Sky only when an official, approved integration supports them. We never invent course progress or copy provider content without permission.</p>
+          <p className="mt-2 text-xs leading-6 text-slate-600">Only reviewed, current resources are shown. Provider-hosted lessons, live classes and real-time progress will appear inside Mission Agni only when an official, approved integration supports them. We never invent course progress or copy provider content without permission.</p>
         </section>
 
-        <footer className="mt-10 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-400"><span>Mission Sky · Resource Engine</span><Link href="/learning" className="font-semibold text-slate-600">Back to Learning Discovery ↗</Link></footer>
+        <footer className="mt-10 flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-400"><span>Mission Agni · Resource Engine</span><Link href="/learning" className="font-semibold text-slate-600">Back to Learning Discovery ↗</Link></footer>
       </div>
     </main>
   );

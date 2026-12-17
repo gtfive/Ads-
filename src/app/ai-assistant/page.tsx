@@ -20,7 +20,7 @@ const welcome: Message = {
   id: "welcome",
   role: "assistant",
   label: "WELCOME",
-  text: "Welcome to Sky Assistant. Choose a workspace mode and try a prompt. This preview demonstrates conversation controls, but it is not connected to a live AI model.",
+  text: "Welcome to Mission Agni Assistant. Choose a workspace mode and try a prompt. This preview demonstrates conversation controls, but it is not connected to a live AI model.",
 };
 
 function localPreview(prompt: string, mode: WorkspaceMode) {
@@ -117,7 +117,7 @@ export default function AIAssistantPage() {
       <div className="mx-auto max-w-[1550px] px-4 py-7 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[.2em] text-violet-700"><span className="h-2 w-2 rounded-full bg-violet-500" /> MISSION SKY · PRODUCT PREVIEW</div>
+            <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[.2em] text-violet-700"><span className="h-2 w-2 rounded-full bg-violet-500" /> MISSION AGNI · PRODUCT PREVIEW</div>
             <h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Your AI, on your terms.</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A personal intelligence workspace with conversation controls, transparent sources and user-approved actions.</p>
           </div>
@@ -126,7 +126,7 @@ export default function AIAssistantPage() {
 
         <div className="mt-7 grid gap-5 lg:grid-cols-[245px_minmax(0,1fr)]">
           <aside aria-label="Assistant navigation and conversation history" className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="px-3 py-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-500 text-lg font-black text-white shadow-lg shadow-violet-200">A</div><p className="mt-3 text-sm font-bold">Sky Assistant</p><p className="mt-1 text-[11px] text-slate-400">Personal intelligence workspace</p></div>
+            <div className="px-3 py-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-indigo-500 text-lg font-black text-white shadow-lg shadow-violet-200">A</div><p className="mt-3 text-sm font-bold">Agni Assistant</p><p className="mt-1 text-[11px] text-slate-400">Personal intelligence workspace</p></div>
             <button type="button" onClick={newConversation} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-3 py-3 text-xs font-bold text-white hover:bg-violet-800">＋ New chat</button>
             <div className="mt-4 space-y-1">{sections.map((item) => <button key={item.label} type="button" onClick={() => setActiveSection(item.label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${activeSection === item.label ? "bg-violet-50 text-violet-800" : "text-slate-500 hover:bg-slate-50"}`}><span className="text-base">{item.icon}</span>{item.label}</button>)}</div>
             <div className="mt-5 border-t border-slate-100 pt-4">
@@ -154,7 +154,7 @@ export default function AIAssistantPage() {
                 <form onSubmit={(event) => { event.preventDefault(); sendMessage(); }} className="border-t border-slate-100 p-4 sm:p-5">
                   <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-violet-300">
                     <label aria-label="Attach a local file" className="cursor-pointer rounded-xl px-3 py-3 text-xs font-bold text-slate-500 hover:bg-white hover:text-violet-700" title="Choose a local file">＋<span className="sr-only">Attach a file</span><input aria-label="Choose attachment" type="file" className="hidden" onChange={handleAttachment} /></label>
-                    <textarea aria-label="Message to Sky Assistant" value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} rows={2} placeholder="Write a message or describe what you need..." className="max-h-32 min-h-12 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400" />
+                    <textarea aria-label="Message to Agni Assistant" value={message} onChange={(event) => setMessage(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} rows={2} placeholder="Write a message or describe what you need..." className="max-h-32 min-h-12 flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400" />
                     <button type="submit" disabled={!message.trim() && !attachment} className="rounded-xl bg-violet-700 px-4 py-3 text-xs font-bold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-40">Send ↑</button>
                   </div>
                   <p role="status" className="mt-2 text-[9px] text-slate-400">Files are not uploaded or parsed. Messages and chats exist only in page memory and disappear on refresh.</p>
@@ -177,7 +177,7 @@ export default function AIAssistantPage() {
             {activeSection === "Privacy" && <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><p className="text-[10px] font-extrabold tracking-[.17em] text-violet-700">PRIVACY & CONTROL</p><h2 className="mt-2 text-2xl font-semibold">Personalization with boundaries.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">The assistant should use only information needed for a clear purpose, with transparent controls and appropriate consent.</p><div className="mt-7 space-y-3">{[{title:"Preference memory",desc:"Remember selected language and response style only when the customer enables it."},{title:"Behaviour insights",desc:"Use limited, purpose-bound usage patterns; avoid sensitive inference and intrusive profiling."},{title:"Data visibility",desc:"Explain what is used, why it is used and how the customer can change or delete it."},{title:"Retention controls",desc:"Set retention limits and provide deletion and export pathways."}].map((item) => <div key={item.title} className="rounded-xl border border-slate-200 p-4"><h3 className="text-sm font-bold">{item.title}</h3><p className="mt-1 text-xs leading-5 text-slate-500">{item.desc}</p></div>)}</div><div className="mt-6 rounded-xl bg-emerald-50 p-4 text-xs leading-5 text-emerald-900">Privacy principle: useful personalization must never depend on secretly collecting or exploiting personal behaviour.</div></div>}
           </section>
         </div>
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[10px] text-slate-400"><span>MISSION SKY · AI ASSISTANT CONVERSATION EXPERIENCE 2.0</span><span>Frontend only · No live model, storage, upload or tool execution</span></footer>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-5 text-[10px] text-slate-400"><span>MISSION AGNI · AI ASSISTANT CONVERSATION EXPERIENCE 2.0</span><span>Frontend only · No live model, storage, upload or tool execution</span></footer>
       </div>
     </main>
   );

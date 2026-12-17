@@ -6,7 +6,7 @@ type WorkspaceItem = [name: string, description: string, href: string, status?: 
 
 const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]; note: string }> = {
   products: {
-    title: "Explore Mission Sky products",
+    title: "Explore Mission Agni products",
     desc: "A connected ecosystem of focused digital workspaces. Explore each product, understand what it is designed to do, and see its current preview status.",
     note: "This directory is a product roadmap and frontend preview. Only the Marketing Analytics Intelligence currently has a more developed interactive demo. Other products are previews; their live services and backend connections are not active.",
     items: [
@@ -19,7 +19,7 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
       ["Business Solutions", "Digital workspaces designed for teams, agencies and organizations.", "/business-solutions", "Planned preview"],
       ["Developer Center", "Technical documentation and future platform resources.", "/developers", "Planned preview"],
       ["Plans & Pricing", "Understand future access tiers, capabilities and usage limits.", "/pricing", "Planned preview"],
-      ["Help & Support", "Guides and support resources for Mission Sky users.", "/support", "Planned preview"],
+      ["Help & Support", "Guides and support resources for Mission Agni users.", "/support", "Planned preview"],
     ],
   },
   "ai-studio": {
@@ -51,7 +51,7 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
   },
   integrations: {
     title: "API & Integrations",
-    desc: "A secure hub for connecting Mission Sky with external services.",
+    desc: "A secure hub for connecting Mission Agni with external services.",
     note: "No credentials are generated or stored in this preview.",
     items: [
       ["API keys", "Scoped keys, rotation and access review.", "/integrations/api-keys"],
@@ -84,7 +84,7 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
   },
   developers: {
     title: "Developer Center",
-    desc: "Technical resources for building on the Mission Sky platform.",
+    desc: "Technical resources for building on the Mission Agni platform.",
     note: "Production APIs and developer credentials are not available.",
     items: [
       ["Documentation", "Platform guides and onboarding.", "/developers/documentation"],
@@ -105,7 +105,7 @@ const data: Record<string, { title: string; desc: string; items: WorkspaceItem[]
   },
   support: {
     title: "Help & Support",
-    desc: "Guides and support resources for Mission Sky users.",
+    desc: "Guides and support resources for Mission Agni users.",
     note: "Support tickets and live system monitoring are not connected.",
     items: [
       ["Getting started", "Learn to navigate the ecosystem.", "/support/getting-started"],
@@ -124,10 +124,10 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
     return (
       <main className="min-h-screen bg-[#f7f8fc] px-6 py-16 text-slate-900">
         <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8">
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-violet-700">Mission Sky</p>
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-violet-700">Mission Agni</p>
           <h1 className="mt-3 text-3xl font-semibold">Page not found</h1>
           <p className="mt-3 text-sm text-slate-500">This workspace route is not available in the current preview.</p>
-          <Link className="mt-6 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white" href="/">Return to Mission Sky Home</Link>
+          <Link className="mt-6 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white" href="/">Return to Mission Agni Home</Link>
         </div>
       </main>
     );
@@ -139,7 +139,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
     <main className="min-h-screen bg-[#f7f8fc] px-4 py-10 text-slate-900 sm:px-8 sm:py-14">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-extrabold tracking-[.2em] text-violet-700">MISSION SKY WORKSPACE</p>
+          <p className="text-xs font-extrabold tracking-[.2em] text-violet-700">MISSION AGNI WORKSPACE</p>
           <Link href="/" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-violet-300 hover:text-violet-800">← All workspaces</Link>
         </div>
         <div className="mt-5 max-w-3xl">

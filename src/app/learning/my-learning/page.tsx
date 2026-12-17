@@ -30,7 +30,7 @@ function ProviderLinkedNotice() {
   const searchParams = useSearchParams();
   const provider = searchParams.get("providerLinked");
   if (provider !== "google" && provider !== "facebook") return null;
-  return <p role="status" className="mt-3 text-xs text-emerald-700">{provider === "google" ? "Google" : "Facebook"} sign-in is now linked to your Mission Sky account.</p>;
+  return <p role="status" className="mt-3 text-xs text-emerald-700">{provider === "google" ? "Google" : "Facebook"} sign-in is now linked to your Mission Agni account.</p>;
 }
 
 export default function MyLearningPage() {
@@ -123,7 +123,7 @@ export default function MyLearningPage() {
     <main className="min-h-[calc(100vh-56px)] bg-[#f4f7fc] text-slate-900">
       <div className="mx-auto grid max-w-[1500px] lg:grid-cols-[238px_minmax(0,1fr)]">
         <aside className="hidden min-h-[calc(100vh-56px)] border-r border-slate-200 bg-white px-5 py-7 lg:block">
-          <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white">✦</span><span className="text-sm font-extrabold">Mission Sky</span></div>
+          <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white">✦</span><span className="text-sm font-extrabold">Mission Agni</span></div>
           <p className="mb-3 px-3 text-[9px] font-extrabold tracking-[.18em] text-slate-400">LEARNING SPACE</p>
           <nav className="space-y-1">{navigation.map((item, index) => <Link key={item.label} href={item.href} aria-current={index === 0 ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-semibold ${index === 0 ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><span className="text-base">{item.icon}</span>{item.label}</Link>)}</nav>
           <div className="mt-10 rounded-2xl bg-[#0b2142] p-4 text-white"><span className="text-xl text-sky-300">✧</span><p className="mt-3 text-xs font-bold">Keep moving forward</p><p className="mt-1 text-[10px] leading-5 text-slate-300">Small steps build strong skills. Continue where you left off.</p><Link href="/learning" className="mt-4 inline-flex text-[10px] font-bold text-sky-300">Explore paths →</Link></div>

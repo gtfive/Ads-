@@ -16,7 +16,7 @@ const capabilities = [
 
 export default function BusinessSolutionsPage() {
   return (
-    <main className="min-h-screen bg-[#f7f8fb] text-slate-950">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-950">
       <section className="relative isolate overflow-hidden bg-[#09172b] text-white">
         <div aria-hidden="true" className="absolute -right-28 -top-40 h-[34rem] w-[34rem] rounded-full border border-orange-300/10" />
         <div aria-hidden="true" className="absolute -right-8 -top-20 h-[25rem] w-[25rem] rounded-full border border-orange-300/10" />

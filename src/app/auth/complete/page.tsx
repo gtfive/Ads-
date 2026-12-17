@@ -65,7 +65,7 @@ export default function AuthCompletePage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-[70vh] items-center justify-center bg-[#f3f6fb] px-5 py-12">
+    <main className="flex min-h-[70vh] items-center justify-center bg-[#f5f7fb] px-5 py-12">
       <section className="w-full max-w-md rounded-3xl border border-white bg-white p-8 text-center shadow-[0_24px_80px_rgba(20,43,82,.10)]">
         <div className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl text-2xl font-black ${failed ? "bg-rose-50 text-rose-600" : "bg-sky-50 text-sky-700"}`}>
           {failed ? "!" : "✦"}
