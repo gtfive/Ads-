@@ -66,7 +66,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
     const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
     const category = url.searchParams.get("category");
-    const search = url.searchParams.get("search")?.trim().slice(0, 100) || "";
+    const search = (url.searchParams.get("search")?.trim().replace(/[^a-zA-Z0-9 _-]/g, "").slice(0, 100) || "");
     const query = new URLSearchParams({
       select: "id,event_type,event_category,target_table,target_id,action,actor_id,actor_role,changed_fields,before_data,after_data,outcome,created_at",
       order: "created_at.desc",
