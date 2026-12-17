@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const response = await fetch(`${baseUrl.replace(/\\/$/, "")}/auth/v1/verify`, {
+    const response = await fetch(`${new URL(baseUrl).origin}/auth/v1/verify`, {
       method: "POST",
       cache: "no-store",
       headers: { apikey: publishableKey, "Content-Type": "application/json" },
