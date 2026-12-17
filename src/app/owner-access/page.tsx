@@ -28,9 +28,6 @@ export default function OwnerAccessPage() {
           >
             Open Owner Admin Panel <span aria-hidden="true">→</span>
           </a>
-          <p className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/10 p-4 text-xs leading-6 text-amber-100">
-            Preview mode: owner authentication and access security will be added in a later development phase. Do not use this preview as a protected production admin system.
-          </p>
         </section>
         <p className="mt-6 text-center text-[10px] text-slate-700">MISSION AGNI · OWNER CONSOLE · PREVIEW</p>
       </div>
