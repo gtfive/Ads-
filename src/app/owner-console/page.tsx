@@ -257,6 +257,25 @@ export default function OwnerConsolePage() {
     setNotice(`Restored "${version.label}" in this local preview. No live website content was changed.`);
   }
 
+  function prepareInvitation() {
+    const email = inviteEmail.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      setNotice("Enter a valid recipient email before preparing the invitation.");
+      return;
+    }
+    if (invitations.some((item) => item.email.toLowerCase() === email && item.status === "Pending")) {
+      setNotice("A pending preview invitation already exists for this email.");
+      return;
+    }
+    if (users.some((user) => user.email.toLowerCase() === email && user.status === "Active")) {
+      setNotice("This email already belongs to an active preview user.");
+      return;
+    }
+    setInvitations((items) => [{ id: `INV-${2401 + items.length}`, email, role: inviteRole, status: "Pending", expires: inviteExpiry, sentAt: "Just now · local preview" }, ...items]);
+    setInviteEmail("");
+    setNotice("Invitation prepared in this local preview only. No email, invitation link or account was created.");
+  }
+
   function addPreviewUser() {
     const normalizedEmail = newUserEmail.trim().toLowerCase();
     if (!newUserName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -482,15 +501,42 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "invitations" && <div>
-              <div className="mb-6"><h2 className="text-xl font-semibold">Invitations & account access</h2><p className="mt-1 text-xs text-slate-500">Prepare role-based invitations and review pending, accepted or expired access requests.</p></div>
-              <div className="mb-5 grid gap-3 sm:grid-cols-4"><Metric label="Total invitations" value={String(invitations.length)} hint="Preview records" /><Metric label="Pending" value={String(invitations.filter((item) => item.status === "Pending").length)} hint="Awaiting response" /><Metric label="Accepted" value={String(invitations.filter((item) => item.status === "Accepted").length)} hint="Preview only" /><Metric label="Expired / cancelled" value={String(invitations.filter((item) => item.status === "Expired" || item.status === "Cancelled").length)} hint="No access granted" /></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5"><h3 className="text-sm font-semibold">Create an invitation</h3><p className="mt-1 text-[10px] leading-5 text-slate-500">Choose the recipient's starting role and expiry window. A real invitation requires server-side identity checks, permission enforcement and an email delivery service.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><label className="text-xs font-semibold sm:col-span-3">Recipient email<input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="colleague@example.com" className="mt-2 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-normal" /></label><label className="text-xs font-semibold">Starting role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-normal"><option>Employee</option><option>Manager</option><option>Partner</option><option>Normal User</option></select></label><label className="text-xs font-semibold">Invitation expiry<select value={inviteExpiry} onChange={(event) => setInviteExpiry(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-normal"><option>24 hours</option><option>3 days</option><option>7 days</option><option>14 days</option></select></label><div className="flex items-end"><button onClick={() => { const email = inviteEmail.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setNotice("Enter a valid recipient email before preparing the invitation."); return; } if (invitations.some((item) => item.email.toLowerCase() === email && item.status === "Pending")) { setNotice("A pending preview invitation already exists for this email."); return; } if (users.some((user) => user.email.toLowerCase() === email && user.status === "Active")) { setNotice("This email already belongs to an active preview user."); return; } setInvitations((items) => [{ id: `INV-${2401 + items.length}`, email, role: inviteRole, status: "Pending", expires: inviteExpiry, sentAt: "Just now · local preview" }, ...items]); setInviteEmail(""); setNotice("Invitation prepared in this local preview only. No email, invitation link or account was created."); }} className="w-full rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Prepare invitation</button></div></div></div>
+              <div className="mb-6"><h2 className="text-xl font-semibold">Invitations & account access</h2><p className="mt-1 text-xs text-slate-500">Prepare role-based invitations and review preview access requests.</p></div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-4">
+                <Metric label="Total invitations" value={String(invitations.length)} hint="Preview records" />
+                <Metric label="Pending" value={String(invitations.filter((item) => item.status === "Pending").length)} hint="Awaiting response" />
+                <Metric label="Accepted" value={String(invitations.filter((item) => item.status === "Accepted").length)} hint="Preview only" />
+                <Metric label="Expired / cancelled" value={String(invitations.filter((item) => item.status === "Expired" || item.status === "Cancelled").length)} hint="No access granted" />
+              </div>
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 className="text-sm font-semibold">Create an invitation</h3>
+                <p className="mt-1 text-[10px] leading-5 text-slate-500">Real invitations need server-issued expiring tokens and permission checks.</p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <label className="text-xs font-semibold sm:col-span-3">Recipient email<input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="colleague@example.com" className="mt-2 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs font-normal" /></label>
+                  <label className="text-xs font-semibold">Starting role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>Employee</option><option>Manager</option><option>Partner</option><option>Normal User</option></select></label>
+                  <label className="text-xs font-semibold">Invitation expiry<select value={inviteExpiry} onChange={(event) => setInviteExpiry(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>24 hours</option><option>3 days</option><option>7 days</option><option>14 days</option></select></label>
+                  <div className="flex items-end"><button type="button" onClick={prepareInvitation} className="w-full rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Prepare invitation</button></div>
+                </div>
+              </div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Invitation activity</h3><select value={inviteFilter} onChange={(event) => setInviteFilter(event.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs"><option>All</option><option>Pending</option><option>Accepted</option><option>Expired</option><option>Cancelled</option></select></div>
-              <div className="space-y-3">{invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).map((item) => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="text-xs font-semibold break-all">{item.email}</h4><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600">{item.id}</span><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${item.status === "Pending" ? "bg-amber-50 text-amber-800" : item.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.status}</span></div><p className="mt-1 text-[10px] text-slate-500">Role: {item.role} · Expiry: {item.expires}</p><p className="mt-1 text-[9px] text-slate-400">{item.sentAt}</p></div><div className="flex flex-wrap gap-2">{item.status === "Pending" && <><button onClick={() => setNotice("Resend is a visual preview only. No email was sent.")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Resend preview</button><button onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Cancelled" } : entry))} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-bold text-rose-700">Cancel</button></>}{item.status === "Expired" && <button onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Pending", expires: inviteExpiry, sentAt: "Renewed in local preview" } : entry))} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Renew preview</button>}</div></div></div>)}
-              {invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">No invitations in this status.</div>}
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Security boundary: invitation actions here only update temporary demo data. No access link is generated, no email is sent and no user can sign in from these records. Real invitations must use expiring, single-use server-issued tokens; role grants must be checked on the server. Owner role cannot be invited from this screen.</div>
+              <div className="space-y-3">
+                {invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).map((item) => (
+                  <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0"><p className="break-all text-xs font-semibold">{item.email}</p><p className="mt-1 text-[10px] text-slate-500">{item.id} · {item.role} · {item.expires}</p><p className="mt-1 text-[10px] text-slate-400">{item.sentAt} · {item.status}</p></div>
+                      <div className="flex flex-wrap gap-2">
+                        {item.status === "Pending" && <button type="button" onClick={() => setNotice("Resend is a visual preview only. No email was sent.")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Resend preview</button>}
+                        {item.status === "Pending" && <button type="button" onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Cancelled" } : entry))} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-bold text-rose-700">Cancel</button>}
+                        {item.status === "Expired" && <button type="button" onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Pending", expires: inviteExpiry, sentAt: "Renewed in local preview" } : entry))} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Renew preview</button>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">No invitations in this status.</div>}
+              </div>
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Preview only: no access link is generated, no email is sent and no account is created. Server-side role checks remain mandatory.</div>
             </div>}
-
+            
             {section === "permissions" && <div>
               <div className="mb-6"><h2 className="text-xl font-semibold">Detailed roles & permissions</h2><p className="mt-1 text-xs text-slate-500">Configure intended actions by role and module. Owner permissions are fixed and cannot be edited here.</p></div>
               <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[{name:"Owner",desc:"All modules · all actions",fixed:true},{name:"Manager",desc:"Selected operational controls"},{name:"Employee",desc:"Assigned day-to-day tasks"},{name:"Partner",desc:"Partner-approved workspace"},{name:"Normal User",desc:"Public user experience"}].map((role)=><div key={role.name} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold">{role.name}</h3>{role.fixed && <span className="rounded-full bg-violet-50 px-2 py-1 text-[9px] font-bold text-violet-700">FIXED</span>}</div><p className="mt-2 text-[10px] leading-5 text-slate-500">{role.desc}</p></div>)}</div>
