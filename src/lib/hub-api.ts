@@ -56,6 +56,8 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
 
 
   if (action === "media") {
+    const supabaseUrl = config.url;
+    const supabaseKey = config.key;
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage media assets." }, { status: 401 });
     const user = await currentUser(supabaseUrl, supabaseKey, token);
@@ -64,8 +66,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!["owner", "manager"].includes(String(appMetadata.role || ""))) {
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
-    const supabaseUrl = config.url;
-    const supabaseKey = config.key;
     const bucket = "mission-agni-media";
     const columns = "id,storage_path,original_name,mime_type,size_bytes,category,alt_text,caption,status,uploaded_by,created_at,updated_at";
     const assetId = path[2];
