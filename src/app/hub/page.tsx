@@ -63,7 +63,7 @@ export default function HubPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const categories = useMemo(() => ["All", ...Array.from(new Set(services.map((service) => service.category)))], [services]);
   const visibleServices = useMemo(() => services.filter((service) => {
