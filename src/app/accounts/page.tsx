@@ -59,7 +59,7 @@ export default function AccountsPage() {
                 </div>
               </article>
             ))}
-          </section>
+          </div></section>
         )}
       </main>
     </AppShell>
