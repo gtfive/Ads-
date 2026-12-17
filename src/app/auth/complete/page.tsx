@@ -13,6 +13,8 @@ export default function AuthCompletePage() {
     let active = true;
     async function complete() {
       const query = new URLSearchParams(window.location.search);
+      const requestedNext = query.get("next") || "/hub";
+      const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/hub";
       const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const error = query.get("error_description") || hash.get("error_description");
       if (error) throw new Error("This verification link is invalid or has expired. Please request a new one.");
@@ -50,7 +52,7 @@ export default function AuthCompletePage() {
       if (active) {
         setMessage("Email verified. Your Mission Agni account is ready.");
         window.history.replaceState({}, document.title, "/auth/complete");
-        window.setTimeout(() => router.replace("/"), 900);
+        window.setTimeout(() => router.replace(next), 900);
       }
     }
 
