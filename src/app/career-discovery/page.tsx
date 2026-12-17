@@ -336,7 +336,7 @@ export default function CareerDiscoveryPage() {
         }
         let assessment = payload.assessment as { id?: string; status?: string; result?: { matches?: ServerCareerMatch[]; primaryGoal?: LearnerGoal } | null } | null;
         if (!assessment?.id || !Array.isArray(payload.answers)) throw new Error("The saved assessment response was invalid.");
-        if (assessment.status === "draft" && (!Array.isArray(payload.questions) || payload.questions.length !== questions.length)) {
+        if (assessment.status === "draft" && (!Array.isArray(payload.questions) || ![35, 120].includes(payload.questions.length))) {
           const resumed = await fetch("/api/v1/career-discovery/assessments", {
             method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
           });
@@ -351,7 +351,7 @@ export default function CareerDiscoveryPage() {
         const assignedIds = assignments.length
           ? assignments.map((question) => question.questionKey)
           : assessment.status === "submitted" ? questions.map((question) => question.questionId) : [];
-        if (assignedIds.length !== questions.length ||
+        if (![35, 120].includes(assignedIds.length) ||
             new Set(assignedIds).size !== questions.length ||
             assignedIds.some((questionId) => !/^Q(?:00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$/.test(questionId))) {
           throw new Error("The server assessment question snapshot was incomplete or invalid.");
