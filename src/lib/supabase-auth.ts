@@ -1,0 +1,172 @@
+import { NextRequest, NextResponse } from "next/server";
+
+const ACCESS_COOKIE = "mission_agni_access";
+const REFRESH_COOKIE = "mission_agni_refresh";
+const COOKIE_BASE = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+const MAX_BODY_BYTES = 64 * 1024;
+
+type AuthPath = "register" | "login" | "logout" | "me";
+
+function config() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return null;
+    return { url: parsed.origin, key };
+  } catch {
+    return null;
+  }
+}
+
+function setSessionCookies(response: NextResponse, session: { access_token?: string; refresh_token?: string; expires_in?: number }) {
+  if (session.access_token) {
+    response.cookies.set(ACCESS_COOKIE, session.access_token, { ...COOKIE_BASE, maxAge: Math.max(60, session.expires_in ?? 3600) });
+  }
+  if (session.refresh_token) {
+    response.cookies.set(REFRESH_COOKIE, session.refresh_token, { ...COOKIE_BASE, maxAge: 60 * 60 * 24 * 60 });
+  }
+}
+
+function clearSessionCookies(response: NextResponse) {
+  response.cookies.set(ACCESS_COOKIE, "", { ...COOKIE_BASE, maxAge: 0 });
+  response.cookies.set(REFRESH_COOKIE, "", { ...COOKIE_BASE, maxAge: 0 });
+}
+
+async function readJson(response: Response) {
+  return response.json().catch(() => ({})) as Promise<Record<string, any>>;
+}
+
+function errorMessage(payload: Record<string, any>, fallback: string) {
+  const raw = payload.msg || payload.message || payload.error_description || payload.error;
+  if (typeof raw !== "string") return fallback;
+  const normalized = raw.toLowerCase();
+  if (normalized.includes("already registered") || normalized.includes("already been registered")) return "An account with this email already exists. Please sign in.";
+  if (normalized.includes("invalid login credentials")) return "Incorrect email or password.";
+  if (normalized.includes("password") && normalized.includes("least")) return "Please choose a stronger password.";
+  if (normalized.includes("email not confirmed")) return "Please verify your email address before signing in.";
+  return raw.slice(0, 240);
+}
+
+async function supabaseFetch(path: string, key: string, init: RequestInit = {}) {
+  return fetch(path, {
+    ...init,
+    cache: "no-store",
+    headers: { apikey: key, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+}
+
+export async function handleSupabaseAuth(request: NextRequest, path: string[]): Promise<NextResponse | null> {
+  if (path[0] !== "auth" || !["register", "login", "logout", "me"].includes(path[1] || "")) return null;
+  const action = path[1] as AuthPath;
+  const expectedMethod = action === "me" ? "GET" : action === "logout" ? "POST" : "POST";
+  if (request.method !== expectedMethod) {
+    return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This authentication method is not supported." }, { status: 405 });
+  }
+
+  const settings = config();
+  if (!settings) {
+    return NextResponse.json({ error: "AUTH_NOT_CONFIGURED", message: "Secure account services are not configured. Please try again later." }, { status: 503 });
+  }
+
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+
+  if (action === "register" || action === "login") {
+    const length = Number(request.headers.get("content-length") || 0);
+    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
+    let input: Record<string, any>;
+    try {
+      input = await request.json();
+    } catch {
+      return NextResponse.json({ error: "INVALID_REQUEST", message: "Please check the submitted details." }, { status: 400 });
+    }
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const password = typeof input.password === "string" ? input.password : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < (action === "register" ? 12 : 1) || password.length > 128) {
+      return NextResponse.json({ error: "INVALID_CREDENTIALS", message: action === "register" ? "Enter a valid email and a password with at least 12 characters." : "Enter a valid email and password." }, { status: 400 });
+    }
+
+    if (action === "register") {
+      const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
+      if (fullName.length < 2 || fullName.length > 120) {
+        return NextResponse.json({ error: "INVALID_NAME", message: "Enter your full name (2–120 characters)." }, { status: 400 });
+      }
+      const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup`, settings.key, {
+        method: "POST",
+        body: JSON.stringify({ email, password, data: { full_name: fullName } }),
+        signal: request.signal,
+      });
+      const payload = await readJson(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "SIGNUP_FAILED", message: errorMessage(payload, "We couldn't create your account. Please try again.") }, { status: upstream.status });
+      const session = payload.access_token ? payload : payload.session;
+      const response = NextResponse.json({
+        user: payload.user || null,
+        verificationRequired: !session?.access_token,
+        message: session?.access_token ? "Your account is ready. You are now signed in." : "Check your email for a verification link to activate your account.",
+      }, { status: 201 });
+      if (session) setSessionCookies(response, session);
+      return response;
+    }
+
+    const upstream = await supabaseFetch(`${settings.url}/auth/v1/token?grant_type=password`, settings.key, {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+      signal: request.signal,
+    });
+    const payload = await readJson(upstream);
+    if (!upstream.ok) return NextResponse.json({ error: "LOGIN_FAILED", message: errorMessage(payload, "Sign-in failed. Check your details and try again.") }, { status: upstream.status });
+    const response = NextResponse.json({ user: payload.user || null });
+    setSessionCookies(response, payload);
+    return response;
+  }
+
+  if (action === "logout") {
+    if (accessToken) {
+      await supabaseFetch(`${settings.url}/auth/v1/logout`, settings.key, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: request.signal,
+      }).catch(() => null);
+    }
+    const response = NextResponse.json({ success: true });
+    clearSessionCookies(response);
+    return response;
+  }
+
+  let token = accessToken;
+  let refreshed: Record<string, any> | null = null;
+  if (!token && refreshToken) {
+    const refreshResponse = await supabaseFetch(`${settings.url}/auth/v1/token?grant_type=refresh_token`, settings.key, {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: request.signal,
+    });
+    const refreshPayload = await readJson(refreshResponse);
+    if (refreshResponse.ok && refreshPayload.access_token) {
+      refreshed = refreshPayload;
+      token = refreshPayload.access_token;
+    }
+  }
+  if (!token) {
+    const response = NextResponse.json({ error: "AUTH_REQUIRED", message: "Please sign in to continue." }, { status: 401 });
+    if (refreshToken) clearSessionCookies(response);
+    return response;
+  }
+
+  const userResponse = await supabaseFetch(`${settings.url}/auth/v1/user`, settings.key, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}` },
+    signal: request.signal,
+  });
+  if (!userResponse.ok) {
+    const response = NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
+    clearSessionCookies(response);
+    return response;
+  }
+  const user = await readJson(userResponse);
+  const response = NextResponse.json({ user });
+  if (refreshed) setSessionCookies(response, refreshed);
+  return response;
+}
