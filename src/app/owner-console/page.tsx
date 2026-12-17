@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 
-type Section = "overview" | "website" | "catalogue" | "services" | "team" | "integrations" | "campaigns" | "activity" | "security";
+type Section = "overview" | "website" | "navigation" | "catalogue" | "services" | "team" | "integrations" | "campaigns" | "activity" | "security";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
   { id: "overview", label: "Control Center", group: "Workspace", icon: "◫" },
   { id: "website", label: "Website Control", group: "Manage", icon: "▣" },
+  { id: "navigation", label: "Navigation & Sections", group: "Manage", icon: "☷" },
   { id: "catalogue", label: "Content Catalogue", group: "Manage", icon: "▤" },
   { id: "services", label: "Service Availability", group: "Manage", icon: "◈" },
   { id: "team", label: "Team & Roles", group: "People", icon: "♙" },
@@ -48,6 +49,29 @@ export default function OwnerConsolePage() {
     { id: 2, name: "AI Studio", type: "Service", description: "Creative AI tools and workflows", status: "Draft", archived: false },
     { id: 3, name: "Learning Discovery", type: "Course", description: "Explore learning and career pathways", status: "Planned", archived: false },
     { id: 4, name: "AI Assistant", type: "Tool", description: "Personal AI workspace", status: "Published", archived: false },
+  ]);
+  const [publicLinks, setPublicLinks] = useState([
+    { id: "business", label: "Business", href: "/business-solutions", visible: true },
+    { id: "campaigns", label: "Ads & Campaigns", href: "/analytics", visible: true },
+    { id: "services", label: "All Services", href: "/hub", visible: true },
+    { id: "products", label: "Products", href: "/products", visible: true },
+    { id: "learning", label: "Learning Discovery", href: "/learning", visible: true },
+    { id: "studio", label: "AI Studio", href: "/ai-studio", visible: true },
+    { id: "assistant", label: "AI Assistant", href: "/ai-assistant", visible: true },
+    { id: "integrations", label: "API & Integrations", href: "/integrations", visible: true },
+    { id: "marketplace", label: "Marketplace", href: "/marketplace", visible: true },
+    { id: "developers", label: "Developers", href: "/developers", visible: true },
+    { id: "pricing", label: "Pricing", href: "/pricing", visible: true },
+    { id: "support", label: "Help & Support", href: "/support", visible: true },
+  ]);
+  const [publicSections, setPublicSections] = useState([
+    { id: "hero", name: "Homepage hero banner", description: "Main headline, description and primary call to action", visible: true },
+    { id: "featured", name: "Featured products & services", description: "Selected items highlighted on the homepage", visible: true },
+    { id: "business", name: "Business solutions", description: "Business-focused product and service introduction", visible: true },
+    { id: "learning", name: "Learning discovery", description: "Learning and career discovery entry point", visible: true },
+    { id: "tools", name: "AI tools showcase", description: "Public preview of available AI tools", visible: true },
+    { id: "trust", name: "Trust & platform information", description: "Security, platform information and trust content", visible: true },
+    { id: "footer", name: "Footer navigation", description: "Footer links and contact information", visible: true },
   ]);
   const [showContentForm, setShowContentForm] = useState(false);
   const [contentName, setContentName] = useState("");
@@ -105,6 +129,24 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "website" && <div className="max-w-4xl"><div className="mb-6"><h2 className="text-xl font-semibold">Public website content</h2><p className="mt-1 text-xs text-slate-500">Edit text and brand messaging without changing page layout or code.</p></div><div className="grid gap-5 lg:grid-cols-[1fr_.85fr]"><div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><label className="block"><span className="text-xs font-semibold">Website title</span><input value={siteTitle} onChange={(e) => {setSiteTitle(e.target.value);setPublished(false);}} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-500" /></label><label className="block"><span className="text-xs font-semibold">Logo text / monogram</span><input value={logoText} maxLength={5} onChange={(e) => {setLogoText(e.target.value);setPublished(false);}} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-500" /><span className="mt-1 block text-[10px] text-slate-400">Text mark only; image/logo uploads are not connected.</span></label><label className="block"><span className="text-xs font-semibold">Website description</span><textarea value={siteDescription} onChange={(e) => {setSiteDescription(e.target.value);setPublished(false);}} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-cyan-500" /></label><label className="block"><span className="text-xs font-semibold">Homepage banner headline</span><input value={banner} onChange={(e) => {setBanner(e.target.value);setPublished(false);}} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-500" /></label><label className="block"><span className="text-xs font-semibold">Primary button label</span><input value={ctaText} onChange={(e) => {setCtaText(e.target.value);setPublished(false);}} className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-500" /></label><div className="flex flex-wrap gap-2 pt-2"><button onClick={() => setNotice("Draft saved only in this browser session. Persistent saving will be added after secure configuration storage is reviewed.")} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700">Save draft</button><button onClick={publishDraft} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Preview & prepare publish</button></div></div><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><p className="text-xs font-bold">LIVE CONTENT PREVIEW</p><span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-bold text-cyan-800">LOCAL ONLY</span></div><div className="mt-4 overflow-hidden rounded-xl border border-slate-100"><div className="bg-[#101827] p-4 text-white"><div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-300 text-[10px] font-black text-slate-950">{logoText || "A."}</span><p className="text-[9px] font-black tracking-[.18em] text-cyan-200">{siteTitle.toUpperCase()}</p></div><h3 className="mt-7 text-xl font-semibold">{banner || "Your headline"}</h3><p className="mt-2 text-xs leading-5 text-slate-300">{siteDescription}</p><div className="mt-5 inline-flex rounded-lg bg-cyan-300 px-3 py-2 text-[10px] font-bold text-slate-950">{ctaText || "Explore ecosystem"} →</div></div></div><p className="mt-4 text-[10px] leading-5 text-slate-400">This is a visual preview only. Publishing to the public website is not connected yet.</p></div></div></div>}
+
+            {section === "navigation" && <div>
+              <div className="mb-6"><h2 className="text-xl font-semibold">Navigation & section visibility</h2><p className="mt-1 text-xs text-slate-500">Choose which public menu links and homepage sections should be visible. Page layout and route structure remain code-controlled.</p></div>
+              <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">Public navigation menu</h3><p className="mt-1 text-[10px] text-slate-500">Show or hide existing menu items.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">{publicLinks.filter((item) => item.visible).length} / {publicLinks.length} visible</span></div>
+                  <div className="space-y-2">{publicLinks.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-3"><div className="min-w-0"><p className="text-xs font-semibold">{item.label}</p><p className="mt-1 truncate text-[10px] text-slate-400">{item.href}</p></div><button onClick={() => { setPublicLinks((items) => items.map((entry) => entry.id === item.id ? { ...entry, visible: !entry.visible } : entry)); setPublished(false); }} className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold ${item.visible ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.visible ? "Visible" : "Hidden"}</button></div>)}</div>
+                  <p className="mt-4 text-[10px] leading-5 text-slate-400">Only visibility is configurable here. Adding new routes, changing destinations or restructuring navigation requires a code review.</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">Homepage sections</h3><p className="mt-1 text-[10px] text-slate-500">Control visibility of existing content areas.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">{publicSections.filter((item) => item.visible).length} / {publicSections.length} visible</span></div>
+                  <div className="space-y-2">{publicSections.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-3"><div className="min-w-0"><p className="text-xs font-semibold">{item.name}</p><p className="mt-1 text-[10px] leading-4 text-slate-400">{item.description}</p></div><button onClick={() => { setPublicSections((items) => items.map((entry) => entry.id === item.id ? { ...entry, visible: !entry.visible } : entry)); setPublished(false); }} className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-bold ${item.visible ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.visible ? "Visible" : "Hidden"}</button></div>)}</div>
+                  <p className="mt-4 text-[10px] leading-5 text-slate-400">These controls are local previews. Public pages will only reflect changes after a shared configuration and publishing workflow are implemented.</p>
+                </div>
+              </div>
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900"><strong>Safe publishing boundary:</strong> hiding a menu item here does not revoke access to its route or secure any data. Real access restrictions must be enforced by the server, not by navigation visibility.</div>
+              <button onClick={publishDraft} className="mt-5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Preview visibility changes</button>
+            </div>}
 
             {section === "catalogue" && <div>
               <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Content catalogue</h2><p className="mt-1 text-xs text-slate-500">Create and manage public-facing products, services, courses and tools.</p></div><button onClick={() => setShowContentForm((value) => !value)} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">＋ {showContentForm ? "Close form" : "Add content"}</button></div>
