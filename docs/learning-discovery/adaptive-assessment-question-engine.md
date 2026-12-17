@@ -24,6 +24,13 @@ Existing assessment records and answer rows are preserved. Question assignments 
 ## Implementation status
 
 - **Milestone 60:** migration 021 seeds the reviewed 120-question English catalogue into the versioned bank. Assessment creation snapshots the exact question key, version and locale; assignments remain stable when a draft is resumed.
-- **Milestone 61:** the server chooses the available learner language (falling back to English) and orders the snapshot using a transparent primary-goal dimension priority. Every assignment includes a plain-language selection reason. The current release still assigns the full 120-question set; answer-triggered branching and shorter adaptive assessments are not yet activated.
-- **Milestone 62:** Career Discovery reads the server-assigned sequence and displays the bank's section and prompt. Existing question identifiers, answer ownership, 80-answer minimum, 40-skip cap and immutable submission rules remain enforced.
+- **Milestone 61:** the server chooses the available learner language (falling back to English) and orders the snapshot using a transparent primary-goal dimension priority. Every assignment includes a plain-language selection reason. New assessments now receive a balanced 35-question snapshot sampled across all 12 dimensions; goal priority orders the sample without excluding entire dimensions.
+- **Milestone 62:** Career Discovery reads the server-assigned sequence and displays the bank's section and prompt. New assessments require at least 20 answers; the remaining 15 of 35 may be skipped. Every question exposes a skip action. Legacy 120-question drafts retain their original 80-answer minimum and 40-skip cap.
 - Adaptive question rules remain a reviewed foundation and are not automatically executed. New rules or locales require tests and review before activation.
+
+
+## Short assessment policy (35-question release)
+- New assessments assign exactly 35 questions, sampled round-robin across the 12 reviewed dimensions. The learner's stated primary goal is used as a transparent ordering priority.
+- Every question can be skipped. Submission is allowed after all 35 have an answer/skip response and at least 20 are answered (maximum 15 skipped).
+- Existing 120-question drafts are immutable and continue under the previous 80-answer / 40-skip policy.
+- The reviewed 120-question bank remains available for future adaptive selection; the learner-facing flow no longer asks all 120.
