@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -12,6 +12,12 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [password, setPassword] = useState("");
+  const [nextPath, setNextPath] = useState("/");
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("next");
+    if (requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")) setNextPath(requested);
+  }, []);
 
   const passwordStrength = useMemo(() => {
     const checks = [password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)];
@@ -163,7 +169,7 @@ export default function SignUpPage() {
               <span className="h-px flex-1 bg-slate-200" />
             </div>
             <p className="text-center text-xs text-slate-500">
-              Already have an account? <Link href="/sign-in" className="font-extrabold text-blue-700 hover:text-blue-900">Sign in</Link>
+              Already have an account? <Link href={"/sign-in?next=" + encodeURIComponent(nextPath)} className="font-extrabold text-blue-700 hover:text-blue-900">Sign in</Link>
             </p>
             <p className="mt-5 text-center text-[10px] leading-5 text-slate-400">Your account details are used only to create and secure your Mission Agni account.</p>
           </div>
