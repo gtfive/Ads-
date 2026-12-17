@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestSession } from "@/lib/auth/supabase";
 
-const PUBLIC_AUTH_API = ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout"];
+const PUBLIC_AUTH_API = ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/session", "/api/v1/auth/verify"];
 const PRIVATE_PAGE_PATHS = [
   "/learning/my-learning",
   "/profile",
