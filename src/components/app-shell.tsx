@@ -67,7 +67,7 @@ function NavIcon({ name }: { name: (typeof navigation)[number]["key"] }) {
 
 export function AppShell({ active, children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
+    <div className="workspace-flat min-h-screen bg-white text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-slate-200 bg-white lg:flex">
         <Link href="/" aria-label="Back to Mission Agni global portal" className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
           <BrandMark />
@@ -176,7 +176,7 @@ export function AppShell({ active, children }: AppShellProps) {
             })}
           </nav>
         </header>
-        <div className="mx-auto max-w-[1480px] px-4 py-7 sm:px-7 sm:py-9 lg:px-9">{children}</div>
+        <div className="workspace-content mx-auto max-w-[1480px] px-4 sm:px-7 lg:px-9">{children}</div>
       </div>
     </div>
   );
