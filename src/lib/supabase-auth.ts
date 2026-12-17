@@ -92,8 +92,10 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       if (fullName.length < 2 || fullName.length > 120) {
         return NextResponse.json({ error: "INVALID_NAME", message: "Enter your full name (2–120 characters)." }, { status: 400 });
       }
-      const callbackUrl = new URL("/auth/complete", request.nextUrl.origin).toString();
-      const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup?redirect_to=${encodeURIComponent(callbackUrl)}`, settings.key, {
+      const callbackUrl = new URL("/auth/complete", request.nextUrl.origin);
+      const requestedNext = typeof input.next === "string" ? input.next : "/hub";
+      callbackUrl.searchParams.set("next", requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/hub");
+      const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup?redirect_to=${encodeURIComponent(callbackUrl.toString())}`, settings.key, {
         method: "POST",
         body: JSON.stringify({ email, password, data: { full_name: fullName } }),
         signal: request.signal,
