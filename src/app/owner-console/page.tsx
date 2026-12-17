@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Section = "overview" | "workflow" | "system" | "dashboards" | "categories" | "notifications" | "orders" | "celebrations" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "permissions" | "integrations" | "campaigns" | "activity" | "security" | "history" | "media" | "support";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
+type CatalogueItem = { id: string; name: string; type: string; description: string; status: string; archived: boolean; featured: boolean };
 type MediaAsset = { id: string; storage_path: string; original_name: string; mime_type: string; size_bytes: number; category: string; alt_text: string; caption: string; status: string; created_at: string; preview_url: string | null };
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
@@ -65,12 +66,10 @@ export default function OwnerConsolePage() {
   const [supportMessage, setSupportMessage] = useState("");
   const [supportPriority, setSupportPriority] = useState("Normal");
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [catalogue, setCatalogue] = useState([
-    { id: 1, name: "AI Campaign Intelligence", type: "Product", description: "Campaign analytics and performance insights", status: "Published", archived: false, featured: true },
-    { id: 2, name: "AI Studio", type: "Service", description: "Creative AI tools and workflows", status: "Draft", archived: false, featured: false },
-    { id: 3, name: "Learning Discovery", type: "Course", description: "Explore learning and career pathways", status: "Planned", archived: false, featured: false },
-    { id: 4, name: "AI Assistant", type: "Tool", description: "Personal AI workspace", status: "Published", archived: false, featured: true },
-  ]);
+  const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueSaving, setCatalogueSaving] = useState(false);
+  const [catalogueError, setCatalogueError] = useState("");
   const [publicLinks, setPublicLinks] = useState([
     { id: "business", label: "Business", href: "/business-solutions", visible: true },
     { id: "campaigns", label: "Ads & Campaigns", href: "/analytics", visible: true },
@@ -222,10 +221,68 @@ export default function OwnerConsolePage() {
   const [contentName, setContentName] = useState("");
   const [contentType, setContentType] = useState("Product");
   const [contentDescription, setContentDescription] = useState("");
-  const [editingContentId, setEditingContentId] = useState<number | null>(null);
+  const [editingContentId, setEditingContentId] = useState<string | null>(null);
 
 
   const active = navigation.find((item) => item.id === section)!;
+
+  useEffect(() => {
+    if (section !== "catalogue") return;
+    let active = true;
+    setCatalogueLoading(true);
+    setCatalogueError("");
+    fetch("/api/v1/hub/catalogue", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Catalogue could not be loaded.");
+        return Array.isArray(payload.items) ? payload.items : [];
+      })
+      .then((items) => {
+        if (!active) return;
+        setCatalogue(items.map((item: { id: string; title: string; item_type: string; description: string; status: string; is_featured: boolean }) => ({
+          id: item.id, name: item.title, type: item.item_type, description: item.description || "",
+          status: item.status === "published" ? "Published" : item.status === "archived" ? "Archived" : "Draft",
+          archived: item.status === "archived", featured: item.is_featured === true,
+        })));
+      })
+      .catch((error: unknown) => { if (active) setCatalogueError(error instanceof Error ? error.message : "Catalogue could not be loaded."); })
+      .finally(() => { if (active) setCatalogueLoading(false); });
+    return () => { active = false; };
+  }, [section]);
+
+  async function saveCatalogueItem() {
+    if (contentName.trim().length < 2) { setNotice("Content name must contain at least 2 characters."); return; }
+    setCatalogueSaving(true);
+    try {
+      const editing = editingContentId !== null;
+      const response = await fetch(editing ? "/api/v1/hub/catalogue/" + editingContentId : "/api/v1/hub/catalogue", {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: contentName.trim(), itemType: contentType.toLowerCase(), description: contentDescription.trim(), ...(!editing ? { status: "draft" } : {}) }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Catalogue item could not be saved.");
+      const saved = payload.item;
+      const next: CatalogueItem = { id: saved.id, name: saved.title, type: saved.item_type, description: saved.description || "", status: saved.status === "published" ? "Published" : saved.status === "archived" ? "Archived" : "Draft", archived: saved.status === "archived", featured: saved.is_featured === true };
+      setCatalogue((items) => editing ? items.map((item) => item.id === next.id ? next : item) : [next, ...items]);
+      setEditingContentId(null); setContentName(""); setContentDescription(""); setShowContentForm(false);
+      setNotice(editing ? "Catalogue item saved to Supabase." : "New catalogue draft saved to Supabase.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Catalogue item could not be saved.");
+    } finally { setCatalogueSaving(false); }
+  }
+
+  async function updateCatalogueItem(id: string, changes: Record<string, unknown>) {
+    try {
+      const response = await fetch("/api/v1/hub/catalogue/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Catalogue item could not be updated.");
+      const saved = payload.item;
+      const next: CatalogueItem = { id: saved.id, name: saved.title, type: saved.item_type, description: saved.description || "", status: saved.status === "published" ? "Published" : saved.status === "archived" ? "Archived" : "Draft", archived: saved.status === "archived", featured: saved.is_featured === true };
+      setCatalogue((items) => items.map((item) => item.id === id ? next : item));
+      setNotice("Catalogue change saved to Supabase.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Catalogue item could not be updated."); }
+  }
 
   useEffect(() => {
     if (section !== "media") return;
@@ -427,23 +484,12 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "catalogue" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Content catalogue</h2><p className="mt-1 text-xs text-slate-500">Create and manage public-facing products, services, courses and tools.</p></div><button onClick={() => setShowContentForm((value) => !value)} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">＋ {showContentForm ? "Close form" : "Add content"}</button></div>
-              {showContentForm && <div className="mb-5 grid gap-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-4 sm:grid-cols-2"><label className="text-xs font-semibold">Content name<input value={contentName} onChange={(e) => setContentName(e.target.value)} placeholder="Enter a name" className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal" /></label><label className="text-xs font-semibold">Type<select value={contentType} onChange={(e) => setContentType(e.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal"><option>Product</option><option>Service</option><option>Course</option><option>Tool</option></select></label><label className="text-xs font-semibold sm:col-span-2">Description<textarea value={contentDescription} onChange={(e) => setContentDescription(e.target.value)} rows={2} placeholder="Short public description" className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs font-normal" /></label><div className="flex flex-wrap items-center gap-2 sm:col-span-2"><button onClick={() => { if (!contentName.trim()) { setNotice("Please add a content name first."); return; } if (editingContentId !== null) {
-                      setCatalogue((items) => items.map((entry) => entry.id === editingContentId ? { ...entry, name: contentName.trim(), type: contentType, description: contentDescription.trim() } : entry));
-                      setNotice("Catalogue item updated in this local preview.");
-                    } else {
-                      setCatalogue((items) => [...items, { id: Date.now(), name: contentName.trim(), type: contentType, description: contentDescription.trim(), status: "Draft", archived: false, featured: false }]);
-                      setNotice("Content added as a local draft. It is not published to the live website.");
-                    }
-                    setEditingContentId(null); setContentName(""); setContentDescription(""); setShowContentForm(false); }} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Create draft</button><span className="text-[10px] text-slate-500">Local prototype only · no live data changes</span></div></div>}
-              <div className="mb-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active entries</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => !item.archived).length}</p></div><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Drafts</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => item.status === "Draft" && !item.archived).length}</p></div><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Archived</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => item.archived).length}</p></div></div>
-              <div className="space-y-3">{catalogue.map((item) => <div key={item.id} className={`rounded-2xl border border-slate-200 bg-white p-4 ${item.archived ? "opacity-60" : ""}`}><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{item.name}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600">{item.type}</span><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">{item.archived ? "Archived" : item.status}</span>{item.featured && <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-bold text-cyan-800">FEATURED</span>}</div><p className="mt-2 text-xs text-slate-500">{item.description || "No description added."}</p></div><div className="flex flex-wrap gap-2">
-                    <button onClick={() => { setContentName(item.name); setContentType(item.type); setContentDescription(item.description); setEditingContentId(item.id); setShowContentForm(true); setNotice("Editing this item in the local preview. Save changes to update the preview only."); }} disabled={item.archived} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:opacity-40">Edit</button>
-                    <button onClick={() => { setCatalogue((items) => items.map((entry) => entry.id === item.id ? { ...entry, featured: !entry.featured } : entry)); setPublished(false); }} disabled={item.archived} className={`rounded-lg border px-3 py-2 text-[10px] font-bold disabled:opacity-40 ${item.featured ? "border-cyan-200 bg-cyan-50 text-cyan-800" : "border-slate-200 text-slate-700"}`}>{item.featured ? "★ Featured" : "☆ Feature"}</button>
-                    <button onClick={() => { const next = item.status === "Draft" ? "Preview" : item.status === "Preview" ? "Published" : "Draft"; setCatalogue((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: next } : entry)); setNotice(next === "Preview" ? "Preview stage selected. Review the content before publishing." : next === "Published" ? "Marked published in this local prototype only." : "Returned to draft in this local prototype."); }} disabled={item.archived} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:opacity-40">{item.status === "Draft" ? "Move to preview" : item.status === "Preview" ? "Publish" : "Unpublish"}</button>
-                    <button onClick={() => setCatalogue((items) => items.map((entry) => entry.id === item.id ? { ...entry, archived: !entry.archived } : entry))} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">{item.archived ? "Restore" : "Archive"}</button>
-                  </div></div></div>)}</div>
-              <p className="mt-5 text-[10px] leading-5 text-slate-400">Lifecycle controls follow Draft → Preview → Published. Featured items are marked for homepage promotion. All controls are interactive in this prototype. Data is temporary and will reset when the page reloads; shared storage and live publishing require a separately reviewed backend implementation.</p>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Content catalogue</h2><p className="mt-1 text-xs text-slate-500">Manage real products, services, courses and tools stored in Supabase.</p></div><button onClick={() => { setEditingContentId(null); setContentName(""); setContentDescription(""); setShowContentForm((value) => !value); }} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">＋ {showContentForm ? "Close form" : "Add content"}</button></div>
+              {catalogueError && <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{catalogueError}</div>}
+              {showContentForm && <div className="mb-5 grid gap-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-4 sm:grid-cols-2"><label className="text-xs font-semibold">Content name<input value={contentName} onChange={(event) => setContentName(event.target.value)} maxLength={120} placeholder="Enter a name" className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal" /></label><label className="text-xs font-semibold">Type<select value={contentType} onChange={(event) => setContentType(event.target.value)} className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal"><option>Product</option><option>Service</option><option>Course</option><option>Tool</option></select></label><label className="text-xs font-semibold sm:col-span-2">Description<textarea value={contentDescription} onChange={(event) => setContentDescription(event.target.value)} maxLength={2000} rows={2} placeholder="Short public description" className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs font-normal" /></label><div className="flex flex-wrap items-center gap-2 sm:col-span-2"><button disabled={catalogueSaving} onClick={() => void saveCatalogueItem()} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{catalogueSaving ? "Saving…" : editingContentId !== null ? "Save changes" : "Create draft"}</button><span className="text-[10px] text-slate-500">Saved to Supabase · role checks enforced by database policies</span></div></div>}
+              <div className="mb-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active entries</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => !item.archived).length}</p></div><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Drafts</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => item.status === "Draft").length}</p></div><div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Archived</p><p className="mt-2 text-2xl font-semibold">{catalogue.filter((item) => item.archived).length}</p></div></div>
+              {catalogueLoading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">Loading saved catalogue records…</div> : catalogue.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><p className="text-sm font-semibold text-slate-700">No catalogue records yet</p><p className="mt-2 text-xs leading-5 text-slate-500">No demo items are shown. Add a real item when platform management access is enabled.</p></div> : <div className="space-y-3">{catalogue.map((item) => <div key={item.id} className={"rounded-2xl border border-slate-200 bg-white p-4 " + (item.archived ? "opacity-60" : "")}><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{item.name}</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600">{item.type}</span><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">{item.status}</span>{item.featured && <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-bold text-cyan-800">FEATURED</span>}</div><p className="mt-2 text-xs text-slate-500">{item.description || "No description added."}</p></div><div className="flex flex-wrap gap-2"><button onClick={() => { setContentName(item.name); setContentType(item.type[0].toUpperCase() + item.type.slice(1)); setContentDescription(item.description); setEditingContentId(item.id); setShowContentForm(true); }} disabled={item.archived} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:opacity-40">Edit</button><button onClick={() => void updateCatalogueItem(item.id, { isFeatured: !item.featured })} disabled={item.archived} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:opacity-40">{item.featured ? "★ Featured" : "☆ Feature"}</button><button onClick={() => void updateCatalogueItem(item.id, { status: item.status === "Published" ? "draft" : "published" })} disabled={item.archived} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:opacity-40">{item.status === "Published" ? "Unpublish" : "Publish"}</button><button onClick={() => void updateCatalogueItem(item.id, { status: item.archived ? "draft" : "archived" })} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">{item.archived ? "Restore" : "Archive"}</button></div></div></div>)}</div>}
+              <p className="mt-5 text-[10px] leading-5 text-slate-400">Published catalogue records are publicly readable. Draft, edit, publish and archive operations require a verified platform Owner or Manager role.</p>
             </div>}
 
             {section === "services" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Service availability</h2><p className="mt-1 text-xs text-slate-500">Set the status and public message shown on each service card.</p></div><div className="mb-4 flex flex-wrap gap-2"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search services..." className="h-10 min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs outline-none focus:border-cyan-500" /><button onClick={() => {setSearch("");setServices(initialServices);setPublished(false);}} className="rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600">Reset sample data</button></div><div className="space-y-3">{filteredServices.map((service) => {const index = services.findIndex((item) => item.name === service.name);return <div key={service.name} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_220px] sm:items-center"><div className="min-w-0"><p className="text-sm font-semibold">{service.name}</p><p className="mt-1 text-xs text-slate-500">{service.note} · {service.category}</p><label className="mt-3 block text-[10px] font-semibold text-slate-500">Public status message<input value={service.message} onChange={(e) => { setServices((items) => items.map((entry, i) => i === index ? { ...entry, message: e.target.value } : entry)); setPublished(false); }} placeholder="Message shown to visitors" className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-normal text-slate-700" /></label><label className="mt-2 block text-[10px] font-semibold text-slate-500">Expected launch date (optional)<input type="date" value={service.launchDate} onChange={(e) => { setServices((items) => items.map((entry, i) => i === index ? { ...entry, launchDate: e.target.value } : entry)); setPublished(false); }} className="mt-1 h-9 rounded-lg border border-slate-200 px-2.5 text-xs font-normal text-slate-700" /></label></div><div className="space-y-2"><select value={service.status} onChange={(e) => updateStatus(index, e.target.value as Status)} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold outline-none focus:border-cyan-500">{statusOptions.map((status) => <option key={status}>{status}</option>)}</select><p className="text-[10px] text-slate-400">Public status preview only</p></div></div>})}</div><button onClick={publishDraft} className="mt-5 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Preview status changes</button></div>}
