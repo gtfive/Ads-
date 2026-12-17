@@ -439,6 +439,8 @@ export default function CareerDiscoveryPage() {
 
   const answeredCount = Object.keys(answers).length;
   const skipCount = skipped.length;
+  const minimumAnswers = orderedQuestions.length > 40 ? LEGACY_MIN_ANSWERS : MIN_ANSWERS;
+  const maximumSkips = orderedQuestions.length - minimumAnswers;
   const current = orderedQuestions[index];
   const progress = Math.round(((answeredCount + skipCount) / orderedQuestions.length) * 100);
 
