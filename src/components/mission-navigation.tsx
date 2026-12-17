@@ -37,7 +37,8 @@ export function MissionNavigation() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const section = pathname.split("/").filter(Boolean)[0] || "home";
-  if (pathname === "/") return null;
+  const authRoutes = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email", "/auth/complete"];
+  if (pathname === "/" || authRoutes.includes(pathname)) return null;
   const isAds = section === "ads" || ["campaigns","accounts","analytics","reports","organization","notifications","profile"].includes(section);
   if (isAds) return null;
   const links = contextual[section];
