@@ -118,11 +118,17 @@ export default function Home() {
         </div>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950"><div><strong>Integrations pending:</strong> Dashboard figures are illustrative sample data. Connect Google Ads and Meta Ads to load live campaign spend, conversions and revenue data for ROI reporting.</div><Link href="/accounts" className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-2 text-[11px] font-bold text-amber-900 hover:bg-amber-100">Configure integrations ↗</Link></div>
-        <nav aria-label="Ads management shortcuts" className="mb-5 grid gap-3 sm:grid-cols-3">
+        <nav aria-label="Ads management shortcuts" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Link href="/accounts" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Ad accounts ↗</span><span className="mt-1 block text-[11px] text-slate-500">Connect and review advertising platforms</span></Link>
           <Link href="/analytics" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Analytics ↗</span><span className="mt-1 block text-[11px] text-slate-500">Explore campaign performance</span></Link>
           <Link href="/reports" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Reports ↗</span><span className="mt-1 block text-[11px] text-slate-500">Build reporting and export workflows</span></Link>
+          <Link href="/services" className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 transition hover:border-emerald-400 hover:bg-emerald-50 hover:shadow-sm"><span className="block text-xs font-bold text-emerald-900">Client services ↗</span><span className="mt-1 block text-[11px] text-emerald-800/75">Explore audits, campaign setup and monthly management</span></Link>
         </nav>
+
+        <section className="mb-5 flex flex-col gap-4 overflow-hidden rounded-2xl bg-[#0d332a] p-5 text-white shadow-[0_14px_34px_rgba(13,51,42,.12)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="max-w-2xl"><p className="text-[10px] font-extrabold tracking-[.18em] text-emerald-200">CLIENT DELIVERY WORKSPACE</p><h2 className="mt-2 text-lg font-semibold tracking-tight sm:text-xl">From campaign setup to measurable growth.</h2><p className="mt-1.5 text-xs leading-5 text-emerald-50/75">A clear service workflow for account audits, campaign management and client reporting. Live platform data remains unavailable until integrations are connected.</p></div>
+          <Link href="/services" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-white px-4 text-xs font-bold text-emerald-950 transition hover:bg-emerald-50">Explore client services <span className="ml-2" aria-hidden="true">↗</span></Link>
+        </section>
 
         <section aria-label="Campaign performance metrics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           <MetricCard label="Total ad spend" value={formatCurrency(totalSpend)} trend="12.8%" iconTone="bg-emerald-50 text-emerald-700" icon={<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5"><path d="M10 2.5v15M14.5 6H8.75a2.75 2.75 0 1 0 0 5.5h2.5a2.75 2.75 0 1 1 0 5.5H5.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>} />
