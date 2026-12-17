@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-type Section = "overview" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "integrations" | "campaigns" | "activity" | "security" | "history";
+type Section = "overview" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "permissions" | "integrations" | "campaigns" | "activity" | "security" | "history";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
@@ -14,6 +14,7 @@ const navigation: { id: Section; label: string; group: string; icon: string }[] 
   { id: "team", label: "Team & Roles", group: "People", icon: "♙" },
   { id: "users", label: "User Management", group: "People", icon: "◎" },
   { id: "invitations", label: "Invitations & Access", group: "People", icon: "✉" },
+  { id: "permissions", label: "Permissions Matrix", group: "People", icon: "▦" },
   { id: "integrations", label: "Private Integrations", group: "Intelligence", icon: "⌘" },
   { id: "campaigns", label: "Campaign Intelligence", group: "Intelligence", icon: "↗" },
   { id: "activity", label: "Activity Log", group: "Security", icon: "≋" },
@@ -95,6 +96,26 @@ export default function OwnerConsolePage() {
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("Normal User");
   const [showUserForm, setShowUserForm] = useState(false);
+  const permissionRoles = ["Manager", "Employee", "Partner", "Normal User"] as const;
+  const permissionModules = [
+    { id: "website", label: "Website content" },
+    { id: "catalogue", label: "Products, services & catalogue" },
+    { id: "services", label: "Service availability" },
+    { id: "users", label: "User directory" },
+    { id: "team", label: "Team & invitations" },
+    { id: "campaigns", label: "Campaign intelligence" },
+    { id: "integrations", label: "Private integrations" },
+    { id: "activity", label: "Activity log" },
+    { id: "security", label: "Security center" },
+  ];
+  const permissionActions = ["View", "Create", "Edit", "Publish", "Manage users"] as const;
+  const [permissionRole, setPermissionRole] = useState("Manager");
+  const [permissionMatrix, setPermissionMatrix] = useState<Record<string, string[]>>({
+    Manager: ["website:View", "catalogue:View", "catalogue:Create", "catalogue:Edit", "services:View", "services:Edit", "users:View", "team:View", "campaigns:View", "activity:View"],
+    Employee: ["catalogue:View", "catalogue:Create", "services:View"],
+    Partner: ["campaigns:View"],
+    "Normal User": ["website:View", "catalogue:View", "services:View"],
+  });
   const [rolePermissions, setRolePermissions] = useState({
     Manager: ["website", "catalogue", "services", "activity"],
     Employee: ["catalogue", "services"],
@@ -257,6 +278,16 @@ export default function OwnerConsolePage() {
               <div className="space-y-3">{invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).map((item) => <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="text-xs font-semibold break-all">{item.email}</h4><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600">{item.id}</span><span className={`rounded-full px-2 py-1 text-[9px] font-bold ${item.status === "Pending" ? "bg-amber-50 text-amber-800" : item.status === "Accepted" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.status}</span></div><p className="mt-1 text-[10px] text-slate-500">Role: {item.role} · Expiry: {item.expires}</p><p className="mt-1 text-[9px] text-slate-400">{item.sentAt}</p></div><div className="flex flex-wrap gap-2">{item.status === "Pending" && <><button onClick={() => setNotice("Resend is a visual preview only. No email was sent.")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Resend preview</button><button onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Cancelled" } : entry))} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-bold text-rose-700">Cancel</button></>}{item.status === "Expired" && <button onClick={() => setInvitations((items) => items.map((entry) => entry.id === item.id ? { ...entry, status: "Pending", expires: inviteExpiry, sentAt: "Renewed in local preview" } : entry))} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Renew preview</button>}</div></div></div>)}
               {invitations.filter((item) => inviteFilter === "All" || item.status === inviteFilter).length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">No invitations in this status.</div>}
               <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Security boundary: invitation actions here only update temporary demo data. No access link is generated, no email is sent and no user can sign in from these records. Real invitations must use expiring, single-use server-issued tokens; role grants must be checked on the server. Owner role cannot be invited from this screen.</div>
+            </div>}
+
+            {section === "permissions" && <div>
+              <div className="mb-6"><h2 className="text-xl font-semibold">Detailed roles & permissions</h2><p className="mt-1 text-xs text-slate-500">Configure intended actions by role and module. Owner permissions are fixed and cannot be edited here.</p></div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[{name:"Owner",desc:"All modules · all actions",fixed:true},{name:"Manager",desc:"Selected operational controls"},{name:"Employee",desc:"Assigned day-to-day tasks"},{name:"Partner",desc:"Partner-approved workspace"},{name:"Normal User",desc:"Public user experience"}].map((role)=><div key={role.name} className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold">{role.name}</h3>{role.fixed && <span className="rounded-full bg-violet-50 px-2 py-1 text-[9px] font-bold text-violet-700">FIXED</span>}</div><p className="mt-2 text-[10px] leading-5 text-slate-500">{role.desc}</p></div>)}</div>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">Permission editor</h3><p className="mt-1 text-[10px] text-slate-500">Select a role, then enable only the actions it should be allowed to perform.</p></div><select value={permissionRole} onChange={(event) => setPermissionRole(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold">{permissionRoles.map((role) => <option key={role}>{role}</option>)}</select></div>
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="hidden grid-cols-[minmax(150px,1.5fr)_repeat(5,minmax(75px,1fr))] gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:grid"><span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Module</span>{permissionActions.map((action) => <span key={action} className="text-center text-[9px] font-bold uppercase tracking-wide text-slate-500">{action}</span>)}</div>{permissionModules.map((module) => <div key={module.id} className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 last:border-0 sm:grid-cols-[minmax(150px,1.5fr)_repeat(5,minmax(75px,1fr))] sm:items-center sm:gap-2"><div className="col-span-2 text-xs font-semibold sm:col-span-1">{module.label}</div>{permissionActions.map((action) => { const key = module.id + ":" + action; const enabled = permissionMatrix[permissionRole]?.includes(key) ?? false; return <label key={key} className="flex items-center gap-2 text-[10px] text-slate-600 sm:justify-center"><input type="checkbox" checked={enabled} onChange={(event) => setPermissionMatrix((current) => ({ ...current, [permissionRole]: event.target.checked ? [...(current[permissionRole] || []), key] : (current[permissionRole] || []).filter((item) => item !== key) }))} className="h-4 w-4 rounded border-slate-300 accent-slate-900" /><span className="sm:hidden">{action}</span></label>; })}</div>)}</div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Permission summary</h3><p className="mt-2 text-2xl font-semibold">{permissionMatrix[permissionRole]?.length ?? 0}</p><p className="text-[10px] text-slate-500">Enabled action permissions for {permissionRole}</p></div><div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Owner protection</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Owner retains full access. No other role can grant itself Owner status, change Owner credentials, delete or demote the Owner.</p></div></div>
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Prototype boundary: permission selections are temporary frontend planning data. They do not grant or revoke real access. Before activation, the developer must map every action to server-side authorization checks, deny by default, protect the Owner role, and test direct API access—not just hide buttons in the UI.</div>
+              <button onClick={() => setNotice("Permission matrix updated in this local preview only. No server permissions were changed.")} className="mt-4 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Save preview configuration</button>
             </div>}
 
             {section === "integrations" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Private integrations</h2><p className="mt-1 text-xs text-slate-500">Owner-only overview for connected advertising and platform accounts.</p></div><div className="rounded-2xl border border-slate-200 bg-white p-5"><div className="mb-4 flex items-center justify-between"><p className="text-xs font-semibold">Connected platform accounts</p><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-700">DEMO DATA</span></div>{["Meta Business","Google Ads","LinkedIn Campaign Manager","TikTok Ads"].map((name,i)=><div key={name} className="flex items-center justify-between border-t border-slate-100 py-4"><div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold">{["M","G","in","T"][i]}</span><div><p className="text-xs font-semibold">{name}</p><p className="mt-1 text-[10px] text-slate-400">Private owner connection</p></div></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-semibold text-slate-500">Not connected</span></div>)}</div><p className="mt-4 text-[11px] leading-5 text-slate-500">Account IDs, tokens and private credentials must never appear in public pages. Connector actions are intentionally not enabled in this UI prototype.</p></div>}
