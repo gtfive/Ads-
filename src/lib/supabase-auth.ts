@@ -137,29 +137,40 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
 
   let token = accessToken;
   let refreshed: Record<string, any> | null = null;
-  if (!token && refreshToken) {
+
+  const refreshSession = async () => {
+    if (!refreshToken) return false;
     const refreshResponse = await supabaseFetch(`${settings.url}/auth/v1/token?grant_type=refresh_token`, settings.key, {
       method: "POST",
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: request.signal,
     });
     const refreshPayload = await readJson(refreshResponse);
-    if (refreshResponse.ok && refreshPayload.access_token) {
-      refreshed = refreshPayload;
-      token = refreshPayload.access_token;
-    }
-  }
+    if (!refreshResponse.ok || !refreshPayload.access_token) return false;
+    refreshed = refreshPayload;
+    token = refreshPayload.access_token;
+    return true;
+  };
+
+  if (!token && refreshToken) await refreshSession();
   if (!token) {
     const response = NextResponse.json({ error: "AUTH_REQUIRED", message: "Please sign in to continue." }, { status: 401 });
     if (refreshToken) clearSessionCookies(response);
     return response;
   }
 
-  const userResponse = await supabaseFetch(`${settings.url}/auth/v1/user`, settings.key, {
+  let userResponse = await supabaseFetch(`${settings.url}/auth/v1/user`, settings.key, {
     method: "GET",
     headers: { Authorization: `Bearer ${token}` },
     signal: request.signal,
   });
+  if (userResponse.status === 401 && !refreshed && refreshToken && await refreshSession()) {
+    userResponse = await supabaseFetch(`${settings.url}/auth/v1/user`, settings.key, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      signal: request.signal,
+    });
+  }
   if (!userResponse.ok) {
     const response = NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
     clearSessionCookies(response);
