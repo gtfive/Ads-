@@ -254,7 +254,8 @@ export default function OwnerConsolePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f4f6fa] text-slate-900">
+    <main id="owner-console-main" className="min-h-screen overflow-x-hidden bg-[#f4f6fa] text-slate-900">
+      <a href="#owner-console-content" className="sr-only z-[100] rounded-lg bg-cyan-300 px-4 py-3 font-semibold text-slate-950 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
       <div className="flex min-h-screen">
         <aside className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col border-r border-slate-800 bg-[#101827] text-white transition-transform lg:static lg:translate-x-0 ${mobileMenu ? "translate-x-0" : "-translate-x-full"}`}>
           <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
@@ -263,7 +264,7 @@ export default function OwnerConsolePage() {
             <button onClick={() => setMobileMenu(false)} className="ml-auto rounded-lg px-2 py-1 text-slate-400 lg:hidden" aria-label="Close menu">×</button>
           </div>
           <div className="border-b border-white/10 px-5 py-4"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-400/15 text-sm font-bold text-violet-200">VK</div><div><p className="text-xs font-semibold">Workspace Owner</p><p className="mt-1 text-[10px] text-slate-400">Full control · Prototype</p></div><span className="ml-auto h-2 w-2 rounded-full bg-amber-300" /></div></div>
-          <nav className="flex-1 overflow-y-auto px-3 py-5">
+          <nav aria-label="Owner Console modules" className="flex-1 overflow-y-auto px-3 py-5">
             {["Workspace", "Manage", "People", "Intelligence", "Security"].map((group) => <div key={group} className="mb-5"><p className="px-3 pb-2 text-[9px] font-bold uppercase tracking-[.18em] text-slate-500">{group}</p>{navigation.filter((item) => item.group === group).map((item) => <button key={item.id} onClick={() => { setSection(item.id); setMobileMenu(false); setNotice(""); }} className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${section === item.id ? "bg-cyan-300 text-slate-950 shadow-lg shadow-cyan-950/20" : "text-slate-400 hover:bg-white/[.06] hover:text-white"}`}><span className="w-5 text-center text-base">{item.icon}</span>{item.label}{section === item.id && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-slate-900" />}</button>)}</div>)}
           </nav>
           <div className="border-t border-white/10 p-4"><a href="/owner-access" className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-xs font-semibold text-slate-300 hover:bg-white/5">← Owner access gateway</a><p className="mt-3 px-1 text-[9px] text-slate-600">MISSION AGNI · PRIVATE WORKSPACE</p></div>
@@ -271,13 +272,21 @@ export default function OwnerConsolePage() {
 
         {mobileMenu && <button className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden" onClick={() => setMobileMenu(false)} aria-label="Close navigation overlay" />}
 
-        <section className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-7">
+        <section className="min-w-0 flex-1" aria-label="Owner Console workspace">
+          <header className="sticky top-0 z-30 flex min-h-[68px] flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-3 backdrop-blur sm:min-h-[76px] sm:px-7">
             <div className="flex items-center gap-3"><button onClick={() => setMobileMenu(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm lg:hidden" aria-label="Open menu">☰</button><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Mission Agni / Owner</p><h1 className="mt-1 text-base font-semibold tracking-tight">{active.label}</h1></div></div>
-            <div className="flex items-center gap-2 sm:gap-3"><div className="relative hidden md:block"><input aria-label="Search all owner modules" value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Search admin modules…" className="h-9 w-52 rounded-xl border border-slate-200 bg-slate-50 px-3 pr-8 text-[11px] outline-none focus:border-cyan-500" />{globalSearch.trim() && <div className="absolute right-0 top-11 z-40 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{navigation.filter((item) => (item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())).slice(0,7).map((item) => <button key={item.id} onClick={() => { setSection(item.id); setGlobalSearch(""); setNotice(""); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">{item.label}<span className="ml-2 text-[10px] font-normal text-slate-400">{item.group}</span></button>)}{navigation.every((item) => !(item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())) && <p className="px-3 py-2 text-xs text-slate-500">No matching module found.</p>}<button onClick={() => setGlobalSearch("")} className="mt-1 w-full border-t border-slate-100 px-3 py-2 text-left text-[10px] font-semibold text-slate-400">Close search</button></div>}</div><a href="/owner-console/profile" className="rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50">Owner Profile</a><span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-700 sm:inline-flex">PREVIEW MODE</span><button onClick={() => setNotice("Live website preview will be connected after the shared content configuration and secure persistence are implemented.")} className="rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50">View site ↗</button><div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">VK</div></div>
+            <div className="flex items-center gap-1.5 sm:gap-3"><div className="relative hidden md:block"><input aria-label="Search all owner modules" value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Search admin modules…" className="h-9 w-52 rounded-xl border border-slate-200 bg-slate-50 px-3 pr-8 text-[11px] outline-none focus:border-cyan-500" />{globalSearch.trim() && <div className="absolute right-0 top-11 z-40 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{navigation.filter((item) => (item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())).slice(0,7).map((item) => <button key={item.id} onClick={() => { setSection(item.id); setGlobalSearch(""); setNotice(""); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">{item.label}<span className="ml-2 text-[10px] font-normal text-slate-400">{item.group}</span></button>)}{navigation.every((item) => !(item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())) && <p className="px-3 py-2 text-xs text-slate-500">No matching module found.</p>}<button onClick={() => setGlobalSearch("")} className="mt-1 w-full border-t border-slate-100 px-3 py-2 text-left text-[10px] font-semibold text-slate-400">Close search</button></div>}</div><a href="/owner-console/profile" className="hidden rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50 sm:inline-flex">Owner Profile</a><span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold text-amber-700 sm:inline-flex">PREVIEW MODE</span><button onClick={() => setNotice("Live website preview will be connected after the shared content configuration and secure persistence are implemented.")} className="hidden rounded-xl border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50 sm:inline-flex">View site ↗</button><div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">VK</div></div>
           </header>
 
-          <div className="mx-auto max-w-[1440px] p-4 sm:p-7">
+          <div className="border-b border-slate-200 bg-white px-3 py-3 md:hidden">
+            <label htmlFor="owner-global-search-mobile" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">Search admin modules</label>
+            <div className="relative">
+              <input id="owner-global-search-mobile" aria-label="Search all owner modules" value={globalSearch} onChange={(event) => setGlobalSearch(event.target.value)} placeholder="Search modules…" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-cyan-500" />
+              {globalSearch.trim() && <div className="absolute left-0 right-0 top-12 z-40 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{navigation.filter((item) => (item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())).slice(0,7).map((item) => <button key={item.id} onClick={() => { setSection(item.id); setGlobalSearch(""); setNotice(""); }} className="flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50">{item.label}<span className="ml-2 text-[10px] font-normal text-slate-400">{item.group}</span></button>)}{navigation.every((item) => !(item.label + " " + item.group).toLowerCase().includes(globalSearch.toLowerCase())) && <p className="px-3 py-3 text-sm text-slate-500">No matching module found.</p>}</div>}
+            </div>
+          </div>
+
+          <div id="owner-console-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-3 sm:p-5 lg:p-7">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"><div className="flex items-start gap-3"><span className="mt-0.5 text-amber-600">ⓘ</span><div><p className="text-xs font-bold text-amber-900">Frontend prototype · Not connected to live data</p><p className="mt-1 text-[11px] leading-5 text-amber-800">Edits on this screen are temporary local previews. No backend, database, authentication or live website content is being changed.</p></div></div><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-bold text-amber-800">SAFE MODE</span></div>
 
             {notice && <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900">{notice}<button onClick={() => setNotice("")} className="float-right ml-3 font-bold">×</button></div>}
@@ -510,6 +519,21 @@ export default function OwnerConsolePage() {
           </div>
         </section>
       </div>
+      <style jsx global>{`
+        #owner-console-main :is(button, a, input, select, textarea):focus-visible {
+          outline: 3px solid #0891b2;
+          outline-offset: 3px;
+        }
+        #owner-console-main button { touch-action: manipulation; }
+        @media (prefers-reduced-motion: reduce) {
+          #owner-console-main *, #owner-console-main *::before, #owner-console-main *::after {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
     </main>
   );
 }
