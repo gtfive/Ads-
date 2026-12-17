@@ -35,14 +35,70 @@ async function currentUser(baseUrl: string, key: string, token: string) {
 }
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit"].includes(path[1] || "") || path.length > 3) return null;
+  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit", "notifications", "integrations"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
-  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : action === "audit" ? ["GET"] : ["GET", "POST"];
+  const allowed = action === "services" || action === "integrations" ? ["GET"] : action === "notifications" ? ["GET", "PATCH"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : action === "audit" ? ["GET"] : ["GET", "POST"];
   if (!allowed.includes(request.method)) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This Hub API method is not supported." }, { status: 405 });
   }
   const config = settings();
   if (!config) return NextResponse.json({ error: "HUB_NOT_CONFIGURED", message: "Mission Agni Hub services are not configured." }, { status: 503 });
+
+
+  if (action === "notifications" || action === "integrations") {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to view platform notifications and integrations." }, { status: 401 });
+    const user = await currentUser(config.url, config.key, token);
+    if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
+    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
+    const role = String(appMetadata.role || "");
+    const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+
+    if (action === "integrations") {
+      if (!["owner", "manager"].includes(role)) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+      const upstream = await fetch(`${config.url}/rest/v1/hub_platform_integrations?select=id,provider_key,provider_name,category,status,capabilities,public_config,last_checked_at,last_error_safe,updated_at&order=category.asc,provider_name.asc`, { cache: "no-store", headers });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "INTEGRATIONS_LOAD_FAILED", message: "Integration registry could not be loaded." }, { status: 502 });
+      return NextResponse.json({ integrations: Array.isArray(payload) ? payload : [] });
+    }
+
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "30", 10) || 30));
+      const query = new URLSearchParams({
+        select: "id,event_type,title,message,severity,action_url,read_at,created_at",
+        recipient_user_id: `eq.${user.id}`,
+        order: "created_at.desc",
+        limit: String(limit),
+      });
+      const [feed, unread] = await Promise.all([
+        fetch(`${config.url}/rest/v1/hub_user_notifications?${query.toString()}`, { cache: "no-store", headers }),
+        fetch(`${config.url}/rest/v1/hub_user_notifications?select=id&recipient_user_id=eq.${user.id}&read_at=is.null&limit=0`, { cache: "no-store", headers: { ...headers, Prefer: "count=exact" } }),
+      ]);
+      const payload = await json(feed);
+      if (!feed.ok || !unread.ok) return NextResponse.json({ error: "NOTIFICATIONS_LOAD_FAILED", message: "Your notification inbox could not be loaded." }, { status: 502 });
+      const range = unread.headers.get("content-range");
+      const unreadCount = range && range.includes("/") ? Number(range.split("/")[1]) || 0 : 0;
+      return NextResponse.json({ notifications: Array.isArray(payload) ? payload : [], unreadCount });
+    }
+
+    let input: Record<string, unknown>;
+    try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Choose a notification to mark as read." }, { status: 400 }); }
+    const markAll = input.action === "mark_all_read";
+    const id = typeof input.id === "string" ? input.id : "";
+    if (!markAll && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      return NextResponse.json({ error: "INVALID_NOTIFICATION_ID", message: "The notification identifier is invalid." }, { status: 400 });
+    }
+    const filter = markAll ? "read_at=is.null" : `id=eq.${id}&read_at=is.null`;
+    const upstream = await fetch(`${config.url}/rest/v1/hub_user_notifications?recipient_user_id=eq.${user.id}&${filter}`, {
+      method: "PATCH", cache: "no-store",
+      headers: { ...headers, Prefer: "return=representation" },
+      body: JSON.stringify({ read_at: new Date().toISOString() }),
+    });
+    const payload = await json(upstream);
+    if (!upstream.ok) return NextResponse.json({ error: "NOTIFICATION_UPDATE_FAILED", message: "The notification could not be updated." }, { status: 502 });
+    return NextResponse.json({ updated: Array.isArray(payload) ? payload.length : 0 });
+  }
 
   if (action === "services") {
     const upstream = await fetch(
