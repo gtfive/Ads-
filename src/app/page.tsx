@@ -39,7 +39,7 @@ const features = [
 ];
 
 function Brand() {
-  return <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Sky home"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white shadow-lg shadow-blue-900/20">✦</span><span className="text-[15px] font-extrabold tracking-tight text-slate-900">Mission Sky</span></Link>;
+  return <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Agni home"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white shadow-lg shadow-blue-900/20">✦</span><span className="text-[15px] font-extrabold tracking-tight text-slate-900">Mission Agni</span></Link>;
 }
 
 export default function Home() {
@@ -121,7 +121,7 @@ export default function Home() {
         <div className="mx-auto flex min-h-[470px] max-w-[1440px] items-center px-5 py-16 sm:min-h-[520px] sm:px-10 lg:min-h-[590px] lg:px-16">
           <div className="max-w-[660px] text-white">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[10px] font-bold tracking-[.16em] text-sky-100 backdrop-blur">✦ LEARN · BUILD · GROW</span>
-            <h1 className="mt-7 text-[clamp(2.65rem,6vw,5.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">Learn Today.<br />Build Tomorrow.<br /><span className="text-sky-400">With Mission Sky.</span></h1>
+            <h1 className="mt-7 text-[clamp(2.65rem,6vw,5.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">Learn Today.<br />Build Tomorrow.<br /><span className="text-sky-400">With Mission Agni.</span></h1>
             <p className="mt-6 max-w-[530px] text-sm leading-7 text-slate-200 sm:text-base sm:leading-8">Discover world-class learning paths, build real skills, and create your future with AI-powered education.</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link href="/learning" className="rounded-full bg-blue-600 px-7 py-3.5 text-xs font-extrabold text-white shadow-xl shadow-blue-950/40 transition hover:-translate-y-0.5 hover:bg-blue-500">Start Learning <span className="ml-2">→</span></Link><Link href="/learning" className="rounded-full border border-white/45 bg-white/10 px-7 py-3.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20">Explore Courses</Link><Link href="/career-discovery" className="rounded-full border border-sky-300/70 bg-sky-400/15 px-7 py-3.5 text-xs font-extrabold text-sky-100 shadow-lg shadow-sky-950/20 backdrop-blur transition hover:bg-sky-400/25">Get Your Future Ready <span className="ml-2">✦</span></Link><Link href="/business-solutions" className="rounded-full border border-orange-300/70 bg-orange-400/15 px-7 py-3.5 text-xs font-extrabold text-orange-100 backdrop-blur transition hover:bg-orange-400/25">For Businesses <span className="ml-2">↗</span></Link></div>
             <div className="mt-9 flex items-center gap-3 text-[10px] font-semibold text-slate-300"><span className="flex -space-x-2"><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-sky-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-indigo-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-emerald-300" /></span><span>Practical paths. Clear progress. Learning for everyone.</span></div>
@@ -159,9 +159,9 @@ export default function Home() {
 
       <footer id="about" className="bg-[#071b34] text-white">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-5 py-10 sm:px-10 lg:flex-row lg:items-center lg:px-12">
-          <div><Brand /><p className="mt-3 text-xs text-slate-400">Learn · Build · Grow</p><p className="mt-4 text-[10px] text-slate-500">© 2026 Mission Sky. All rights reserved.</p></div>
+          <div><Brand /><p className="mt-3 text-xs text-slate-400">Learn · Build · Grow</p><p className="mt-4 text-[10px] text-slate-500">© 2026 Mission Agni. All rights reserved.</p></div>
           <div className="grid grid-cols-2 gap-x-10 gap-y-3 text-[11px] text-slate-300 sm:grid-cols-3"><Link href="/products" className="hover:text-sky-300">Products</Link><Link href="/learning" className="hover:text-sky-300">Learning Discovery</Link><Link href="/ai-assistant" className="hover:text-sky-300">AI Assistant</Link><Link href="/analytics" className="hover:text-sky-300">Analytics</Link><Link href="/sign-in" className="hover:text-sky-300">Sign in</Link><Link href="/sign-up" className="hover:text-sky-300">Create account</Link><Link href="/support" className="hover:text-sky-300">Help & support</Link></div>
-          <div className="text-[11px] text-slate-400"><p className="font-bold text-white">Mission Sky</p><p className="mt-1">Your future. Our mission.</p><p className="mt-3">Founder: Vikas Kumar</p></div>
+          <div className="text-[11px] text-slate-400"><p className="font-bold text-white">Mission Agni</p><p className="mt-1">Your future. Our mission.</p><p className="mt-3">Founder: Vikas Kumar</p></div>
         </div>
       </footer>
     </main>

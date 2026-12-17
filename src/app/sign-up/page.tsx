@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -12,6 +12,12 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [password, setPassword] = useState("");
+  const [nextPath, setNextPath] = useState("/");
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("next");
+    if (requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")) setNextPath(requested);
+  }, []);
 
   const passwordStrength = useMemo(() => {
     const checks = [password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)];
@@ -39,6 +45,7 @@ export default function SignUpPage() {
           fullName: String(form.get("name") || "").trim(),
           email: String(form.get("email") || "").trim(),
           password: passwordValue,
+          next: new URLSearchParams(window.location.search).get("next") || "/",
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -47,7 +54,11 @@ export default function SignUpPage() {
       setSuccess(payload?.message || (verificationRequired
         ? "Your account is ready. Check your email to verify your address before signing in."
         : "Your account has been created. Taking you to sign in…"));
-      if (!verificationRequired) window.setTimeout(() => router.replace("/sign-in"), 1000);
+      if (!verificationRequired) {
+        const requested = new URLSearchParams(window.location.search).get("next");
+        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/";
+        window.setTimeout(() => router.replace(next), 800);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create your account right now.");
     } finally {
@@ -69,7 +80,7 @@ export default function SignUpPage() {
           <div aria-hidden="true" className="absolute -right-20 top-48 h-80 w-80 rounded-full border border-sky-300/10" />
           <Link href="/" className="relative inline-flex w-fit items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-300 to-blue-600 text-xl font-black shadow-lg shadow-blue-950/40">✦</span>
-            <span className="text-sm font-extrabold tracking-[.2em]">MISSION SKY</span>
+            <span className="text-sm font-extrabold tracking-[.2em]">MISSION AGNI</span>
           </Link>
 
           <div className="relative max-w-md">
@@ -102,7 +113,7 @@ export default function SignUpPage() {
           <div className="w-full max-w-[460px]">
             <Link href="/" className="mb-8 inline-flex items-center gap-3 lg:hidden">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 font-black text-white">✦</span>
-              <span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION SKY</span>
+              <span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION AGNI</span>
             </Link>
 
             <div className="mb-7">
@@ -158,9 +169,9 @@ export default function SignUpPage() {
               <span className="h-px flex-1 bg-slate-200" />
             </div>
             <p className="text-center text-xs text-slate-500">
-              Already have an account? <Link href="/sign-in" className="font-extrabold text-blue-700 hover:text-blue-900">Sign in</Link>
+              Already have an account? <Link href={"/sign-in?next=" + encodeURIComponent(nextPath)} className="font-extrabold text-blue-700 hover:text-blue-900">Sign in</Link>
             </p>
-            <p className="mt-5 text-center text-[10px] leading-5 text-slate-400">Your account details are used to create and secure your Mission Sky account.</p>
+            <p className="mt-5 text-center text-[10px] leading-5 text-slate-400">Your account details are used only to create and secure your Mission Agni account.</p>
           </div>
         </section>
       </div>
