@@ -110,3 +110,65 @@ canvas {
     overflow-x: hidden;
   }
 }
+
+
+/* Shared application surfaces */
+main {
+  min-width: 0;
+}
+
+main h1,
+main h2,
+main h3 {
+  text-wrap: pretty;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: #dbe3ef;
+  border-radius: 0.75rem;
+  background-color: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 3%);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 10%);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+td {
+  color: #334155;
+}
+
+@media (max-width: 640px) {
+  main {
+    overflow-wrap: anywhere;
+  }
+
+  button,
+  a[role="button"] {
+    min-height: 2.5rem;
+  }
+}
