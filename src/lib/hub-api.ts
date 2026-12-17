@@ -35,9 +35,9 @@ async function currentUser(baseUrl: string, key: string, token: string) {
 }
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "hub" || !["services", "workspaces", "catalogue"].includes(path[1] || "") || path.length > 3) return null;
+  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
-  const allowed = action === "services" ? ["GET"] : action === "catalogue" ? ["GET", "POST", "PATCH", "DELETE"] : ["GET", "POST"];
+  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" ? ["GET", "POST", "PATCH", "DELETE"] : ["GET", "POST"];
   if (!allowed.includes(request.method)) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This Hub API method is not supported." }, { status: 405 });
   }
@@ -52,6 +52,145 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const payload = await json(upstream);
     if (!upstream.ok) return NextResponse.json({ error: "HUB_CATALOG_UNAVAILABLE", message: "The service directory is temporarily unavailable." }, { status: 502 });
     return NextResponse.json({ services: payload });
+  }
+
+
+  if (action === "media") {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage media assets." }, { status: 401 });
+    const user = await currentUser(config.url, config.key, token);
+    if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
+    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
+    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) {
+      return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    }
+    const bucket = "mission-agni-media";
+    const columns = "id,storage_path,original_name,mime_type,size_bytes,alt_text,caption,status,uploaded_by,created_at,updated_at";
+    const assetId = path[2];
+    if (assetId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) {
+      return NextResponse.json({ error: "INVALID_ASSET_ID", message: "The media asset identifier is invalid." }, { status: 400 });
+    }
+
+    async function signedUrl(storagePath: string) {
+      const encodedPath = storagePath.split("/").map(encodeURIComponent).join("/");
+      const response = await fetch(\`\${config.url}/storage/v1/object/sign/\${bucket}/\${encodedPath}\`, {
+        method: "POST", cache: "no-store",
+        headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
+        body: JSON.stringify({ expiresIn: 3600 }),
+      });
+      const payload = await json(response);
+      const value = payload.signedURL || payload.signedUrl;
+      if (!response.ok || typeof value !== "string") return null;
+      return value.startsWith("/") ? \`\${config.url}/storage/v1\${value}\` : value;
+    }
+
+    if (request.method === "GET") {
+      const upstream = await fetch(\`\${config.url}/rest/v1/hub_media_assets?select=\${columns}&order=created_at.desc&limit=100\`, {
+        cache: "no-store", headers: { apikey: config.key, Authorization: \`Bearer \${token}\` },
+      });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "MEDIA_LOAD_FAILED", message: "Media records could not be loaded." }, { status: 502 });
+      const assets = Array.isArray(payload) ? await Promise.all(payload.map(async (item) => ({
+        ...item,
+        preview_url: await signedUrl(String((item as Record<string, unknown>).storage_path || "")),
+      }))) : [];
+      return NextResponse.json({ assets });
+    }
+
+    if (request.method === "POST") {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 6 * 1024 * 1024) return NextResponse.json({ error: "FILE_TOO_LARGE", message: "Maximum upload size is 5 MB." }, { status: 413 });
+      let form: FormData;
+      try { form = await request.formData(); }
+      catch { return NextResponse.json({ error: "INVALID_UPLOAD", message: "Choose a valid image file." }, { status: 400 }); }
+      const file = form.get("file");
+      if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024) {
+        return NextResponse.json({ error: "INVALID_FILE_SIZE", message: "Choose an image up to 5 MB." }, { status: 400 });
+      }
+      const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif", "image/gif": "gif" };
+      const extension = extensions[file.type];
+      if (!extension) return NextResponse.json({ error: "UNSUPPORTED_FILE_TYPE", message: "Only JPEG, PNG, WebP, AVIF and GIF images are allowed." }, { status: 415 });
+      const altText = String(form.get("altText") || "").trim();
+      const caption = String(form.get("caption") || "").trim();
+      if (altText.length > 250 || caption.length > 500) return NextResponse.json({ error: "INVALID_METADATA", message: "Alt text or caption is too long." }, { status: 400 });
+      const originalName = file.name.replace(/[\\\\/]/g, "_").replace(/[\\u0000-\\u001f]/g, "").slice(0, 255) || \`upload.\${extension}\`;
+      const storagePath = \`owner/\${user.id}/\${crypto.randomUUID()}.\${extension}\`;
+      const upload = await fetch(\`\${config.url}/storage/v1/object/\${bucket}/\${storagePath.split("/").map(encodeURIComponent).join("/")}\`, {
+        method: "POST", cache: "no-store",
+        headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": file.type, "x-upsert": "false" },
+        body: await file.arrayBuffer(),
+      });
+      if (!upload.ok) {
+        const failure = await json(upload);
+        return NextResponse.json({ error: "STORAGE_UPLOAD_FAILED", message: typeof failure.message === "string" ? failure.message.slice(0, 180) : "Supabase Storage rejected the upload. Check the media bucket setup." }, { status: upload.status === 413 ? 413 : 502 });
+      }
+      const insert = await fetch(\`\${config.url}/rest/v1/hub_media_assets?select=\${columns}\`, {
+        method: "POST", cache: "no-store",
+        headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ storage_path: storagePath, original_name: originalName, mime_type: file.type, size_bytes: file.size, alt_text: altText, caption, uploaded_by: user.id, updated_by: user.id }),
+      });
+      const savedPayload = await json(insert);
+      if (!insert.ok || !Array.isArray(savedPayload) || !savedPayload[0]) {
+        await fetch(\`\${config.url}/storage/v1/object/\${bucket}\`, {
+          method: "DELETE", cache: "no-store",
+          headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
+          body: JSON.stringify({ prefixes: [storagePath] }),
+        }).catch(() => null);
+        return NextResponse.json({ error: "MEDIA_METADATA_SAVE_FAILED", message: "The uploaded image could not be registered. The temporary upload was rolled back." }, { status: 502 });
+      }
+      const saved = savedPayload[0] as Record<string, unknown>;
+      return NextResponse.json({ asset: { ...saved, preview_url: await signedUrl(storagePath) } }, { status: 201 });
+    }
+
+    if (request.method === "PATCH") {
+      if (!assetId) return NextResponse.json({ error: "ASSET_ID_REQUIRED", message: "Choose an asset to update." }, { status: 400 });
+      let input: Record<string, unknown>;
+      try { input = await request.json(); }
+      catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Check the media details." }, { status: 400 }); }
+      const record: Record<string, unknown> = { updated_by: user.id };
+      if (input.altText !== undefined) {
+        if (typeof input.altText !== "string" || input.altText.length > 250) return NextResponse.json({ error: "INVALID_ALT_TEXT", message: "Alt text must be 250 characters or fewer." }, { status: 400 });
+        record.alt_text = input.altText.trim();
+      }
+      if (input.caption !== undefined) {
+        if (typeof input.caption !== "string" || input.caption.length > 500) return NextResponse.json({ error: "INVALID_CAPTION", message: "Caption must be 500 characters or fewer." }, { status: 400 });
+        record.caption = input.caption.trim();
+      }
+      if (input.status !== undefined) {
+        if (!["draft", "published", "archived"].includes(String(input.status))) return NextResponse.json({ error: "INVALID_STATUS", message: "Choose Draft, Published or Archived." }, { status: 400 });
+        record.status = input.status;
+      }
+      const upstream = await fetch(\`\${config.url}/rest/v1/hub_media_assets?id=eq.\${assetId}&select=\${columns}\`, {
+        method: "PATCH", cache: "no-store",
+        headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify(record),
+      });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "MEDIA_UPDATE_FAILED", message: "Media metadata could not be updated." }, { status: 502 });
+      if (!Array.isArray(payload) || !payload[0]) return NextResponse.json({ error: "ASSET_NOT_FOUND", message: "The media asset was not found." }, { status: 404 });
+      const saved = payload[0] as Record<string, unknown>;
+      return NextResponse.json({ asset: { ...saved, preview_url: await signedUrl(String(saved.storage_path || "")) } });
+    }
+
+    if (!assetId) return NextResponse.json({ error: "ASSET_ID_REQUIRED", message: "Choose an asset to remove." }, { status: 400 });
+    const lookup = await fetch(\`\${config.url}/rest/v1/hub_media_assets?select=storage_path&id=eq.\${assetId}&limit=1\`, {
+      cache: "no-store", headers: { apikey: config.key, Authorization: \`Bearer \${token}\` },
+    });
+    const found = await json(lookup);
+    const storagePath = Array.isArray(found) ? (found[0] as Record<string, unknown> | undefined)?.storage_path : undefined;
+    if (!lookup.ok || typeof storagePath !== "string") return NextResponse.json({ error: "ASSET_NOT_FOUND", message: "The media asset was not found." }, { status: 404 });
+    const remove = await fetch(\`\${config.url}/storage/v1/object/\${bucket}\`, {
+      method: "DELETE", cache: "no-store",
+      headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
+      body: JSON.stringify({ prefixes: [storagePath] }),
+    });
+    if (!remove.ok) return NextResponse.json({ error: "STORAGE_DELETE_FAILED", message: "The image could not be removed from Storage." }, { status: 502 });
+    const deleted = await fetch(\`\${config.url}/rest/v1/hub_media_assets?id=eq.\${assetId}\`, {
+      method: "DELETE", cache: "no-store",
+      headers: { apikey: config.key, Authorization: \`Bearer \${token}\`, Prefer: "return=minimal" },
+    });
+    if (!deleted.ok) return NextResponse.json({ error: "MEDIA_RECORD_DELETE_FAILED", message: "The image was removed from Storage but its metadata could not be removed." }, { status: 502 });
+    return NextResponse.json({ success: true });
   }
 
   if (action === "catalogue") {
