@@ -5,7 +5,7 @@ const REFRESH_COOKIE = "mission_agni_refresh";
 const COOKIE_BASE = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
 const MAX_BODY_BYTES = 64 * 1024;
 
-type AuthPath = "register" | "login" | "logout" | "me";
+type AuthPath = "register" | "login" | "logout" | "me" | "session" | "verify";
 
 function config() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,9 +57,9 @@ async function supabaseFetch(path: string, key: string, init: RequestInit = {}) 
 }
 
 export async function handleSupabaseAuth(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "auth" || !["register", "login", "logout", "me"].includes(path[1] || "")) return null;
+  if (path[0] !== "auth" || !["register", "login", "logout", "me", "session", "verify"].includes(path[1] || "")) return null;
   const action = path[1] as AuthPath;
-  const expectedMethod = action === "me" ? "GET" : action === "logout" ? "POST" : "POST";
+  const expectedMethod = action === "me" ? "GET" : "POST";
   if (request.method !== expectedMethod) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This authentication method is not supported." }, { status: 405 });
   }
@@ -92,7 +92,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       if (fullName.length < 2 || fullName.length > 120) {
         return NextResponse.json({ error: "INVALID_NAME", message: "Enter your full name (2–120 characters)." }, { status: 400 });
       }
-      const callbackUrl = new URL("/auth/callback", request.nextUrl.origin).toString();
+      const callbackUrl = new URL("/auth/complete", request.nextUrl.origin).toString();
       const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup?redirect_to=${encodeURIComponent(callbackUrl)}`, settings.key, {
         method: "POST",
         body: JSON.stringify({ email, password, data: { full_name: fullName } }),
@@ -119,6 +119,56 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
     if (!upstream.ok) return NextResponse.json({ error: "LOGIN_FAILED", message: errorMessage(payload, "Sign-in failed. Check your details and try again.") }, { status: upstream.status });
     const response = NextResponse.json({ user: payload.user || null });
     setSessionCookies(response, payload);
+    return response;
+  }
+
+  if (action === "verify" || action === "session") {
+    let input: Record<string, any>;
+    try {
+      input = await request.json();
+    } catch {
+      return NextResponse.json({ error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." }, { status: 400 });
+    }
+
+    let session: Record<string, any> | null = null;
+    if (action === "verify") {
+      const tokenHash = typeof input.token_hash === "string" ? input.token_hash : "";
+      const type = typeof input.type === "string" ? input.type : "";
+      if (!tokenHash || tokenHash.length > 4096 || !["signup", "email", "email_change", "recovery", "invite", "magiclink"].includes(type)) {
+        return NextResponse.json({ error: "INVALID_VERIFICATION", message: "The verification link is invalid or expired." }, { status: 400 });
+      }
+      const verification = await supabaseFetch(`${settings.url}/auth/v1/verify`, settings.key, {
+        method: "POST",
+        body: JSON.stringify({ token_hash: tokenHash, type }),
+        signal: request.signal,
+      });
+      const verifiedPayload = await readJson(verification);
+      if (!verification.ok || !verifiedPayload.access_token || !verifiedPayload.refresh_token) {
+        return NextResponse.json({ error: "VERIFICATION_FAILED", message: errorMessage(verifiedPayload, "The verification link is invalid or expired. Please request a new one.") }, { status: 400 });
+      }
+      session = verifiedPayload;
+    } else {
+      const suppliedAccessToken = typeof input.access_token === "string" ? input.access_token : "";
+      const suppliedRefreshToken = typeof input.refresh_token === "string" ? input.refresh_token : "";
+      if (!suppliedAccessToken || suppliedAccessToken.length > 8192 || !suppliedRefreshToken || suppliedRefreshToken.length > 8192) {
+        return NextResponse.json({ error: "INVALID_SESSION", message: "The sign-in response is incomplete. Please try again." }, { status: 400 });
+      }
+      const verified = await supabaseFetch(`${settings.url}/auth/v1/user`, settings.key, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${suppliedAccessToken}` },
+        signal: request.signal,
+      });
+      if (!verified.ok) return NextResponse.json({ error: "INVALID_SESSION", message: "The sign-in response could not be verified. Please sign in again." }, { status: 401 });
+      session = {
+        access_token: suppliedAccessToken,
+        refresh_token: suppliedRefreshToken,
+        expires_in: Number.isFinite(Number(input.expires_in)) ? Number(input.expires_in) : 3600,
+        user: await readJson(verified),
+      };
+    }
+
+    const response = NextResponse.json({ success: true, user: session.user || null });
+    setSessionCookies(response, session);
     return response;
   }
 
