@@ -1,42 +1,42 @@
 # Mission Agni — Copilot Instructions
 
 ## Project lock
-- This is the existing Mission Agni repository: `gtfive/Ads-`.
+- Existing repository: `gtfive/Ads-`.
 - Work only on `feature/global-digital-studio-frontend` unless the founder explicitly authorizes another branch.
-- Never create a replacement app, repository, duplicate project folder, or new Next.js scaffold.
-- Never switch repositories or branches silently. If repository or branch identity differs, stop and report it.
-- Reuse existing routes, components, types and utilities. Inspect before creating or replacing files.
+- Never create a replacement app, repository, duplicate project folder or new scaffold.
+- Inspect current files and preserve existing user work before editing.
 
 ## Product identity
-- Mission Agni is an AI-powered Learning Discovery Platform.
-- Learning Discovery is the only initial launch product.
-- AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center are roadmap products until their functionality is actually implemented and verified.
-- Do not position Mission Agni as an advertising agency or campaign-management product.
-- Legacy Ads routes/data may remain during migration, but must not be presented as the flagship product.
+- Mission Agni's current flagship is the Ads Management platform and service workspace.
+- Prioritize Ads Management, Google Ads/Meta Ads account setup, campaign operations, data analytics, reporting, client services and onboarding.
+- AI tools are optional supporting utilities, not a required dependency or the main product promise.
+- Learning Discovery is a retained secondary/in-development product. Preserve all its routes, backend structure, database tables, API endpoints and contracts. Do not delete or rewrite them.
+- Do not invent live ad metrics, connected accounts, customer results, testimonials, pricing or production integrations.
 
 ## Safety and authorization
-- Do not merge, deploy, change production settings, activate paid services/GPU, or delete files/resources without explicit founder approval.
-- Do not modify backend, database or authentication when a task is explicitly frontend-only.
-- Preserve existing user work; inspect diffs before overwriting.
-- Do not fabricate data, integrations, tests, preview URLs or successful deployments.
+- Do not merge to main, change production settings, activate paid services/GPU, or delete files/resources without explicit founder approval.
+- Keep database changes additive and independently reviewable.
+- Never store plaintext OAuth tokens or expose credentials to client components.
+- Require explicit approval before publishing campaigns, changing live budgets or making other irreversible platform writes.
+- Keep sample data clearly labelled and distinguish UI preview from real backend functionality.
 
-## Task discipline
-- Complete only the assigned task. Do not start unrelated tasks.
-- Keep changes small and reviewable.
-- Run relevant lint, typecheck, tests and build when available.
-- Report repository, branch, changed files, commit, commands actually run, exact results, and remaining risks.
-- Never claim a check passed unless it was executed and passed.
+## Architecture principles
+- Prefer a modular monolith with Next.js App Router, TypeScript and PostgreSQL while usage is small.
+- Enforce organization/client tenant boundaries on every server-side query.
+- Keep route handlers thin; put validation, authorization and business logic in server-only modules.
+- Use Zod for request validation, idempotent sync jobs, audit events and UTC timestamps.
+- Store money as NUMERIC plus ISO currency; never aggregate unlike currencies without a documented FX source.
+- AI may draft summaries or recommendations, but humans review and approve all execution decisions.
 
-## Active implementation order — follow this sequence
-1. Inspect the current Learning Discovery implementation and all related routes/components before coding.
-2. Make Learning Discovery the only launch-ready product. Prioritize a real learner journey: catalogue, track detail, lesson/content delivery, progress model, and clear empty/loading/error states. Do not label sample-only features as production-ready.
-3. Define the smallest backend contract and PostgreSQL schema required for Learning Discovery only. Keep migrations additive and document rollback. Do not build campaign-management APIs.
-4. Implement authentication/session requirements only when they are necessary for learner progress persistence; never use fake login success or local-only data as production persistence.
-5. Add focused tests for validation, learning catalogue/detail, progress rules and API error states. Run `npm ci` and `npm run check`; fix failures before reporting completion.
-6. Keep future ecosystem workspaces visible but mark them `In Development` or `Coming Soon`. Their preview pages must clearly distinguish proposal/demo content from working features.
-7. Remove campaign-management promotion from Mission Agni's primary navigation and launch messaging. Preserve legacy files/routes unless the founder explicitly approves removal.
-8. Do not invent course content, learner metrics, testimonials, certifications, AI capabilities or live integrations. Label all seeded content as sample content.
-9. Do not deploy or merge. Work only on the authorized feature branch and report exact files, commit SHA, checks and known gaps.
+## Active implementation order
+1. Make the Ads Management Hub and client-facing service catalogue premium, responsive and accessible.
+2. Keep Google Ads and Meta Ads connection states honest until OAuth, encrypted token storage and sync are verified.
+3. Define and review additive client, engagement, ad account, platform campaign link, daily metric, report, task, approval, sync and audit tables.
+4. Implement authentication, organization roles and tenant authorization before exposing client data.
+5. Implement read-only platform sync and normalized analytics before any campaign write operations.
+6. Add client onboarding, reporting, approvals and operational workflows with persistence and tests.
+7. Keep Learning Discovery secondary and preserve its backend/data/API contracts.
+8. Validate lint, typecheck, tests and production build. Report exact results and known limitations.
 
-## Required response to every assigned task
-Before editing, state the exact scope and files to inspect. After editing, provide: what changed, what is genuinely functional, what remains sample/proposed, tests actually run and their exact result. If a task cannot be completed safely, stop and explain the blocker instead of creating a parallel implementation.
+## Required reporting
+For each task, state the repository and branch, exact files changed, commit SHA, checks actually run and their exact result, which features are functional versus sample/proposed, and remaining backend/security risks. Never claim a check, deployment, integration or revenue result unless verified.
