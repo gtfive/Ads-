@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Section = "overview" | "workflow" | "system" | "dashboards" | "categories" | "notifications" | "orders" | "celebrations" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "permissions" | "integrations" | "campaigns" | "activity" | "security" | "history" | "media" | "support";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
+type MediaAsset = { id: string; storage_path: string; original_name: string; mime_type: string; size_bytes: number; category: string; alt_text: string; caption: string; status: string; created_at: string; preview_url: string | null };
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
   { id: "overview", label: "Control Center", group: "Workspace", icon: "◫" },
@@ -186,12 +187,14 @@ export default function OwnerConsolePage() {
   const [platformFilter, setPlatformFilter] = useState("All");
   const [platformSearch, setPlatformSearch] = useState("");
   const [selectedPlatformId, setSelectedPlatformId] = useState<string | null>(null);
-  const [mediaAssets, setMediaAssets] = useState<{ id: string; name: string; type: string; size: number; dataUrl: string; alt: string; usage: string; addedAt: string }[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const [mediaSearch, setMediaSearch] = useState("");
   const [mediaTypeFilter, setMediaTypeFilter] = useState("All");
   const [mediaUsage, setMediaUsage] = useState("General");
   const [mediaAlt, setMediaAlt] = useState("");
-  const [mediaNotice, setMediaNotice] = useState("Uploads stay in this page session only. Nothing is sent to a server.");
+  const [mediaNotice, setMediaNotice] = useState("Media is stored privately in Supabase. Only authorised platform managers can access it.");
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
   const maxMediaBytes = 5 * 1024 * 1024;
   const [workflowChecks, setWorkflowChecks] = useState({ accuracy: false, rights: false, mobile: false, links: false, accessibility: false, ownerApproval: false });
@@ -223,6 +226,69 @@ export default function OwnerConsolePage() {
 
 
   const active = navigation.find((item) => item.id === section)!;
+
+  useEffect(() => {
+    if (section !== "media") return;
+    let active = true;
+    setMediaLoading(true);
+    fetch("/api/v1/hub/media", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Media library could not be loaded.");
+        return Array.isArray(payload.assets) ? payload.assets as MediaAsset[] : [];
+      })
+      .then((assets) => { if (active) setMediaAssets(assets); })
+      .catch((error: unknown) => { if (active) setMediaNotice(error instanceof Error ? error.message : "Media library could not be loaded."); })
+      .finally(() => { if (active) setMediaLoading(false); });
+    return () => { active = false; };
+  }, [section]);
+
+  async function uploadMediaAsset(file: File) {
+    if (file.size < 1 || file.size > maxMediaBytes) { setMediaNotice("Choose an image up to 5 MB."); return; }
+    const allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+    if (!allowed.includes(file.type)) { setMediaNotice("Supported formats: JPEG, PNG, WebP, AVIF and GIF."); return; }
+    setMediaUploading(true);
+    setMediaNotice("Uploading securely to Supabase Storage…");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("altText", mediaAlt.trim());
+      form.set("category", mediaUsage);
+      const response = await fetch("/api/v1/hub/media", { method: "POST", body: form });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Image upload failed.");
+      const asset = payload.asset as MediaAsset;
+      setMediaAssets((current) => [asset, ...current]);
+      setSelectedMediaId(asset.id);
+      setMediaAlt("");
+      setMediaNotice("Image uploaded and saved to the private Supabase media library.");
+    } catch (error) {
+      setMediaNotice(error instanceof Error ? error.message : "Image upload failed.");
+    } finally { setMediaUploading(false); }
+  }
+
+  async function updateMediaAsset(id: string, changes: Record<string, unknown>) {
+    try {
+      const response = await fetch("/api/v1/hub/media/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changes) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Media asset could not be updated.");
+      const asset = payload.asset as MediaAsset;
+      setMediaAssets((current) => current.map((item) => item.id === id ? asset : item));
+      setMediaNotice("Media details saved to Supabase.");
+    } catch (error) { setMediaNotice(error instanceof Error ? error.message : "Media asset could not be updated."); }
+  }
+
+  async function deleteMediaAsset(id: string) {
+    try {
+      const response = await fetch("/api/v1/hub/media/" + id, { method: "DELETE" });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Media asset could not be deleted.");
+      setMediaAssets((current) => current.filter((item) => item.id !== id));
+      if (selectedMediaId === id) setSelectedMediaId(null);
+      setMediaNotice("Image and metadata deleted from Supabase Storage.");
+    } catch (error) { setMediaNotice(error instanceof Error ? error.message : "Media asset could not be deleted."); }
+  }
+
   const filteredServices = useMemo(() => services.filter((item) => (item.name + " " + item.category).toLowerCase().includes(search.toLowerCase())), [services, search]);
 
   function updateStatus(index: number, status: Status) {
@@ -549,21 +615,27 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "media" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">BRAND LIBRARY</p><h2 className="mt-2 text-xl font-semibold">Media, logo & banner assets</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Preview and organise approved visual assets for the Mission Agni website. This is a local-only asset workspace.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">SESSION ONLY</span></div>
-              <div className="mb-5 grid gap-3 sm:grid-cols-3"><Metric label="Assets in session" value={String(mediaAssets.length)} hint="Local browser memory only" /><Metric label="Images" value={String(mediaAssets.filter((a)=>a.type.startsWith("image/")).length)} hint="PNG, JPG, WEBP, SVG etc." /><Metric label="Maximum file size" value="5 MB" hint="Per image upload" /></div>
-              <div className="mb-5 grid gap-4 xl:grid-cols-[1.1fr_.9fr]">
+              <div className="mb-6"><h2 className="text-xl font-semibold">Media & assets</h2><p className="mt-1 text-xs text-slate-500">Upload and manage real media files in the private Mission Agni Supabase Storage bucket.</p></div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-3"><Metric label="Stored assets" value={String(mediaAssets.length)} hint="Supabase database records" /><Metric label="Images" value={String(mediaAssets.filter((asset) => asset.mime_type.startsWith("image/")).length)} hint="Private Storage objects" /><Metric label="Maximum file size" value="5 MB" hint="Per image · quota-conscious" /></div>
+              <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                  <h3 className="text-sm font-semibold">Add a visual asset</h3><p className="mt-1 text-[10px] leading-5 text-slate-500">Choose an image, add accessible alt text and assign its intended use. Files are read locally for preview only.</p>
-                  <label className="mt-4 flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-4 text-center hover:border-cyan-400"><span className="text-2xl">＋</span><span className="mt-2 text-xs font-semibold">Choose image from device</span><span className="mt-1 text-[10px] text-slate-500">Any image format supported by your browser · up to 5 MB</span><input type="file" accept="image/*" className="sr-only" onChange={(event)=>{const file=event.target.files?.[0]; if(!file)return; if(!file.type.startsWith("image/")){setMediaNotice("Please select an image file.");event.target.value="";return;} if(file.size>maxMediaBytes){setMediaNotice("This image is larger than 5 MB. Choose a smaller file.");event.target.value="";return;} const reader=new FileReader(); reader.onload=()=>{if(typeof reader.result!=="string")return; const id="MEDIA-"+Date.now(); setMediaAssets((current)=>[{id,name:file.name,type:file.type,size:file.size,dataUrl:reader.result as string,alt:mediaAlt.trim(),usage:mediaUsage,addedAt:new Date().toLocaleString()},...current]);setSelectedMediaId(id);setMediaAlt("");setMediaNotice("Image added to this session preview. It has not been uploaded or saved to Mission Agni.");}; reader.onerror=()=>setMediaNotice("The image could not be read. Please try another file.");reader.readAsDataURL(file);event.target.value="";}} /></label>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-[10px] font-semibold text-slate-600">Intended use<select value={mediaUsage} onChange={(e)=>setMediaUsage(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>General</option><option>Website logo</option><option>Homepage banner</option><option>Product thumbnail</option><option>Service illustration</option><option>Festival campaign</option><option>Social media</option></select></label><label className="text-[10px] font-semibold text-slate-600">Alt text (accessibility)<input value={mediaAlt} onChange={(e)=>setMediaAlt(e.target.value)} maxLength={160} placeholder="Describe the image" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs" /></label></div>
-                  <p className="mt-3 rounded-xl bg-slate-50 p-3 text-[10px] leading-5 text-slate-600">{mediaNotice}</p>
+                  <h3 className="text-sm font-semibold">Upload a new asset</h3>
+                  <label className="mt-4 flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 p-4 text-center hover:border-cyan-400">
+                    <span className="text-2xl">＋</span><span className="mt-2 text-xs font-semibold">{mediaUploading ? "Uploading…" : "Choose image from device"}</span>
+                    <span className="mt-1 text-[10px] text-slate-500">JPEG, PNG, WebP, AVIF or GIF · up to 5 MB</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" disabled={mediaUploading} className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadMediaAsset(file); event.target.value = ""; }} />
+                  </label>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <label className="text-[10px] font-semibold text-slate-600">Intended use<select value={mediaUsage} onChange={(event) => setMediaUsage(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>General</option><option>Website logo</option><option>Homepage banner</option><option>Product thumbnail</option><option>Service illustration</option><option>Festival campaign</option><option>Social media</option></select></label>
+                    <label className="text-[10px] font-semibold text-slate-600">Alt text<input value={mediaAlt} onChange={(event) => setMediaAlt(event.target.value)} maxLength={250} placeholder="Describe the image" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs" /></label>
+                  </div>
+                  <p role="status" className="mt-3 rounded-xl bg-slate-50 p-3 text-[10px] leading-5 text-slate-600">{mediaNotice}</p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-sm font-semibold">Asset guidelines</h3><div className="mt-3 space-y-3 text-[10px] leading-5 text-slate-600"><p>• Use transparent PNG or SVG for logos when supported by the website.</p><p>• Keep homepage banners wide, readable and free of important text near crop edges.</p><p>• Add meaningful alt text; decorative images can use empty alt text when implemented by the developer.</p><p>• Confirm usage rights and keep original files safely backed up.</p><p>• Avoid uploading private documents, credentials or personal information.</p></div><div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-5 text-amber-900">Selecting an asset here does not change the public logo or banner. A developer must connect approved assets to the website configuration and secure storage.</div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-sm font-semibold">Storage & security</h3><div className="mt-3 space-y-3 text-[10px] leading-5 text-slate-600"><p>• Private bucket — files are not publicly accessible.</p><p>• Uploads require a verified Owner or Manager role.</p><p>• Images are limited to 5 MB and approved image formats.</p><p>• Preview links expire after one hour.</p><p>• No demo files or sample records are created.</p></div><div className="mt-4 rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-[10px] leading-5 text-cyan-900">Only upload media that Mission Agni is authorised to use. Public publishing remains a separate approval step.</div></div>
               </div>
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row"><input value={mediaSearch} onChange={(e)=>setMediaSearch(e.target.value)} placeholder="Search asset name or alt text..." className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs" /><select value={mediaTypeFilter} onChange={(e)=>setMediaTypeFilter(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>All</option><option>Website logo</option><option>Homepage banner</option><option>Product thumbnail</option><option>Service illustration</option><option>Festival campaign</option><option>Social media</option><option>General</option></select></div>
-              {mediaAssets.length===0 ? <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center"><p className="text-sm font-semibold">Your media library is empty</p><p className="mt-2 text-xs text-slate-500">Choose an image above to see its preview and asset details here.</p></div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{mediaAssets.filter((a)=>(a.name+" "+a.alt).toLowerCase().includes(mediaSearch.toLowerCase())&&(mediaTypeFilter==="All"||a.usage===mediaTypeFilter)).map((asset)=><div key={asset.id} className={"overflow-hidden rounded-2xl border bg-white "+(selectedMediaId===asset.id?"border-cyan-500 ring-2 ring-cyan-100":"border-slate-200")}><button onClick={()=>setSelectedMediaId(asset.id)} className="block w-full text-left"><div className="flex h-40 items-center justify-center bg-slate-100 p-3"><Image src={asset.dataUrl} alt={asset.alt} width={400} height={300} unoptimized className="max-h-full max-w-full object-contain" /></div><div className="p-3"><p className="truncate text-xs font-semibold">{asset.name}</p><p className="mt-1 text-[10px] text-slate-500">{asset.usage} · {(asset.size/1024).toFixed(0)} KB</p><p className="mt-1 truncate text-[10px] text-slate-400">{asset.alt||"No alt text provided"}</p></div></button><div className="flex items-center justify-between border-t border-slate-100 px-3 py-2"><span className="text-[9px] text-slate-400">{asset.addedAt}</span><button onClick={()=>{setMediaAssets((current)=>current.filter((a)=>a.id!==asset.id));if(selectedMediaId===asset.id)setSelectedMediaId(null);setMediaNotice("Asset removed from this temporary session.");}} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-rose-600">Remove</button></div></div>)}</div>}
-              {mediaAssets.length>0&&mediaAssets.filter((a)=>(a.name+" "+a.alt).toLowerCase().includes(mediaSearch.toLowerCase())&&(mediaTypeFilter==="All"||a.usage===mediaTypeFilter)).length===0&&<p className="rounded-xl bg-slate-50 p-5 text-center text-xs text-slate-500">No assets match this filter.</p>}
-              <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-5 text-rose-900"><strong>Storage & security boundary:</strong> Images are read into temporary page memory only. They are not sent to a server, database, GitHub or public website, and will be cleared when the page is refreshed or closed. Persistent media storage, file scanning, access control and publishing integration require a separately reviewed developer implementation.</div>
+              <div className="mt-5 mb-4 flex flex-col gap-2 sm:flex-row"><input value={mediaSearch} onChange={(event) => setMediaSearch(event.target.value)} placeholder="Search asset name or alt text..." className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs" /><select value={mediaTypeFilter} onChange={(event) => setMediaTypeFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs"><option>All</option><option>Website logo</option><option>Homepage banner</option><option>Product thumbnail</option><option>Service illustration</option><option>Festival campaign</option><option>Social media</option><option>General</option></select></div>
+              {mediaLoading ? <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">Loading your saved media assets…</div> : mediaAssets.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center"><p className="text-sm font-semibold">Your Supabase media library is empty</p><p className="mt-2 text-xs text-slate-500">No demo records are shown. Upload an approved image to store it securely.</p></div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{mediaAssets.filter((asset) => (asset.original_name + " " + asset.alt_text).toLowerCase().includes(mediaSearch.toLowerCase()) && (mediaTypeFilter === "All" || asset.category === mediaTypeFilter)).map((asset) => <div key={asset.id} className={"overflow-hidden rounded-2xl border bg-white " + (selectedMediaId === asset.id ? "border-cyan-500 ring-2 ring-cyan-100" : "border-slate-200")}><button onClick={() => setSelectedMediaId(asset.id)} className="block w-full text-left"><div className="flex h-40 items-center justify-center bg-slate-100 p-3">{asset.preview_url ? <Image src={asset.preview_url} alt={asset.alt_text} width={400} height={300} unoptimized className="max-h-full max-w-full object-contain" /> : <span className="text-[10px] text-slate-400">Preview unavailable</span>}</div><div className="p-3"><p className="truncate text-xs font-semibold">{asset.original_name}</p><p className="mt-1 text-[10px] text-slate-500">{asset.category} · {(asset.size_bytes / 1024).toFixed(0)} KB · {asset.status}</p><p className="mt-1 truncate text-[10px] text-slate-400">{asset.alt_text || "No alt text provided"}</p></div></button><div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2"><select value={asset.status} onChange={(event) => void updateMediaAsset(asset.id, { status: event.target.value })} className="min-w-0 rounded-lg border border-slate-200 px-2 py-1 text-[10px]"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select><button onClick={() => void deleteMediaAsset(asset.id)} className="rounded-lg px-2 py-1 text-[10px] font-semibold text-rose-600">Delete</button></div></div>)}</div>}
+              {mediaAssets.length > 0 && mediaAssets.filter((asset) => (asset.original_name + " " + asset.alt_text).toLowerCase().includes(mediaSearch.toLowerCase()) && (mediaTypeFilter === "All" || asset.category === mediaTypeFilter)).length === 0 && <p className="rounded-xl bg-slate-50 p-5 text-center text-xs text-slate-500">No assets match this filter.</p>}
             </div>}
 
             {section === "integrations" && <div>
