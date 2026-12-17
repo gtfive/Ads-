@@ -50,11 +50,10 @@ function errorMessage(payload: Record<string, any>, fallback: string) {
 }
 
 async function supabaseFetch(path: string, key: string, init: RequestInit = {}) {
-  return fetch(path, {
-    ...init,
-    cache: "no-store",
-    headers: { apikey: key, "Content-Type": "application/json", ...(init.headers || {}) },
-  });
+  const headers = new Headers(init.headers);
+  headers.set("apikey", key);
+  headers.set("Content-Type", "application/json");
+  return fetch(path, { ...init, cache: "no-store", headers });
 }
 
 export async function handleSupabaseAuth(request: NextRequest, path: string[]): Promise<NextResponse | null> {
@@ -93,7 +92,8 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       if (fullName.length < 2 || fullName.length > 120) {
         return NextResponse.json({ error: "INVALID_NAME", message: "Enter your full name (2–120 characters)." }, { status: 400 });
       }
-      const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup`, settings.key, {
+      const callbackUrl = new URL("/auth/callback", request.nextUrl.origin).toString();
+      const upstream = await supabaseFetch(`${settings.url}/auth/v1/signup?redirect_to=${encodeURIComponent(callbackUrl)}`, settings.key, {
         method: "POST",
         body: JSON.stringify({ email, password, data: { full_name: fullName } }),
         signal: request.signal,
