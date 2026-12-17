@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
 
 const audiences = [
   { number: "01", title: "Small businesses", copy: "Bring your marketing activity, campaign performance and next growth decisions into a clearer workflow.", tags: ["Local businesses", "Growing brands", "Service providers"] },
@@ -16,18 +15,6 @@ const capabilities = [
 ];
 
 export default function BusinessSolutionsPage() {
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Small business owner");
-  const [submitted, setSubmitted] = useState(false);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const subject = encodeURIComponent("Mission Agni business access enquiry");
-    const body = encodeURIComponent("Please contact me about Mission Agni.\n\nWork email: " + email.trim() + "\nI am a: " + role);
-    window.location.href = "mailto:hello@missionagni.com?subject=" + subject + "&body=" + body;
-    setSubmitted(true);
-  }
-
   return (
     <main className="min-h-screen bg-[#f7f8fb] text-slate-950">
       <section className="relative isolate overflow-hidden bg-[#09172b] text-white">
@@ -69,8 +56,8 @@ export default function BusinessSolutionsPage() {
       </section>
 
       <section className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_.82fr] lg:items-center lg:px-12 lg:py-20">
-        <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-700">Start a conversation</p><h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Tell us what you are trying to grow.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Already know what you need? Create an account and explore the platform. Prefer to talk first? Send a short enquiry and tell us what kind of business you run.</p><Link href="/sign-up" className="mt-7 inline-flex rounded-full bg-[#09172b] px-6 py-3.5 text-xs font-bold text-white transition hover:bg-slate-800">Create a free account →</Link></div>
-        <form onSubmit={handleSubmit} className="rounded-[24px] border border-slate-200 bg-white p-6 shadow-[0_18px_55px_rgba(15,23,42,.07)] sm:p-8"><h3 className="text-lg font-extrabold">Business enquiry</h3><p className="mt-1 text-xs text-slate-500">A quick introduction is enough to get started.</p><label className="mt-6 block text-xs font-bold text-slate-700">Work email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-normal outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-400/10" /></label><label className="mt-4 block text-xs font-bold text-slate-700">I am a<select value={role} onChange={(event) => setRole(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-normal outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-400/10"><option>Small business owner</option><option>Startup founder</option><option>Marketing team member</option><option>Freelancer or agency</option><option>Other</option></select></label><button type="submit" className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-orange-400 px-5 text-xs font-extrabold text-slate-950 transition hover:bg-orange-300">Send business enquiry <span className="ml-2">→</span></button><p aria-live="polite" className="mt-3 text-[10px] leading-5 text-slate-400">{submitted ? "Your email app should open with the enquiry details. If it did not, use the create-account option." : "This opens your email app with a pre-filled enquiry. No information is stored on this website."}</p></form>
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-orange-700">Start today</p><h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Bring your business goals into focus.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Create an account to enter Mission Agni and explore the available workspace. You can start with your current needs and expand as your business grows.</p><Link href="/sign-up" className="mt-7 inline-flex rounded-full bg-orange-400 px-6 py-3.5 text-xs font-extrabold text-slate-950 transition hover:bg-orange-300">Create your free account →</Link></div>
+        <div className="rounded-[24px] border border-slate-200 bg-white p-6 shadow-[0_18px_55px_rgba(15,23,42,.07)] sm:p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-orange-700">Choose your starting point</p><h3 className="mt-3 text-xl font-extrabold">Who is joining Mission Agni?</h3><div className="mt-6 space-y-3">{[{title:"Small business owner",detail:"I want to grow my business and reach more customers."},{title:"Startup founder",detail:"I want a clearer system for launching and learning."},{title:"Marketing team or agency",detail:"I want to organise campaigns and understand performance."}].map((item,index)=><div key={item.title} className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-orange-100 text-xs font-extrabold text-orange-800">{index+1}</span><div><p className="text-xs font-extrabold">{item.title}</p><p className="mt-1 text-[10px] leading-5 text-slate-500">{item.detail}</p></div></div>)}</div><p className="mt-5 text-[10px] leading-5 text-slate-400">Account registration is available now. Role-specific onboarding and enquiry capture can be added after the first preview review.</p><Link href="/sign-up" className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#09172b] px-5 text-xs font-bold text-white transition hover:bg-slate-800">Continue to sign up <span className="ml-2">→</span></Link></div>
       </section>
 
       <footer className="bg-[#09172b] text-white"><div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-9 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12"><div><p className="text-sm font-extrabold tracking-[.18em]">MISSION AGNI</p><p className="mt-2 text-[10px] text-slate-400">Helping businesses plan, measure and improve digital growth.</p></div><div className="flex flex-wrap gap-5 text-[11px] font-semibold text-slate-300"><Link href="/" className="hover:text-orange-300">Home</Link><Link href="/products" className="hover:text-orange-300">Products</Link><Link href="/analytics" className="hover:text-orange-300">Analytics</Link><Link href="/sign-in" className="hover:text-orange-300">Sign in</Link><Link href="/sign-up" className="hover:text-orange-300">Create account</Link></div><p className="text-[10px] text-slate-500">Founder: Vikas Kumar</p></div></footer>
