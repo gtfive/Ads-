@@ -5,10 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 const primary = [
-  { label: "Home", href: "/" },
-  { label: "Products", href: "/products" },
-  { label: "Learning Discovery", href: "/learning" },
-  { label: "AI Studio", href: "/ai-studio" },
+  { label: "Ads Management", href: "/ads" },
+  { label: "AI Tools", href: "/ai-studio" },
+  { label: "Data Analytics", href: "/analytics" },
+  { label: "Campaigns", href: "/campaigns" },
+  { label: "Ad Accounts", href: "/accounts" },
+  { label: "Reports", href: "/reports" },
+  { label: "Operations", href: "/operations" },
+  { label: "In Development · Learning Discovery", href: "/learning" },
   { label: "AI Assistant", href: "/ai-assistant" },
   { label: "API & Integrations", href: "/integrations" },
   { label: "Marketplace", href: "/marketplace" },
