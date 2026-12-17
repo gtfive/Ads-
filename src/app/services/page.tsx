@@ -104,7 +104,7 @@ export default function ServicesPage() {
           <aside className="rounded-2xl border border-emerald-900/10 bg-[#eff8f3] p-6">
             <p className="text-[10px] font-extrabold tracking-[.16em] text-emerald-800">COMMERCIAL CLARITY</p>
             <h2 className="mt-2 text-xl font-semibold text-slate-900">No hidden media spend.</h2>
-            <p className="mt-3 text-xs leading-6 text-slate-600">The client owns and pays for its Google or Meta advertising account directly. Mission Agni's service fee, deliverables, approval limits and reporting schedule are agreed separately before work begins.</p>
+            <p className="mt-3 text-xs leading-6 text-slate-600">The client owns and pays for its Google or Meta advertising account directly. Mission Agni&apos;s service fee, deliverables, approval limits and reporting schedule are agreed separately before work begins.</p>
             <div className="mt-5 border-t border-emerald-900/10 pt-4"><p className="text-xs font-bold text-slate-800">Important</p><p className="mt-1 text-[11px] leading-5 text-slate-600">Advertising outcomes depend on the offer, audience, budget, tracking and market conditions. No leads, sales or ROAS are guaranteed.</p></div>
           </aside>
         </section>
