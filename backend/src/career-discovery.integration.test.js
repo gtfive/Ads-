@@ -105,13 +105,13 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const assignedQuestionsResponse = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
   assert.equal(assignedQuestionsResponse.status, 200);
   const assignedQuestionsData = await assignedQuestionsResponse.json();
-  assert.equal(assignedQuestionsData.questions.length, 120);
+  assert.equal(assignedQuestionsData.questions.length, 35);
   assert.equal(assignedQuestionsData.questions[0].sequenceNumber, 1);
   assert.equal(assignedQuestionsData.questions[0].locale, "en");
   assert.ok(assignedQuestionsData.questions.every((question, index) => question.sequenceNumber === index + 1));
-  assert.equal(new Set(assignedQuestionsData.questions.map((question) => question.questionKey)).size, 120);
+  assert.equal(new Set(assignedQuestionsData.questions.map((question) => question.questionKey)).size, 35);
   assert.ok(assignedQuestionsData.questions.some((question) => question.questionKey === "Q001"));
-  assert.ok(assignedQuestionsData.questions.some((question) => question.questionKey === "Q120"));
+  assert.equal(new Set(assignedQuestionsData.questions.map((question) => question.dimension)).size, 12);
   assert.ok(assignedQuestionsData.questions[0].selectionReason.includes("freelancing"));
   assert.equal(assignedQuestionsData.questions[0].dimension, "independent");
 
@@ -146,32 +146,30 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const invalidQuestion = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/FAKE`, { method: "PUT", headers, body: JSON.stringify({ answer: "invalid", isSkipped: false }) });
   assert.equal(invalidQuestion.status, 404);
 
-  for (let i = 1; i <= 79; i += 1) {
-    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
+  const assignedQuestionIds = assignedQuestionsData.questions.map((question) => question.questionKey);\n  for (let i = 0; i < 19; i += 1) {
+    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/${assignedQuestionIds[i]}`, {
       method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: i % 4 }, isSkipped: false }),
     });
     assert.equal(saved.status, 200);
     if (i === 1) {
-      const lowercaseAlias = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/q001`, {
-        method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: 1 }, isSkipped: false }),
-      });
+;
       assert.equal(lowercaseAlias.status, 200);
     }
   }
   const belowMinimumSubmit = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
   assert.equal(belowMinimumSubmit.status, 409);
   const belowMinimumData = await belowMinimumSubmit.json();
-  assert.equal(belowMinimumData.answered, 79);
+  assert.equal(belowMinimumData.answered, 19);
   assert.equal(belowMinimumData.skipped, 0);
-  assert.match(belowMinimumData.error, /at least 80 questions/i);
+  assert.match(belowMinimumData.error, /at least 20 questions/i);
 
-  const boundaryAnswer = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q080`, {
+  const boundaryAnswer = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/${assignedQuestionIds[19]}`, {
     method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: 0 }, isSkipped: false }),
   });
   assert.equal(boundaryAnswer.status, 200);
 
-  for (let i = 81; i <= 120; i += 1) {
-    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/Q${String(i).padStart(3,"0")}`, {
+  for (let i = 20; i < 35; i += 1) {
+    const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/${assignedQuestionIds[i]}`, {
       method: "PUT", headers, body: JSON.stringify({ isSkipped: true }),
     });
     assert.equal(saved.status, 200);
@@ -180,15 +178,15 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const current = await fetch(`${baseUrl}/v1/career-discovery/assessments/current`, { headers: { cookie } });
   assert.equal(current.status, 200);
   const currentData = await current.json();
-  assert.equal(currentData.answers.length, 120);
+  assert.equal(currentData.answers.length, 35);
   assert.equal(currentData.assessment.status, "draft");
 
   const submitted = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/submit`, { method: "POST", headers, body: "{}" });
   assert.equal(submitted.status, 200);
   const submitData = await submitted.json();
-  assert.equal(submitData.assessment.answered, 80);
-  assert.equal(submitData.assessment.skipped, 40);
-  assert.equal(submitData.assessment.result.version, "career-discovery-v2");
+  assert.equal(submitData.assessment.answered, 20);
+  assert.equal(submitData.assessment.skipped, 15);
+  assert.equal(submitData.assessment.result.version, "career-discovery-v3");
   assert.equal(submitData.assessment.result.primaryGoal, "freelancing");
   assert.ok(submitData.assessment.result.matches.every((match) => ["creative", "technology", "finance", "business"].includes(match.category)));
   assert.equal(submitData.assessment.result.matches.length, 3);
@@ -245,5 +243,5 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const ownerData = await ownerStillSeesSubmission.json();
   assert.equal(ownerData.assessment.id, assessment.id);
   assert.equal(ownerData.assessment.status, "submitted");
-  assert.equal(ownerData.answers.length, 120);
+  assert.equal(ownerData.answers.length, 35);
 });
