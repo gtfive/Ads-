@@ -1,12 +1,15 @@
 # Mission Agni
 
-**Mission Agni is an AI-powered Learning Discovery Platform.** The first launch focus is a useful, accessible learning discovery experience. The wider AI ecosystem is being developed in stages.
+**Mission Agni is a client-ready Ads Management platform and performance marketing service workspace.** The current development priority is Google Ads and Meta Ads account management, campaign operations, analytics, reporting and a clear service delivery experience.
 
-## Product status
+## Product priorities
 
-- **Learning Discovery:** primary launch product; current catalogue and learning-path UI include sample/preview content. Do not treat sample tracks as a production course library.
-- **AI Assistant, AI Studio, Knowledge Engine, AI Agent System, Model Studio, Memory Workspace, API & Integrations, Marketplace and Developer Center:** roadmap products; capabilities must be labelled as in development or coming soon until implemented and verified.
-- Legacy campaign-management routes may remain in the repository during transition, but they are not the Mission Agni product identity or launch focus.
+1. Ads Management Hub — the default workspace for campaign delivery and account performance.
+2. Campaigns and Ad Accounts — campaign inventory, setup workflow and platform connection status.
+3. Data Analytics and Reports — normalized performance views and client-ready reporting.
+4. Client Services and Operations — service scope, onboarding, approvals and delivery tasks.
+5. AI Tools — optional support for drafts and analysis; no core workflow depends on AI.
+6. Learning Discovery — retained as a secondary/in-development product. Preserve its routes, APIs, data and existing contracts.
 
 ## Current technical foundation
 
@@ -18,20 +21,29 @@
 
 ## Current implementation boundaries
 
-- The Learning Discovery UI currently contains sample learning tracks and path previews. Real lesson delivery, enrollment, durable learner progress and production learning APIs are not yet confirmed implemented.
-- Sign-in and sign-up screens are UI only until a real authentication provider and server-side session flow are connected.
-- AI Assistant interactions and inference adapter are local/mock previews; no live model inference is implied.
-- AI architecture and GPU hosting pages are proposals, not deployed infrastructure.
-- No external model provider, paid GPU, or production integration should be activated without founder approval.
+- Ads dashboard and campaign pages include sample/demo values. These are not live advertising metrics.
+- Google Ads and Meta Ads OAuth, token storage, account sync and reporting APIs are not yet implemented or verified.
+- Campaign creation currently validates and previews form data; it does not publish campaigns or spend advertising budget.
+- Analytics, reporting, client onboarding, approvals and operations require server APIs, database persistence and background jobs before they are production workflows.
+- AI workspaces are optional previews. No live model inference or automatic campaign optimization is implied.
+- Learning Discovery backend structures, database tables and API contracts must remain preserved.
+
+## Architecture and database
+
+See [Mission Agni Ads Platform Architecture](docs/mission-agni-ads-platform-architecture.md) for the modular application structure, proposed additive PostgreSQL schema, API contract map, security controls and staged delivery roadmap.
+
+The existing `migrations/001_initial.sql` is the baseline. The new Ads/client schema is documented as a proposal only; do not apply it until it has been reviewed and implemented as a separately tested additive migration.
 
 ## Development principles
 
-1. Work only in the existing repository and the approved feature branch.
-2. Prefer a modular monolith and serverless/on-demand infrastructure while usage is small.
-3. Keep static learning content and browser-side discovery fast; use server APIs only for durable accounts, sync and feedback.
-4. Validate every input, enforce authorization on the server, and minimize personal data collection.
-5. Label sample data and unfinished capabilities honestly.
-6. Do not merge to `main`, deploy, spend money, or delete project resources without explicit approval.
+1. Work only in `gtfive/Ads-` on `feature/global-digital-studio-frontend` unless the founder explicitly authorizes a different branch.
+2. Preserve Learning Discovery tables, API endpoints and routes.
+3. Keep all client and campaign data tenant-scoped; enforce authorization on the server.
+4. Keep OAuth tokens encrypted and server-only; never commit secrets or expose them to browser code.
+5. Label sample data and unfinished integrations honestly.
+6. Require explicit human approval for live campaign publishing, budget changes and other write actions.
+7. Do not promise campaign outcomes or guaranteed revenue.
+8. Do not merge to `main`, change production settings or activate paid services without explicit approval.
 
 ## Development setup
 
@@ -52,12 +64,4 @@ npm run build
 npm run check
 ```
 
-The application runs locally at `http://localhost:3000`.
-
-## Release roadmap
-
-1. Stabilize the existing frontend and CI.
-2. Complete the first real Learning Discovery learning journey and content.
-3. Add minimum secure backend capabilities for accounts and synced progress where needed.
-4. Add feedback, privacy documentation, security checks and production monitoring.
-5. Expand the own-AI, Knowledge Engine and Agent capabilities after the learning product is validated.
+The app runs locally at `http://localhost:3000`.
