@@ -25,6 +25,8 @@ export default function SignUpPage() {
     setLoading(true);
     const form = new FormData(event.currentTarget);
     const passwordValue = String(form.get("password") || "");
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const next = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/hub";
     if (passwordValue !== String(form.get("confirmPassword") || "")) {
       setError("Passwords do not match. Please check both fields.");
       setLoading(false);
@@ -39,6 +41,7 @@ export default function SignUpPage() {
           fullName: String(form.get("name") || "").trim(),
           email: String(form.get("email") || "").trim(),
           password: passwordValue,
+          next,
         }),
       });
       const payload = await response.json().catch(() => null);
