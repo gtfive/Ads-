@@ -20,7 +20,7 @@ const welcome: Message = {
   id: "welcome",
   role: "assistant",
   label: "WELCOME",
-  text: "Welcome to Sky Assistant. Choose a workspace mode and try a prompt. This preview demonstrates conversation controls, but it is not connected to a live AI model.",
+  text: "Welcome to Mission Agni Assistant. Choose a workspace mode and try a prompt. This preview demonstrates conversation controls, but it is not connected to a live AI model.",
 };
 
 function localPreview(prompt: string, mode: WorkspaceMode) {
