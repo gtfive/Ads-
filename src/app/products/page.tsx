@@ -125,7 +125,7 @@ export default function ProductsPage() {
   }, [category, query]);
 
   return (
-    <main className="min-h-screen bg-[#f5f8ff] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-7">
           <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Agni home">
