@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 type Preferences = {
@@ -46,7 +47,7 @@ export default function OwnerProfilePage() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-5xl">
-        <a href="/owner-console" className="text-sm font-semibold text-slate-500 hover:text-slate-900">← Back to Owner Console</a>
+        <Link href="/owner-console" className="text-sm font-semibold text-slate-500 hover:text-slate-900">← Back to Owner Console</Link>
         <header className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-700">Owner workspace · #27</p>
