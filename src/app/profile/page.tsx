@@ -49,10 +49,10 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#f7f8fc] px-4 py-10 text-slate-900 sm:px-8">
+    <main className="min-h-[70vh] bg-[#f5f7fb] px-4 py-10 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-4xl">
-        <Link href="/" className="text-xs font-semibold text-violet-700">← Mission Sky home</Link>
-        <p className="mt-6 text-[10px] font-extrabold tracking-[.18em] text-violet-700">ACCOUNT SETTINGS</p>
+        <Link href="/" className="text-xs font-semibold text-violet-700">← Mission Agni home</Link>
+        <p className="mt-6 text-[10px] font-extrabold tracking-[.18em] text-violet-700">MISSION AGNI · ACCOUNT</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Your account</h1>
         <p className="mt-2 text-sm text-slate-500">Review your account information and manage your active session.</p>
         {error && <div role="alert" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}{error.toLowerCase().includes("sign in") && <Link href="/sign-in" className="ml-2 font-bold text-violet-700">Sign in →</Link>}</div>}
