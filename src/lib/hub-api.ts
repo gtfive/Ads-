@@ -56,10 +56,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
 
   if (action === "catalogue") {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
-    if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage the catalogue." }, { status: 401 });
-    const user = await currentUser(config.url, config.key, token);
-    if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
-
     const columns = "id,item_key,item_type,title,description,category,route,status,is_featured,is_listed,sort_order,created_at,updated_at";
     const itemId = path[2];
     if (itemId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)) {
@@ -67,13 +63,18 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     }
 
     if (request.method === "GET") {
+      const user = token ? await currentUser(config.url, config.key, token) : null;
+      const authorization = typeof user?.id === "string" ? token! : config.key;
       const upstream = await fetch(`${config.url}/rest/v1/hub_catalogue_items?select=${columns}&order=sort_order.asc,created_at.desc&limit=200`, {
-        cache: "no-store", headers: { apikey: config.key, Authorization: `Bearer ${token}` },
+        cache: "no-store", headers: { apikey: config.key, Authorization: `Bearer ${authorization}` },
       });
       const payload = await json(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "CATALOGUE_LOAD_FAILED", message: "Catalogue records could not be loaded." }, { status: 502 });
       return NextResponse.json({ items: payload });
     }
+
+    const user = token ? await currentUser(config.url, config.key, token) : null;
+    if (!token || typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in with an authorised platform management account." }, { status: 401 });
 
     if (request.method === "DELETE") {
       if (!itemId) return NextResponse.json({ error: "ITEM_ID_REQUIRED", message: "Choose a catalogue item to archive or delete." }, { status: 400 });
