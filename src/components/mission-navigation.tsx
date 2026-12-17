@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { LearningDiscoverySearch } from "@/components/learning-discovery-search";
 
 const primary = [
   { label: "Ads Management", href: "/ads" },
@@ -12,7 +13,6 @@ const primary = [
   { label: "Ad Accounts", href: "/accounts" },
   { label: "Reports", href: "/reports" },
   { label: "Operations", href: "/operations" },
-  { label: "In Development · Learning Discovery", href: "/learning" },
   { label: "AI Assistant", href: "/ai-assistant" },
   { label: "API & Integrations", href: "/integrations" },
   { label: "Marketplace", href: "/marketplace" },
@@ -23,8 +23,7 @@ const primary = [
 ];
 
 const contextual: Record<string, { label: string; href: string }[]> = {
-  products: [{label:"All products",href:"/products"},{label:"Learning Discovery",href:"/learning"},{label:"AI Studio",href:"/ai-studio"},{label:"AI Assistant",href:"/ai-assistant"}],
-  learning: [{label:"Overview",href:"/learning"},{label:"Explore paths",href:"/learning/explore-paths"},{label:"My learning",href:"/learning/my-learning"},{label:"Projects",href:"/learning/projects"},{label:"Skill assessment",href:"/learning/skill-assessment"},{label:"Certificates",href:"/learning/certificates"},{label:"Resources",href:"/learning/resources"}],
+  products: [{label:"All products",href:"/products"},{label:"AI Studio",href:"/ai-studio"},{label:"AI Assistant",href:"/ai-assistant"}],
   "ai-studio": [{label:"Studio overview",href:"/ai-studio"},{label:"Image tools",href:"/ai-studio/image-tools"},{label:"Video tools",href:"/ai-studio/video-tools"},{label:"Writing",href:"/ai-studio/writing"},{label:"Design",href:"/ai-studio/design"},{label:"My creations",href:"/ai-studio/my-creations"},{label:"Templates",href:"/ai-studio/templates"}],
   "ai-assistant": [{label:"Assistant home",href:"/ai-assistant"},{label:"New conversation",href:"/ai-assistant/new-chat"},{label:"History",href:"/ai-assistant/history"},{label:"Knowledge base",href:"/ai-assistant/knowledge-base"},{label:"Knowledge Engine",href:"/ai-assistant/knowledge-engine"},{label:"Model Studio",href:"/ai-assistant/model-studio"},{label:"Memory Workspace",href:"/ai-assistant/memory-workspace"},{label:"Preferences",href:"/ai-assistant/preferences"}],
   integrations: [{label:"Overview",href:"/integrations"},{label:"API keys",href:"/integrations/api-keys"},{label:"Connected apps",href:"/integrations/connected-apps"},{label:"Webhooks",href:"/integrations/webhooks"},{label:"Documentation",href:"/integrations/documentation"}],
@@ -46,13 +45,16 @@ export function MissionNavigation() {
   const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
   return (
     <div className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur">
-      <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-3 py-2 sm:px-6">
         <button type="button" onClick={() => router.back()} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50" aria-label="Go back"><span aria-hidden="true">←</span><span className="hidden sm:inline">Back</span></button>
         <Link href="/" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-700"><span aria-hidden="true">⌂</span> Home</Link>
         <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
           {primary.filter((item) => item.href !== "/").map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ${active(item.href) ? "bg-violet-50 text-violet-800" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>{item.label}</Link>)}
         </div>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open ? "Close" : "Menu"} <span aria-hidden="true">{open ? "×" : "☰"}</span></button>
+        <div className="ml-auto flex w-full items-center justify-between gap-2 sm:w-auto lg:ml-0">
+          <LearningDiscoverySearch />
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Open navigation menu" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold lg:hidden">{open ? "Close" : "Menu"} <span aria-hidden="true">{open ? "×" : "☰"}</span></button>
+        </div>
       </div>
       {open && <nav aria-label="Mobile product navigation" className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-y-auto border-t border-slate-100 p-3 lg:hidden">{primary.map((item) => <Link key={item.href} onClick={() => setOpen(false)} href={item.href} className={`rounded-lg px-3 py-2.5 text-xs font-semibold ${active(item.href) ? "bg-violet-50 text-violet-800" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</Link>)}</nav>}
       {links && <nav aria-label={section + " section navigation"} className="border-t border-slate-100 bg-slate-50/80"><div className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 py-2 sm:px-6">{links.map((item) => <Link key={item.href} href={item.href} className={`whitespace-nowrap rounded-md px-3 py-2 text-[11px] font-semibold ${active(item.href) ? "bg-white text-violet-800 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-white hover:text-slate-900"}`}>{item.label}</Link>)}</div></nav>}
