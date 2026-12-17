@@ -39,6 +39,7 @@ export default function SignUpPage() {
           fullName: String(form.get("name") || "").trim(),
           email: String(form.get("email") || "").trim(),
           password: passwordValue,
+          next: new URLSearchParams(window.location.search).get("next") || "/",
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -47,7 +48,11 @@ export default function SignUpPage() {
       setSuccess(payload?.message || (verificationRequired
         ? "Your account is ready. Check your email to verify your address before signing in."
         : "Your account has been created. Taking you to sign in…"));
-      if (!verificationRequired) window.setTimeout(() => router.replace("/"), 1000);
+      if (!verificationRequired) {
+        const requested = new URLSearchParams(window.location.search).get("next");
+        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\") ? requested : "/";
+        window.setTimeout(() => router.replace(next), 800);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create your account right now.");
     } finally {
