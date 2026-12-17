@@ -35,9 +35,9 @@ async function currentUser(baseUrl: string, key: string, token: string) {
 }
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases"].includes(path[1] || "") || path.length > 3) return null;
+  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
-  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : ["GET", "POST"];
+  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : action === "audit" ? ["GET"] : ["GET", "POST"];
   if (!allowed.includes(request.method)) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This Hub API method is not supported." }, { status: 405 });
   }
@@ -54,6 +54,37 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     return NextResponse.json({ services: payload });
   }
 
+
+  if (action === "audit") {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to view the audit trail." }, { status: 401 });
+    const user = await currentUser(config.url, config.key, token);
+    if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired." }, { status: 401 });
+    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
+    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    const url = new URL(request.url);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+    const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+    const category = url.searchParams.get("category");
+    const search = url.searchParams.get("search")?.trim().slice(0, 100) || "";
+    const query = new URLSearchParams({
+      select: "id,event_type,event_category,target_table,target_id,action,actor_id,actor_role,changed_fields,before_data,after_data,outcome,created_at",
+      order: "created_at.desc",
+      limit: String(limit),
+      offset: String(offset),
+    });
+    if (category && ["Content", "Media", "Publishing", "System"].includes(category)) query.set("event_category", `eq.${category}`);
+    if (search) query.set("or", `(event_type.ilike.*${search}*,target_table.ilike.*${search}*,target_id.ilike.*${search}*,actor_role.ilike.*${search}*)`);
+    const upstream = await fetch(`${config.url}/rest/v1/hub_admin_audit_logs?${query.toString()}`, {
+      cache: "no-store",
+      headers: { apikey: config.key, Authorization: `Bearer ${token}`, Prefer: "count=exact" },
+    });
+    const payload = await json(upstream);
+    if (!upstream.ok) return NextResponse.json({ error: "AUDIT_LOAD_FAILED", message: "The database audit trail could not be loaded." }, { status: 502 });
+    const range = upstream.headers.get("content-range");
+    const total = range && range.includes("/") ? Number(range.split("/")[1]) || 0 : null;
+    return NextResponse.json({ events: Array.isArray(payload) ? payload : [], total, limit, offset });
+  }
 
   if (action === "releases") {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
