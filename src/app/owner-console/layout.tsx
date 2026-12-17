@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Owner Console | Mission Agni",
@@ -6,6 +10,55 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 
-export default function OwnerConsoleLayout({ children }: { children: React.ReactNode }) {
+type SupabaseUser = {
+  email?: string;
+  email_confirmed_at?: string | null;
+  phone_confirmed_at?: string | null;
+  app_metadata?: { role?: string };
+};
+
+export default async function OwnerConsoleLayout({ children }: { children: React.ReactNode }) {
+  // Fail closed until the owner identity, verification and server-side access policy are configured.
+  const ownerConsoleEnabled = process.env.MISSION_AGNI_OWNER_CONSOLE_ENABLED === "true";
+  const ownerEmail = process.env.MISSION_AGNI_OWNER_EMAIL?.trim().toLowerCase();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!ownerConsoleEnabled || !ownerEmail || !supabaseUrl || !supabaseKey) {
+    redirect("/owner-access?status=setup-required");
+  }
+
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("mission_agni_access")?.value;
+  if (!accessToken) redirect("/owner-access?status=sign-in-required");
+
+  try {
+    const response = await fetch(`${supabaseUrl.replace(/\\/$/, "")}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) redirect("/owner-access?status=verification-required");
+    const user = (await response.json()) as SupabaseUser;
+    const verifiedEmail = user.email?.trim().toLowerCase();
+
+    if (
+      verifiedEmail !== ownerEmail ||
+      !user.email_confirmed_at ||
+      !user.phone_confirmed_at ||
+      user.app_metadata?.role !== "owner"
+    ) {
+      redirect("/owner-access?status=owner-verification-required");
+    }
+  } catch (error) {
+    // Next.js redirect throws internally; preserve its redirect response.
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    redirect("/owner-access?status=verification-unavailable");
+  }
+
   return children;
 }
