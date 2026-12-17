@@ -147,7 +147,7 @@ export default function LearningPage() {
   const selectedTrack = catalogue.find((track) => track.id === selectedId);
 
   return (
-    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link href="/" className="text-sm font-bold tracking-wide">MISSION AGNI <span className="text-blue-600">/</span> LEARNING</Link>
