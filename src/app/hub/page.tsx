@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Service = {
   service_key: string;
@@ -24,6 +25,7 @@ const statusLabel: Record<Service["status"], string> = {
 };
 
 export default function HubPage() {
+  const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -36,8 +38,6 @@ export default function HubPage() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [catalogueResponse, authResponse] = await Promise.all([
         fetch("/api/v1/hub/services", { cache: "no-store" }),
@@ -102,10 +102,10 @@ export default function HubPage() {
       return;
     }
     if (service.requires_auth && !user) {
-      window.location.href = `/sign-up?next=${encodeURIComponent(service.route)}`;
+      router.push(`/sign-up?next=${encodeURIComponent(service.route)}`);
       return;
     }
-    window.location.href = service.route;
+    if (service.route.startsWith("/") && !service.route.startsWith("//")) router.push(service.route);
   }
 
   return (
