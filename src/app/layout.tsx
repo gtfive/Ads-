@@ -4,8 +4,8 @@ import "./globals.css";
 import { MissionNavigation } from "@/components/mission-navigation";
 
 export const metadata: Metadata = {
-  title: "Mission Agni | Learning Discovery",
-  description: "Discover practical learning paths and build skills with Mission Agni.",
+  title: "Mission Agni | Ads Management Hub",
+  description: "Manage advertising campaigns, monitor performance and coordinate client delivery with Mission Agni.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
