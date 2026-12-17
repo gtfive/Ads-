@@ -253,7 +253,7 @@ export default function CareerDiscoveryPage() {
       const content = questionContent[questionId];
       return question ? { ...question, ...(content || {}) } : null;
     }).filter((question): question is Question => question !== null);
-    return ordered.length >= 30 && ordered.length <= 40
+    return ordered.length === 35 || ordered.length === 120
       ? ordered
       : DEFAULT_QUESTION_IDS.map((id) => byId.get(id)!).filter(Boolean);
   }, [questionOrder, questionContent]);
@@ -502,7 +502,7 @@ export default function CareerDiscoveryPage() {
 
   function skip() {
     const questionIndex = Number(current.questionId.slice(1)) - 1;
-    if (!canSkipCareerDiscoveryQuestion(questionIndex, orderedQuestions.length, skipCount, maximumSkips, skipped.includes(questionIndex))) return;
+    if (!canSkipCareerDiscoveryQuestion(questionIndex, questions.length, skipCount, maximumSkips, skipped.includes(questionIndex))) return;
     const nextAnswers = { ...answers };
     delete nextAnswers[questionIndex];
     const nextSkipped = [...skipped, questionIndex];
@@ -631,7 +631,7 @@ export default function CareerDiscoveryPage() {
     </div></main>;
   }
 
-  const canFinish = answeredCount >= MIN_ANSWERS && answeredCount + skipCount === orderedQuestions.length;
+  const canFinish = answeredCount >= minimumAnswers && answeredCount + skipCount === orderedQuestions.length;
   const currentQuestionIndex = Number(current.questionId.slice(1)) - 1;
   const currentAnswer = answers[currentQuestionIndex];
   return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#dceaff_0%,_#f7f9fd_42%,_#f3f6fb_100%)] px-4 pb-12 pt-5 text-slate-900 sm:px-8 sm:pt-8"><div className="mx-auto max-w-4xl">
