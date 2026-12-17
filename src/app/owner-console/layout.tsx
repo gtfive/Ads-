@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Owner Console | Mission Agni",
   description: "Private owner control center for Mission Agni.",
