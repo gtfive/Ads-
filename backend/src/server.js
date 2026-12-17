@@ -365,6 +365,13 @@ async function ensureAssessmentQuestionAssignments(client, assessmentId, userId)
     [assessmentId,primaryGoal,locale,dimensions],
   );
   if (inserted.rowCount !== 35) throw new Error(`Expected 35 active assessment questions; assigned ${inserted.rowCount}.`);
+  // A never-started legacy draft with no saved answers can safely adopt the new snapshot size.
+  await client.query(
+    `UPDATE career_assessments SET total_questions=35,updated_at=now()
+      WHERE id=$1 AND total_questions=120
+        AND NOT EXISTS (SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1)`,
+    [assessmentId],
+  );
 }
 async function loadAssessmentQuestions(client, assessmentId) {
   const result = await client.query(
