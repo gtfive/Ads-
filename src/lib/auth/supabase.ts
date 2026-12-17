@@ -89,6 +89,6 @@ export async function verifyRequestSession(request: NextRequest, response: NextR
 }
 
 export function safeNextPath(value: string | null | undefined, fallback = "/") {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return fallback;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   return value;
 }
