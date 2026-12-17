@@ -146,7 +146,8 @@ test("Career Discovery assessment saves privately, resumes, validates submission
   const invalidQuestion = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/FAKE`, { method: "PUT", headers, body: JSON.stringify({ answer: "invalid", isSkipped: false }) });
   assert.equal(invalidQuestion.status, 404);
 
-  const assignedQuestionIds = assignedQuestionsData.questions.map((question) => question.questionKey);\n  for (let i = 0; i < 19; i += 1) {
+  const assignedQuestionIds = assignedQuestionsData.questions.map((question) => question.questionKey);
+  for (let i = 0; i < 19; i += 1) {
     const saved = await fetch(`${baseUrl}/v1/career-discovery/assessments/${assessment.id}/answers/${assignedQuestionIds[i]}`, {
       method: "PUT", headers, body: JSON.stringify({ answer: { optionIndex: i % 4 }, isSkipped: false }),
     });
