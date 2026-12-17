@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 
-const ACTION_LABEL = /\b(new chat|send|generate|create|start|run|build|save|submit|launch|publish|connect|execute|analy[sz]e|continue|upload|apply|export|delete|update|invite|schedule|edit|my learning)\b/i;
+const ACTION_LABEL = /\b(new chat|ask|chat|send|message|generate|create|start|run|build|write|design|compose|summarize|translate|save|submit|launch|publish|connect|execute|analy[sz]e|continue|upload|apply|export|delete|update|invite|schedule|edit|my learning|try now|use tool)\b/i;
 const ACTION_ROUTE = /\/(new|create|edit|run|generate|workspace|my-learning)(\/|$)/i;
 const AUTH_ROUTES = ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/auth/callback"];
 
