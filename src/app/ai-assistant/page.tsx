@@ -51,6 +51,7 @@ export default function AIAssistantPage() {
   const [language, setLanguage] = useState("Match my message");
   const [customInstruction, setCustomInstruction] = useState("Use simple language. Ask before making assumptions. Be honest when you are unsure.");
   const [showSaved, setShowSaved] = useState(false);
+  const [messageSequence, setMessageSequence] = useState(0);
 
   const activeConversation = conversations.find((chat) => chat.id === activeId) ?? conversations[0];
   const messages = activeConversation.messages;
@@ -80,8 +81,10 @@ export default function AIAssistantPage() {
     const trimmed = value.trim();
     if (!trimmed && !attachment) return;
     const userText = [trimmed, attachment ? `[Local attachment preview: ${attachment.name}]` : ""].filter(Boolean).join("\n");
-    const userMessage: Message = { id: `user-${Date.now()}`, role: "user", text: userText };
-    const response: Message = { id: `assistant-${Date.now()}`, role: "assistant", label: `LOCAL ${mode.toUpperCase()} PREVIEW`, text: localPreview(trimmed || "Review the attached file", mode) };
+    const nextMessageSequence = messageSequence + 1;
+    setMessageSequence(nextMessageSequence);
+    const userMessage: Message = { id: `user-${nextMessageSequence}`, role: "user", text: userText };
+    const response: Message = { id: `assistant-${nextMessageSequence}`, role: "assistant", label: `LOCAL ${mode.toUpperCase()} PREVIEW`, text: localPreview(trimmed || "Review the attached file", mode) };
     updateActiveMessages((current) => [...current, userMessage, response]);
     setMessage("");
     setAttachment(null);
