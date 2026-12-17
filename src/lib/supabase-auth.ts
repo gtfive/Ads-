@@ -139,7 +139,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   if (action === "verify" || action === "session") {
-    let input: Record<string, any>;
+    let input: JsonRecord;
     try {
       input = await request.json();
     } catch {
@@ -203,7 +203,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   let token = accessToken;
-  let refreshed: Record<string, any> | null = null;
+  let refreshed: JsonRecord | null = null;
 
   const refreshSession = async () => {
     if (!refreshToken) return false;
