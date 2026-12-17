@@ -98,7 +98,7 @@ const products: Product[] = [
   },
   {
     name: "Help & Support",
-    description: "Find getting-started guidance and learn how support will work across Mission Sky.",
+    description: "Find getting-started guidance and learn how support will work across Mission Agni.",
     href: "/support",
     category: "Platform",
     status: "Planned preview",
@@ -128,9 +128,9 @@ export default function ProductsPage() {
     <main className="min-h-screen bg-[#f5f8ff] text-slate-900">
       <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-7">
-          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Sky home">
+          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Mission Agni home">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white shadow-lg shadow-blue-900/20">✦</span>
-            <span className="text-[15px] font-extrabold tracking-tight">Mission Sky</span>
+            <span className="text-[15px] font-extrabold tracking-tight">Mission Agni</span>
           </Link>
           <nav className="hidden items-center gap-6 text-xs font-semibold text-slate-600 sm:flex">
             <Link href="/" className="hover:text-blue-700">Home</Link>
@@ -150,9 +150,9 @@ export default function ProductsPage() {
         <div className="absolute -bottom-56 left-1/3 -z-10 h-[420px] w-[420px] rounded-full bg-cyan-400/10 blur-3xl" />
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3.5 py-2 text-[10px] font-extrabold tracking-[.17em] text-sky-200">THE MISSION SKY ECOSYSTEM</p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3.5 py-2 text-[10px] font-extrabold tracking-[.17em] text-sky-200">THE MISSION AGNI ECOSYSTEM</p>
             <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-[-.045em] text-white sm:text-5xl lg:text-6xl">One ecosystem.<br /><span className="text-sky-400">Many ways forward.</span></h1>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">Discover the digital workspaces being brought together under Mission Sky. Start with learning and career discovery, then explore the wider ecosystem as it grows.</p>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">Discover the digital workspaces being brought together under Mission Agni. Start with learning and career discovery, then explore the wider ecosystem as it grows.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/learning" className="rounded-full bg-blue-600 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 hover:bg-blue-500">Explore Learning <span className="ml-2">→</span></Link>
               <Link href="/career-discovery" className="rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white transition hover:bg-white/15">Discover your career</Link>
@@ -171,7 +171,7 @@ export default function ProductsPage() {
           <div>
             <p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">EXPLORE THE ECOSYSTEM</p>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Products & workspaces</h2>
-            <p className="mt-2 text-sm text-slate-500">Search and filter the current Mission Sky product directory.</p>
+            <p className="mt-2 text-sm text-slate-500">Search and filter the current Mission Agni product directory.</p>
           </div>
           <label className="flex h-12 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 shadow-sm lg:max-w-sm">
             <span aria-hidden="true" className="text-lg text-slate-400">⌕</span>
@@ -216,7 +216,7 @@ export default function ProductsPage() {
       <section className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div><p className="text-sm font-extrabold">Built to grow as one ecosystem.</p><p className="mt-1 text-xs text-slate-500">Some workspaces are previews; their live services are not connected yet.</p></div>
-          <Link href="/" className="text-xs font-bold text-blue-700 hover:text-blue-900">← Back to Mission Sky home</Link>
+          <Link href="/" className="text-xs font-bold text-blue-700 hover:text-blue-900">← Back to Mission Agni home</Link>
         </div>
       </section>
     </main>
