@@ -33,7 +33,7 @@ export default async function OwnerConsoleLayout({ children }: { children: React
   if (!accessToken) redirect("/owner-access?status=sign-in-required");
 
   try {
-    const response = await fetch(`${supabaseUrl.replace(/\\/$/, "")}/auth/v1/user`, {
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/auth/v1/user`, {
       method: "GET",
       headers: {
         apikey: supabaseKey,
