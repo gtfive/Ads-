@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 
-type Section = "overview" | "workflow" | "system" | "dashboards" | "categories" | "notifications" | "orders" | "celebrations" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "permissions" | "integrations" | "campaigns" | "activity" | "security" | "history" | "media";
+type Section = "overview" | "workflow" | "system" | "dashboards" | "categories" | "notifications" | "orders" | "celebrations" | "website" | "navigation" | "catalogue" | "services" | "team" | "users" | "invitations" | "permissions" | "integrations" | "campaigns" | "activity" | "security" | "history" | "media" | "support";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
   { id: "overview", label: "Control Center", group: "Workspace", icon: "◫" },
+  { id: "support", label: "Help & Feedback", group: "Workspace", icon: "?" },
   { id: "workflow", label: "Publishing Workflow", group: "Manage", icon: "✓" },
   { id: "system", label: "System Health", group: "Workspace", icon: "⌁" },
   { id: "dashboards", label: "Role Dashboards", group: "Workspace", icon: "▥" },
@@ -57,6 +58,9 @@ export default function OwnerConsolePage() {
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [globalSearch, setGlobalSearch] = useState("");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
+  const [supportPriority, setSupportPriority] = useState("Normal");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [catalogue, setCatalogue] = useState([
     { id: 1, name: "AI Campaign Intelligence", type: "Product", description: "Campaign analytics and performance insights", status: "Published", archived: false, featured: true },
@@ -506,6 +510,33 @@ export default function OwnerConsolePage() {
               <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Integration readiness</h3><div className="mt-3 space-y-3">{platformAccounts.map((item)=><div key={item.id} className="flex flex-col gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold">{item.name}</p><p className="mt-1 text-[10px] text-slate-500">{item.detail} · Scope: {item.scope}</p></div><span className="w-fit rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">{item.status}</span></div>)}</div><button onClick={() => setSection("integrations")} className="mt-4 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Open private integrations →</button></div>
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h3 className="text-xs font-semibold text-amber-950">Developer health-check checklist</h3><div className="mt-3 grid gap-2 sm:grid-cols-2">{["Add authenticated, read-only health endpoint","Monitor application and API error rates","Track database availability without exposing credentials","Add integration token expiry and reconnect alerts","Configure uptime checks and incident notifications","Document backup, restore and rollback procedures"].map((item)=><p key={item} className="rounded-lg bg-white/70 p-3 text-[10px] leading-5 text-slate-700">□ {item}</p>)}</div></div>
               <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-5 text-rose-900"><strong>Important:</strong> These are static readiness indicators, not real-time health results. No ping, database query, API test, credential inspection or backend modification is performed by this panel. Live monitoring must use secured read-only endpoints and role-protected telemetry.</div>
+            </div>}
+
+            {section === "support" && <div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+                <div><p className="text-xs font-semibold text-cyan-700">OWNER ASSISTANCE</p><h2 className="mt-2 text-xl font-semibold">Help & feedback center</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Find guidance for the Owner Console and prepare a support request or product feedback.</p></div>
+                <span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">LOCAL PREVIEW</span>
+              </div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[{title:"Owner access & security",detail:"Access gateway, verified identity, OTP and account protection.",target:"security"},{title:"Website publishing",detail:"Drafts, previews, approvals and release boundaries.",target:"workflow"},{title:"Services & content",detail:"Availability, catalogue, categories and public-facing messages.",target:"catalogue"}].map((item)=><button key={item.title} onClick={()=>setSection(item.target as Section)} className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-cyan-300 hover:shadow-sm"><p className="text-sm font-semibold">{item.title} <span aria-hidden="true">↗</span></p><p className="mt-2 text-xs leading-5 text-slate-500">{item.detail}</p></button>)}
+              </div>
+              <div className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
+                <form className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" onSubmit={(event)=>{event.preventDefault();setNotice("Support request prepared in this local preview only. No ticket was sent or stored. A secure support API is still required.");}}>
+                  <h3 className="text-sm font-semibold">Prepare a support request</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Do not include passwords, Secret Keys, OTPs or private provider tokens.</p>
+                  <label htmlFor="support-subject" className="mt-4 block text-xs font-semibold text-slate-700">Subject</label>
+                  <input id="support-subject" required maxLength={120} value={supportSubject} onChange={(event)=>setSupportSubject(event.target.value)} placeholder="What do you need help with?" className="mt-2 h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-500" />
+                  <label htmlFor="support-priority" className="mt-4 block text-xs font-semibold text-slate-700">Priority</label>
+                  <select id="support-priority" value={supportPriority} onChange={(event)=>setSupportPriority(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option>Normal</option><option>High</option><option>Low</option></select>
+                  <label htmlFor="support-message" className="mt-4 block text-xs font-semibold text-slate-700">Details</label>
+                  <textarea id="support-message" required minLength={10} maxLength={2000} rows={5} value={supportMessage} onChange={(event)=>setSupportMessage(event.target.value)} placeholder="Describe the issue or share your feedback…" className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-cyan-500" />
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-slate-400">{supportMessage.length}/2000 characters</span><button type="submit" className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800">Prepare request</button></div>
+                </form>
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><h3 className="text-sm font-semibold">Quick answers</h3><div className="mt-3 space-y-3">{[{q:"Are changes live immediately?",a:"No. Owner Console changes are local previews until secure persistence and publishing are connected."},{q:"Can team members see private ad accounts?",a:"The intended design keeps provider account connections inside the protected Owner workspace."},{q:"Is owner OTP verification active?",a:"No. Owner access remains locked until server-side key, identity and two-factor verification are configured."}].map((item)=><div key={item.q} className="border-b border-slate-100 pb-3 last:border-0 last:pb-0"><p className="text-xs font-semibold text-slate-800">{item.q}</p><p className="mt-1 text-xs leading-5 text-slate-500">{item.a}</p></div>)}</div></div>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950"><strong>Preview limitation:</strong> Requests are not sent to email, SMS or a ticketing system. Support storage, attachments, status tracking and notifications need a protected backend integration.</div>
+                </div>
+              </div>
             </div>}
 
             {section === "security" && <div>
