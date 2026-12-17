@@ -54,7 +54,7 @@ function Brand({ light = false }: { light?: boolean }) {
   return (
     <Link href="/" aria-label="Mission Agni home" className="inline-flex items-center gap-3">
       <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700 text-xl font-black text-white shadow-lg shadow-sky-950/30">✦</span>
-      <span className="leading-tight"><span className="block text-[15px] font-extrabold tracking-[-.04em] ${light ? "text-white" : "text-slate-950"}">MISSION AGNI</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
+      <span className="leading-tight"><span className={"block text-[15px] font-extrabold tracking-[-.04em] " + (light ? "text-white" : "text-slate-950")}>MISSION AGNI</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
     </Link>
   );
 }
