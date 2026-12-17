@@ -50,7 +50,7 @@ export default function SignUpPage() {
         : "Your account has been created. Taking you to sign in…"));
       if (!verificationRequired) {
         const requested = new URLSearchParams(window.location.search).get("next");
-        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\") ? requested : "/";
+        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/";
         window.setTimeout(() => router.replace(next), 800);
       }
     } catch (cause) {
