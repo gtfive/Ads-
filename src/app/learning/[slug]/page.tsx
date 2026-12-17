@@ -117,7 +117,7 @@ function LearningTrackContent() {
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#f3f7fd] px-4 py-10 text-slate-900 sm:px-8">
+    <main className="min-h-[70vh] bg-[#f5f7fb] px-4 py-10 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-5xl">
         <Link href="/learning" className="text-xs font-semibold text-blue-700">← All learning paths</Link>
         {loading ? <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Loading learning path…</div> : error && !track ? <div role="alert" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">{error}</div> : track && <>
