@@ -1,0 +1,40 @@
+name: Mission Sky PostgreSQL Ops Checks
+
+on:
+  pull_request:
+    paths:
+      - 'backend/ops/**'
+      - 'docs/mission-sky-postgres-recovery.md'
+      - '.github/workflows/postgres-ops-checks.yml'
+  push:
+    branches: [main, feature/global-digital-studio-frontend]
+    paths:
+      - 'backend/ops/**'
+      - 'docs/mission-sky-postgres-recovery.md'
+      - '.github/workflows/postgres-ops-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shell-validation:
+    name: Validate PostgreSQL operations scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate shell syntax
+        run: |
+          bash -n backend/ops/backup-postgres.sh
+          bash -n backend/ops/restore-postgres-to-empty-db.sh
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck --severity=warning backend/ops/backup-postgres.sh
+          shellcheck --severity=warning backend/ops/restore-postgres-to-empty-db.sh
