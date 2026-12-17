@@ -312,10 +312,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
         if (typeof input.category !== "string" || !categories.includes(input.category)) return NextResponse.json({ error: "INVALID_CATEGORY", message: "Choose a valid media category." }, { status: 400 });
         record.category = input.category;
       }
-      if (input.status !== undefined) {
-        if (!["draft", "published", "archived"].includes(String(input.status))) return NextResponse.json({ error: "INVALID_STATUS", message: "Choose Draft, Published or Archived." }, { status: 400 });
-        record.status = input.status;
-      }
+      if (input.status !== undefined) return NextResponse.json({ error: "RELEASE_WORKFLOW_REQUIRED", message: "Content status can only change through the approved release workflow." }, { status: 409 });
       const upstream = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?id=eq.${assetId}&select=${columns}`, {
         method: "PATCH", cache: "no-store",
         headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
@@ -328,25 +325,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       return NextResponse.json({ asset: { ...saved, preview_url: await signedUrl(String(saved.storage_path || "")) } });
     }
 
-    if (!assetId) return NextResponse.json({ error: "ASSET_ID_REQUIRED", message: "Choose an asset to remove." }, { status: 400 });
-    const lookup = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?select=storage_path&id=eq.${assetId}&limit=1`, {
-      cache: "no-store", headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
-    });
-    const found = await json(lookup);
-    const storagePath = Array.isArray(found) ? (found[0] as Record<string, unknown> | undefined)?.storage_path : undefined;
-    if (!lookup.ok || typeof storagePath !== "string") return NextResponse.json({ error: "ASSET_NOT_FOUND", message: "The media asset was not found." }, { status: 404 });
-    const remove = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}`, {
-      method: "DELETE", cache: "no-store",
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prefixes: [storagePath] }),
-    });
-    if (!remove.ok) return NextResponse.json({ error: "STORAGE_DELETE_FAILED", message: "The image could not be removed from Storage." }, { status: 502 });
-    const deleted = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?id=eq.${assetId}`, {
-      method: "DELETE", cache: "no-store",
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, Prefer: "return=minimal" },
-    });
-    if (!deleted.ok) return NextResponse.json({ error: "MEDIA_RECORD_DELETE_FAILED", message: "The image was removed from Storage but its metadata could not be removed." }, { status: 502 });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ error: "RELEASE_WORKFLOW_REQUIRED", message: "Permanent media deletion is disabled to preserve audit and version history. Use the approved release workflow to archive this asset." }, { status: 409 });
   }
 
   if (action === "catalogue") {
@@ -372,13 +351,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!token || typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in with an authorised platform management account." }, { status: 401 });
 
     if (request.method === "DELETE") {
-      if (!itemId) return NextResponse.json({ error: "ITEM_ID_REQUIRED", message: "Choose a catalogue item to archive or delete." }, { status: 400 });
-      const upstream = await fetch(`${config.url}/rest/v1/hub_catalogue_items?id=eq.${itemId}`, {
-        method: "DELETE", cache: "no-store",
-        headers: { apikey: config.key, Authorization: `Bearer ${token}`, Prefer: "return=minimal" },
-      });
-      if (!upstream.ok) return NextResponse.json({ error: "CATALOGUE_DELETE_FAILED", message: "The item could not be deleted. Check your platform permissions." }, { status: upstream.status === 403 ? 403 : 502 });
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ error: "RELEASE_WORKFLOW_REQUIRED", message: "Permanent deletion is disabled to preserve version history. Use the approved release workflow to archive content." }, { status: 409 });
     }
 
     let input: Record<string, unknown>;
@@ -400,7 +373,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
         (description.length > 2000) ||
         (category && (category.length < 2 || category.length > 80)) ||
         (route && (!route.startsWith("/") || route.length > 240 || route.startsWith("//"))) ||
-        (status !== undefined && !allowedStatuses.includes(String(status))) ||
+        status !== undefined ||
         !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) {
       return NextResponse.json({ error: "INVALID_CATALOGUE_ITEM", message: "Provide a valid type, title, description, category, internal route, status and sort order." }, { status: 400 });
     }
@@ -419,10 +392,9 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (input.description !== undefined) record.description = description;
     if (category) record.category = category;
     if (route) record.route = route;
-    if (status !== undefined || !itemId) {
-      const nextStatus = status ?? "draft";
-      record.status = nextStatus;
-      record.is_listed = nextStatus === "published";
+    if (!itemId) {
+      record.status = "draft";
+      record.is_listed = false;
     }
     if (input.isFeatured !== undefined) record.is_featured = input.isFeatured === true;
     if (input.sortOrder !== undefined || !itemId) record.sort_order = sortOrder;
