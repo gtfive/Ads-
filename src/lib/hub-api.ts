@@ -66,7 +66,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!["owner", "manager"].includes(String(appMetadata.role || ""))) {
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
-    const bucket = "mission-agni-media";
+    const bucket = "MISSION AGNI";
     const columns = "id,storage_path,original_name,mime_type,size_bytes,category,alt_text,caption,status,uploaded_by,created_at,updated_at";
     const assetId = path[2];
     if (assetId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) {
