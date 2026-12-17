@@ -58,10 +58,9 @@ export async function proxy(request: NextRequest) {
 
   const loginUrl = new URL("/sign-in", request.url);
   loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
-  response.cookies.getAll().forEach((cookie) => {
-    loginUrl.searchParams.set("session", "refresh");
-  });
-  return NextResponse.redirect(loginUrl);
+  const redirect = NextResponse.redirect(loginUrl);
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
 }
 
 export const config = {
