@@ -7,7 +7,7 @@ import { ServiceAccessGate } from "@/components/service-access-gate";
 
 export const metadata: Metadata = {
   title: "Mission Agni | Global AI Ecosystem",
-  description: "Mission Agni is a global AI technology ecosystem, beginning with Learning Discovery.",
+  description: "Mission Agni is a unified AI technology ecosystem for business, learning, creative tools and intelligent workflows.",
   applicationName: "Mission Agni",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Mission Agni" },
