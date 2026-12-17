@@ -59,6 +59,7 @@ create policy "Platform managers can delete catalogue items"
 
 grant select on public.hub_catalogue_items to anon, authenticated;
 grant insert, update, delete on public.hub_catalogue_items to authenticated;
+revoke all on function private.hub_is_platform_content_manager() from public, anon;
 grant execute on function private.hub_is_platform_content_manager() to authenticated;
 
 create or replace function private.hub_catalogue_set_updated_at()
