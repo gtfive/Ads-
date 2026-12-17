@@ -152,8 +152,8 @@ export default function MyLearningPage() {
               <p className="mt-1 text-xs leading-5 text-slate-500">Verify your mobile number once. After linking, you can use it to sign in with a one-time code.</p>
               <Suspense fallback={null}><ProviderLinkedNotice /></Suspense>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => window.location.assign("/api/v1/auth/oauth/google?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Google sign-in</button>
-                <button type="button" onClick={() => window.location.assign("/api/v1/auth/oauth/facebook?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Facebook sign-in</button>
+                <button type="button" onClick={() => window.location.replace("/api/v1/auth/oauth/google?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Google sign-in</button>
+                <button type="button" onClick={() => window.location.replace("/api/v1/auth/oauth/facebook?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Facebook sign-in</button>
               </div>
               <form onSubmit={phoneOtpSent ? handlePhoneLink : handlePhoneSend} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="block"><span className="text-[10px] font-bold text-slate-600">Mobile number</span><input type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>
