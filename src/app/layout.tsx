@@ -6,11 +6,11 @@ import { PwaRegister } from "@/components/pwa-register";
 import { ServiceAccessGate } from "@/components/service-access-gate";
 
 export const metadata: Metadata = {
-  title: "Mission Sky | Global AI Ecosystem",
-  description: "Mission Sky is a global AI technology ecosystem, beginning with Learning Discovery.",
-  applicationName: "Mission Sky",
+  title: "Mission Agni | Global AI Ecosystem",
+  description: "Mission Agni is a global AI technology ecosystem, beginning with Learning Discovery.",
+  applicationName: "Mission Agni",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Mission Sky" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Mission Agni" },
   icons: { icon: "/mission-sky-icon.svg", apple: "/mission-sky-icon.svg" },
   other: { "mobile-web-app-capable": "yes" },
 };
