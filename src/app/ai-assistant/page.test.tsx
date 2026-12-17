@@ -17,7 +17,7 @@ describe("AI Assistant conversation experience", () => {
     render(<AIAssistantPage />);
 
     fireEvent.click(screen.getByRole("button", { name: /new chat/i }));
-    const composer = screen.getByRole("textbox", { name: /message to sky assistant/i });
+    const composer = screen.getByRole("textbox", { name: /message to agni assistant/i });
     fireEvent.change(composer, { target: { value: "Plan my launch" } });
     fireEvent.keyDown(composer, { key: "Enter", code: "Enter", charCode: 13 });
 
