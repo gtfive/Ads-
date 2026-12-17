@@ -249,24 +249,46 @@ export default function OwnerConsolePage() {
   useEffect(() => {
     if (section !== "activity") return;
     let active = true;
-    setAuditLoading(true); setAuditError("");
-    fetch("/api/v1/hub/audit?limit=100", { cache: "no-store" })
-      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Audit history could not be loaded."); return Array.isArray(payload.events) ? payload.events : []; })
-      .then((rows: Record<string, unknown>[]) => { if (!active) return; setAuditEvents(rows.map(row => ({ id:String(row.id),event:String(row.event_type),category:String(row.event_category),actor:String(row.actor_role||"unknown")+(row.actor_id?" · "+String(row.actor_id).slice(0,8):" · system"),time:new Date(String(row.created_at)).toLocaleString(),outcome:String(row.outcome),action:String(row.action),target_table:String(row.target_table),target_id:String(row.target_id),changed_fields:Array.isArray(row.changed_fields)?row.changed_fields.map(String):[],before_data:row.before_data&&typeof row.before_data==="object"?row.before_data as Record<string,unknown>:null,after_data:row.after_data&&typeof row.after_data==="object"?row.after_data as Record<string,unknown>:null }))); })
-      .catch(error => { if (active) setAuditError(error instanceof Error ? error.message : "Audit history could not be loaded."); })
-      .finally(() => { if (active) setAuditLoading(false); });
+    const loadAudit = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setAuditLoading(true); setAuditError("");
+      try {
+        const response = await fetch("/api/v1/hub/audit?limit=100", { cache: "no-store" });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Audit history could not be loaded.");
+        const rows = Array.isArray(payload.events) ? payload.events as Record<string, unknown>[] : [];
+        if (active) setAuditEvents(rows.map(row => ({ id:String(row.id),event:String(row.event_type),category:String(row.event_category),actor:String(row.actor_role||"unknown")+(row.actor_id?" · "+String(row.actor_id).slice(0,8):" · system"),time:new Date(String(row.created_at)).toLocaleString(),outcome:String(row.outcome),action:String(row.action),target_table:String(row.target_table),target_id:String(row.target_id),changed_fields:Array.isArray(row.changed_fields)?row.changed_fields.map(String):[],before_data:row.before_data&&typeof row.before_data==="object"?row.before_data as Record<string,unknown>:null,after_data:row.after_data&&typeof row.after_data==="object"?row.after_data as Record<string,unknown>:null })));
+      } catch (error) {
+        if (active) setAuditError(error instanceof Error ? error.message : "Audit history could not be loaded.");
+      } finally {
+        if (active) setAuditLoading(false);
+      }
+    };
+    void loadAudit();
     return () => { active = false; };
   }, [section]);
 
   useEffect(() => {
     if (section !== "history") return;
     let active = true;
-    setHistoryLoading(true); setHistoryError("");
-    fetch("/api/v1/hub/releases?includeSnapshot=1", { cache: "no-store" })
-      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Version history could not be loaded."); return Array.isArray(payload.releases) ? payload.releases : []; })
-      .then((rows: ContentRelease[]) => { if (active) setContentReleases(rows); })
-      .catch(error => { if (active) setHistoryError(error instanceof Error ? error.message : "Version history could not be loaded."); })
-      .finally(() => { if (active) setHistoryLoading(false); });
+    const loadHistory = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      setHistoryLoading(true); setHistoryError("");
+      try {
+        const response = await fetch("/api/v1/hub/releases?includeSnapshot=1", { cache: "no-store" });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Version history could not be loaded.");
+        const rows = Array.isArray(payload.releases) ? payload.releases as ContentRelease[] : [];
+        if (active) setContentReleases(rows);
+      } catch (error) {
+        if (active) setHistoryError(error instanceof Error ? error.message : "Version history could not be loaded.");
+      } finally {
+        if (active) setHistoryLoading(false);
+      }
+    };
+    void loadHistory();
     return () => { active = false; };
   }, [section]);
 
