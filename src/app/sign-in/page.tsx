@@ -16,6 +16,7 @@ const socialAuthMessages: Record<string, string> = {
   oauth_failed: "Social sign-in could not be completed. Please try again.",
   provider_not_configured: "Google or Facebook sign-in is not configured yet. Use email and password for now.",
   oauth_not_configured: "Social sign-in setup is incomplete. Use email and password for now.",
+  verification_failed: "The email verification link is invalid or has expired. Please request a new one.",
 };
 function SocialAuthNotice() {
   const searchParams = useSearchParams();
