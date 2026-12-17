@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-type Section = "overview" | "website" | "navigation" | "catalogue" | "services" | "team" | "integrations" | "campaigns" | "activity" | "security";
+type Section = "overview" | "website" | "navigation" | "catalogue" | "services" | "team" | "integrations" | "campaigns" | "activity" | "security" | "history";
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
@@ -16,6 +16,7 @@ const navigation: { id: Section; label: string; group: string; icon: string }[] 
   { id: "campaigns", label: "Campaign Intelligence", group: "Intelligence", icon: "↗" },
   { id: "activity", label: "Activity Log", group: "Security", icon: "≋" },
   { id: "security", label: "Security Center", group: "Security", icon: "⬡" },
+  { id: "history", label: "Version History", group: "Security", icon: "↶" },
 ];
 
 const initialServices: { name: string; category: string; status: Status; note: string; message: string; launchDate: string }[] = [
@@ -78,6 +79,13 @@ export default function OwnerConsolePage() {
     Employee: ["catalogue", "services"],
     Partner: ["campaigns"],
   });
+  const [versions, setVersions] = useState(() => [{
+    id: 1,
+    label: "Initial workspace baseline",
+    createdAt: "Session start",
+    snapshot: { siteTitle, logoText, ctaText, siteDescription, banner, catalogue, services, publicLinks, publicSections, rolePermissions },
+  }]);
+  const [versionLabel, setVersionLabel] = useState("");
   const [showContentForm, setShowContentForm] = useState(false);
   const [contentName, setContentName] = useState("");
   const [contentType, setContentType] = useState("Product");
@@ -96,6 +104,29 @@ export default function OwnerConsolePage() {
   function publishDraft() {
     setPublished(true);
     setNotice("Preview state marked as ready to publish. Changes are still local to this prototype and are not saved to the live website.");
+  }
+
+  function createVersion() {
+    const label = versionLabel.trim() || `Workspace checkpoint ${versions.length + 1}`;
+    const snapshot = { siteTitle, logoText, ctaText, siteDescription, banner, catalogue, services, publicLinks, publicSections, rolePermissions };
+    setVersions((current) => [...current, { id: Date.now(), label, createdAt: new Date().toLocaleString(), snapshot }].slice(-10));
+    setVersionLabel("");
+    setNotice("A local session checkpoint was created. It is not stored permanently and will be cleared when this page session resets.");
+  }
+
+  function restoreVersion(version: (typeof versions)[number]) {
+    setSiteTitle(version.snapshot.siteTitle);
+    setLogoText(version.snapshot.logoText);
+    setCtaText(version.snapshot.ctaText);
+    setSiteDescription(version.snapshot.siteDescription);
+    setBanner(version.snapshot.banner);
+    setCatalogue(version.snapshot.catalogue);
+    setServices(version.snapshot.services);
+    setPublicLinks(version.snapshot.publicLinks);
+    setPublicSections(version.snapshot.publicSections);
+    setRolePermissions(version.snapshot.rolePermissions);
+    setPublished(false);
+    setNotice(`Restored "${version.label}" in this local preview. No live website content was changed.`);
   }
 
   return (
@@ -192,6 +223,14 @@ export default function OwnerConsolePage() {
             {section === "campaigns" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Campaign intelligence</h2><p className="mt-1 text-xs text-slate-500">Owner view for campaign analytics and connected platform research.</p></div><div className="grid gap-3 sm:grid-cols-3"><Metric label="Ad platforms" value="04" hint="Potential integrations" /><Metric label="Campaigns" value="—" hint="Awaiting account connection" /><Metric label="Performance data" value="—" hint="No live data loaded" /></div><div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6"><div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50"><div className="text-center"><p className="text-sm font-semibold text-slate-700">Campaign analytics workspace</p><p className="mt-2 text-xs text-slate-400">Connect approved accounts to view performance trends.</p></div></div><button onClick={() => setNotice("Campaign connectors are not enabled in this prototype. Existing campaign management routes and backend remain untouched.")} className="mt-4 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700">Integration setup information</button></div></div>}
 
             {section === "activity" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Activity & audit log</h2><p className="mt-1 text-xs text-slate-500">Audit trail layout preview. No real access events are collected yet.</p></div><div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="grid grid-cols-[1fr_auto] gap-3 border-b border-slate-100 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400"><span>Event</span><span>Status</span></div>{[{event:"Owner access gateway prototype created",time:"Development milestone"},{event:"Admin console interface initialized",time:"Current workspace"},{event:"Backend authentication",time:"Pending developer implementation"},{event:"Public content publishing",time:"Pending shared configuration"}].map((item)=><div key={item.event} className="flex items-center justify-between gap-3 border-b border-slate-50 px-4 py-4 last:border-0"><div><p className="text-xs font-semibold">{item.event}</p><p className="mt-1 text-[10px] text-slate-400">{item.time}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-500">Preview</span></div>)}</div></div>}
+
+            {section === "history" && <div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Version history & rollback</h2><p className="mt-1 text-xs text-slate-500">Create checkpoints of your current owner workspace and restore an earlier version.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">SESSION ONLY</span></div>
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="text-sm font-semibold">Create a checkpoint</h3><p className="mt-1 text-[10px] leading-5 text-slate-500">A checkpoint captures website text, catalogue, service messages, menu visibility, homepage sections and role-scope selections.</p><div className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={versionLabel} onChange={(event) => setVersionLabel(event.target.value)} placeholder="Checkpoint name (optional)" maxLength={60} className="h-10 flex-1 rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-cyan-500" /><button onClick={createVersion} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">＋ Create checkpoint</button></div></div>
+              <div className="mb-4 grid gap-3 sm:grid-cols-3"><Metric label="Saved checkpoints" value={String(versions.length)} hint="Current browser session" /><Metric label="History limit" value="10" hint="Oldest checkpoint drops first" /><Metric label="Live rollback" value="Disabled" hint="Requires secure persistence" /></div>
+              <div className="space-y-3">{[...versions].reverse().map((version, index) => <div key={version.id} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-xs font-semibold">{version.label}</h3>{index === 0 && <span className="rounded-full bg-cyan-50 px-2 py-1 text-[9px] font-bold text-cyan-800">LATEST</span>}</div><p className="mt-1 text-[10px] text-slate-400">{version.createdAt}</p><p className="mt-1 text-[10px] text-slate-500">Includes content, catalogue, navigation, services and role-scope preview.</p></div><button onClick={() => restoreVersion(version)} disabled={index === 0} className="shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Restore this version</button></div>)}</div>
+              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Important: this is an in-memory prototype. Refreshing or leaving the page may clear checkpoints. Production-grade version history needs database persistence, owner authorization, immutable audit records and a reviewed rollback operation.</div>
+            </div>}
 
             {section === "security" && <div><div className="mb-6"><h2 className="text-xl font-semibold">Security center</h2><p className="mt-1 text-xs text-slate-500">Security requirements and implementation readiness.</p></div><div className="space-y-3">{[{title:"Secret key verification",desc:"Server-side only. Never place the key in frontend code or a URL.",status:"Not connected"},{title:"Owner identity allowlist",desc:"Owner email and mobile must be securely provisioned by a trusted setup.",status:"Pending"},{title:"Mobile OTP + Email OTP",desc:"Both factors required before issuing an owner session.",status:"Pending"},{title:"Session protection",desc:"HttpOnly secure cookies, expiry, logout and session rotation.",status:"Pending"},{title:"Rate limits & lockout",desc:"Throttle repeated invalid key and OTP attempts.",status:"Pending"},{title:"Audit and recovery",desc:"Log access events and define secure key rotation/recovery.",status:"Pending"}].map((item)=><div key={item.title} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold">{item.title}</p><p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500">{item.desc}</p></div><span className="w-fit shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-[9px] font-bold text-amber-800">{item.status}</span></div>)}</div><div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-6 text-rose-900">Do not enter a real Secret Key here yet. The owner-access page is a visual prototype; no server-side verification or OTP flow is active.</div></div>}
           </div>
