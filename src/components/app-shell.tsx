@@ -29,7 +29,7 @@ const productNavigation = [
 ] as const;
 
 const navigation = [
-  { label: "Overview", href: "/ads", key: "overview" },
+  { label: "Ads Management", href: "/ads", key: "overview" },
   { label: "Campaigns", href: "/campaigns", key: "campaigns" },
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
   { label: "Analytics", href: "/analytics", key: "analytics" },
@@ -143,7 +143,7 @@ export function AppShell({ active, children }: AppShellProps) {
               Workspace <span className="px-2 text-slate-300">/</span>
               <span className="font-semibold text-slate-800">
                 {{
-                  overview: "Overview",
+                  overview: "Ads Management",
                   campaigns: "Campaigns",
                   accounts: "Ad accounts",
                   analytics: "Analytics",
