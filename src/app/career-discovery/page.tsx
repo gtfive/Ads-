@@ -274,6 +274,9 @@ export default function CareerDiscoveryPage() {
   const [consentVersions, setConsentVersions] = useState<{ termsVersion: string; privacyNoticeVersion: string; acknowledgementVersion: string } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const remoteSaveFailed = useRef(false);
+  const consentStatusRef = useRef(consentStatus);
+
+  useEffect(() => { consentStatusRef.current = consentStatus; }, [consentStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -406,7 +409,7 @@ export default function CareerDiscoveryPage() {
           if (assessment.status === "submitted") setShowResults(true);
         }
       } catch (error) {
-        if (!cancelled && consentStatus !== "accepted") {
+        if (!cancelled && consentStatusRef.current !== "accepted") {
           setConsentStatus("error");
           setConsentError(error instanceof Error ? error.message : "Unable to verify consent.");
           return;
