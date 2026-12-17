@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function OwnerAccessPage() {
   return (
     <main className="min-h-screen bg-[#080d18] px-4 py-10 text-white sm:px-6">
@@ -22,12 +24,12 @@ export default function OwnerAccessPage() {
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400">
             Open the owner workspace preview to review the current control panel and its interface.
           </p>
-          <a
+          <Link
             href="/owner-console"
             className="mt-8 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 sm:w-auto"
           >
             Open Owner Admin Panel <span aria-hidden="true">→</span>
-          </a>
+          </Link>
         </section>
         <p className="mt-6 text-center text-[10px] text-slate-700">MISSION AGNI · OWNER CONSOLE · PREVIEW</p>
       </div>
