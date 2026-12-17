@@ -101,8 +101,8 @@ export default function Home() {
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[13px] font-medium text-slate-500">Sunday, December 13, 2026</p>
-            <h1 className="mt-1.5 text-[28px] font-bold tracking-[-0.04em] text-slate-900 sm:text-[32px]">Campaign overview</h1>
-            <p className="mt-1 text-sm text-slate-500">Here’s how your campaigns are performing.</p>
+            <h1 className="mt-1.5 text-[28px] font-bold tracking-[-0.04em] text-slate-900 sm:text-[32px]">Ads Management Hub</h1>
+            <p className="mt-1 text-sm text-slate-500">Monitor campaign delivery, spend and conversion performance across your advertising accounts.</p>
           </div>
           <div className="flex items-center gap-2">
             <span aria-label="Reporting period: last 30 days" className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm">
@@ -117,7 +117,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-900"><strong>Demo workspace:</strong> All figures and charts are sample data for interface review. No advertising account is connected and no live campaign action is being performed.</div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950"><div><strong>Integrations pending:</strong> Dashboard figures are illustrative sample data. Connect Google Ads and Meta Ads to load live campaign spend, conversions and revenue data for ROI reporting.</div><Link href="/accounts" className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-2 text-[11px] font-bold text-amber-900 hover:bg-amber-100">Configure integrations ↗</Link></div>
         <nav aria-label="Ads management shortcuts" className="mb-5 grid gap-3 sm:grid-cols-3">
           <Link href="/accounts" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Ad accounts ↗</span><span className="mt-1 block text-[11px] text-slate-500">Connect and review advertising platforms</span></Link>
           <Link href="/analytics" className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm"><span className="block text-xs font-bold text-slate-800">Analytics ↗</span><span className="mt-1 block text-[11px] text-slate-500">Explore campaign performance</span></Link>
