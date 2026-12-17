@@ -15,8 +15,8 @@ function settings() {
   }
 }
 
-async function json(response: Response) {
-  return response.json().catch(() => ({})) as Promise<Record<string, any>>;
+async function json(response: Response): Promise<Record<string, unknown>> {
+  return response.json().catch(() => ({})) as Promise<Record<string, unknown>>;
 }
 
 function slugify(value: string) {
@@ -57,7 +57,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to access your workspace." }, { status: 401 });
   const user = await currentUser(config.url, config.key, token);
-  if (!user?.id) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
+  if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
 
   if (request.method === "GET") {
     const upstream = await fetch(
