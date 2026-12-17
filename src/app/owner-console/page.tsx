@@ -197,7 +197,6 @@ export default function OwnerConsolePage() {
   const [mediaNotice, setMediaNotice] = useState("Media is stored privately in Supabase. Only authorised platform managers can access it.");
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
   const maxMediaBytes = 5 * 1024 * 1024;
-  const [workflowChecks, setWorkflowChecks] = useState({ accuracy: false, rights: false, mobile: false, links: false, accessibility: false, ownerApproval: false });
   const [contentReleases, setContentReleases] = useState<ContentRelease[]>([]);
   const [releaseSources, setReleaseSources] = useState<{ catalogue: { id: string; title: string; status: string }[]; media: { id: string; original_name: string; status: string }[] }>({ catalogue: [], media: [] });
   const [releaseLoading, setReleaseLoading] = useState(false);
@@ -235,8 +234,6 @@ export default function OwnerConsolePage() {
   useEffect(() => {
     if (section !== "catalogue") return;
     let active = true;
-    setCatalogueLoading(true);
-    setCatalogueError("");
     fetch("/api/v1/hub/catalogue", { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
@@ -259,8 +256,6 @@ export default function OwnerConsolePage() {
   useEffect(() => {
     if (section !== "workflow") return;
     let active = true;
-    setReleaseLoading(true);
-    setReleaseError("");
     Promise.all([
       fetch("/api/v1/hub/releases", { cache: "no-store" }),
       fetch("/api/v1/hub/catalogue", { cache: "no-store" }),
@@ -348,7 +343,6 @@ export default function OwnerConsolePage() {
   useEffect(() => {
     if (section !== "media") return;
     let active = true;
-    setMediaLoading(true);
     fetch("/api/v1/hub/media", { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
@@ -805,7 +799,7 @@ export default function OwnerConsolePage() {
                 <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Create release from saved catalogue content</h3><p className="mt-1 text-[10px] text-slate-500">No sample records. Only real Supabase catalogue rows appear here.</p><div className="mt-3 space-y-2">{releaseSources.catalogue.map(item=><div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.title}</p><p className="mt-1 text-[10px] text-slate-400">{item.status}</p></div><button disabled={!!releaseBusy} onClick={()=>createContentRelease("catalogue",item.id)} className="shrink-0 rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">{releaseBusy===item.id?"Creating…":"Create draft"}</button></div>)}{releaseSources.catalogue.length===0&&<p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No catalogue records available yet.</p>}</div></div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Create release from private media</h3><p className="mt-1 text-[10px] text-slate-500">Media assets remain private until the Owner approves and publishes.</p><div className="mt-3 space-y-2">{releaseSources.media.map(item=><div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.original_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.status}</p></div><button disabled={!!releaseBusy} onClick={()=>createContentRelease("media",item.id)} className="shrink-0 rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">{releaseBusy===item.id?"Creating…":"Create draft"}</button></div>)}{releaseSources.media.length===0&&<p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No media assets available yet.</p>}</div></div>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Release queue & audit timeline</h3><p className="mt-1 text-[10px] text-slate-500">Each action is checked by database functions against the signed-in user's app_metadata role.</p></div><button onClick={()=>setSection("catalogue")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold">Manage catalogue</button></div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Release queue & audit timeline</h3><p className="mt-1 text-[10px] text-slate-500">Each action is checked by database functions against the signed-in user&apos;s app_metadata role.</p></div><button onClick={()=>setSection("catalogue")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold">Manage catalogue</button></div>
                 {releaseLoading?<p className="py-8 text-center text-xs text-slate-500">Loading live release records…</p>:contentReleases.length===0?<p className="py-8 text-center text-xs text-slate-500">No release records yet. Create a draft from a real catalogue item or media asset above.</p>:<div className="mt-4 space-y-3">{contentReleases.map(release=><article key={release.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold">{release.content_type==="catalogue"?"Catalogue item":"Media asset"} · v{release.version_number}</p><p className="mt-1 text-[10px] text-slate-400">ID {release.content_id} · Updated {new Date(release.updated_at).toLocaleString()}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase text-slate-700">{release.status}</span></div><p className="mt-3 text-[10px] text-slate-600">{release.change_summary || "No change summary provided."}</p>
                   {release.snapshot&&<div className="mt-3 rounded-lg bg-slate-50 p-3"><p className="text-[10px] font-semibold">Private release snapshot</p><p className="mt-1 break-words text-[10px] text-slate-600">{String(release.snapshot.title||release.snapshot.original_name||"Content snapshot")}</p><p className="mt-1 line-clamp-2 text-[10px] text-slate-500">{String(release.snapshot.description||release.snapshot.caption||"")}</p></div>}
                   <div className="mt-3 flex flex-wrap gap-2">{(release.status==="draft"||release.status==="rejected")&&<button disabled={!!releaseBusy} onClick={()=>runReleaseAction(release.id,"submit_for_review")} className="rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">Submit for review</button>}{release.status==="preview"&&<><button disabled className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-800">Owner approval locked until #33</button></>}{release.status==="approved"&&<button disabled className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-800">Publish locked until verified Owner access</button>}</div>
