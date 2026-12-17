@@ -139,7 +139,6 @@ export default function OwnerConsolePage() {
     Employee: ["catalogue", "services"],
     Partner: ["campaigns"],
   });
-  const [versionLabel, setVersionLabel] = useState("");
   const [categories, setCategories] = useState([
     { id: 1, name: "Business & Growth", type: "Product", description: "Business tools and growth solutions", active: true },
     { id: 2, name: "AI & Automation", type: "Tool", description: "AI-powered tools and automation", active: true },
