@@ -62,7 +62,7 @@ export default function SignUpPage() {
   const strengthLabel = ["Add a password", "Getting started", "Fair", "Good", "Strong"][passwordStrength];
 
   return (
-    <main className="relative isolate flex min-h-[calc(100vh-48px)] items-center justify-center overflow-hidden bg-[#f3f6fb] px-4 py-8 sm:px-6 lg:py-12">
+    <main className="relative isolate flex min-h-[calc(100vh-48px)] items-center justify-center overflow-hidden bg-[#f5f7fb] px-4 py-8 sm:px-6 lg:py-12">
       <div aria-hidden="true" className="pointer-events-none absolute -left-28 top-12 h-80 w-80 rounded-full bg-sky-200/50 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
 
