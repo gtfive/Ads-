@@ -129,7 +129,7 @@ export default function SignInPage() {
       <section className="relative hidden flex-col justify-between overflow-hidden bg-[#071a33] p-12 text-white lg:flex xl:p-16">
         <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full border border-sky-300/15" />
         <div className="absolute -right-20 top-[30%] h-72 w-72 rounded-full border border-sky-300/10" />
-        <Link href="/" className="relative flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-xl font-black shadow-lg shadow-blue-950/40">✦</span><span className="text-sm font-extrabold tracking-[.2em]">MISSION SKY</span></Link>
+        <Link href="/" className="relative flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-xl font-black shadow-lg shadow-blue-950/40">✦</span><span className="text-sm font-extrabold tracking-[.2em]">MISSION AGNI</span></Link>
         <div className="relative max-w-xl pb-12">
           <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-[10px] font-bold tracking-[.18em] text-sky-200">YOUR NEXT CHAPTER STARTS HERE</span>
           <h1 className="mt-7 text-5xl font-semibold leading-[1.08] tracking-[-.04em] xl:text-6xl">Your ambition deserves a bigger sky.</h1>
@@ -138,22 +138,22 @@ export default function SignInPage() {
             {["Learn with purpose", "Build real skills", "Grow at your pace"].map((item) => <div key={item} className="rounded-xl border border-white/10 bg-white/[.06] p-3 text-[10px] font-semibold leading-5 text-slate-200 backdrop-blur">{item}</div>)}
           </div>
         </div>
-        <p className="relative text-[11px] text-slate-500">MISSION SKY · LEARN · BUILD · GROW</p>
+        <p className="relative text-[11px] text-slate-500">MISSION AGNI · LEARN · BUILD · GROW</p>
       </section>
 
       <section className="relative flex items-center justify-center px-4 py-10 sm:px-8 lg:px-10">
         <div className="w-full max-w-[440px]">
-          <Link href="/" className="mb-8 inline-flex items-center gap-3 lg:hidden"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 font-black text-white">✦</span><span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION SKY</span></Link>
+          <Link href="/" className="mb-8 inline-flex items-center gap-3 lg:hidden"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 font-black text-white">✦</span><span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION AGNI</span></Link>
           <div className="rounded-[28px] border border-white bg-white/90 p-6 shadow-[0_24px_80px_rgba(20,43,82,.10)] backdrop-blur-xl sm:p-9">
             <div className="text-center">
               <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-blue-700">Welcome back</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-[-.04em] text-slate-950">Sign in to Mission Sky</h2>
+              <h2 className="mt-3 text-3xl font-bold tracking-[-.04em] text-slate-950">Sign in to Mission Agni</h2>
               <p className="mt-2 text-sm text-slate-500">Pick up right where your journey paused.</p>
             </div>
 
             <div className="mt-7 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
               <button type="button" onClick={() => changeMethod("email")} aria-pressed={method === "email"} className={`rounded-lg py-2.5 text-xs font-bold transition ${method === "email" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>Email & password</button>
-              <button type="button" onClick={() => changeMethod("phone")} aria-pressed={method === "phone"} className={`rounded-lg py-2.5 text-xs font-bold transition ${method === "phone" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>Mobile number</button>
+              <button type="button" disabled aria-disabled="true" title="Phone OTP will be enabled after SMS provider setup" className="cursor-not-allowed rounded-lg py-2.5 text-xs font-bold text-slate-400">Phone OTP · Coming soon</button>
             </div>
 
             {method === "email" ? (
@@ -175,13 +175,11 @@ export default function SignInPage() {
               </form>
             )}
 
-            <div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Or continue with</span><span className="h-px flex-1 bg-slate-200" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => continueWithProvider("google")} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"><span className="text-base font-black text-[#4285F4]">G</span> Continue with Google</button>
-              <button type="button" onClick={() => continueWithProvider("facebook")} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"><span className="text-base font-black text-[#1877F2]">f</span> Continue with Facebook</button>
+            <div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Available sign-in method</span><span className="h-px flex-1 bg-slate-200" /></div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-[10px] leading-5 text-slate-500">
+              Email and password sign-in is enabled. Google, Facebook and phone OTP will appear here after their provider setup is completed.
             </div>
-            <p className="mt-3 text-center text-[10px] leading-5 text-slate-400">Social and phone sign-in require the matching secure server-side provider setup. If it is not configured yet, the server will show an unavailable error. No CAPTCHA is used.</p>
-            <p className="mt-6 text-center text-xs text-slate-500">New to Mission Sky? <Link href="/sign-up" className="font-extrabold text-blue-700 hover:text-blue-900">Create your free account</Link></p>
+            <p className="mt-6 text-center text-xs text-slate-500">New to Mission Agni? <Link href="/sign-up" className="font-extrabold text-blue-700 hover:text-blue-900">Create your free account</Link></p>
           </div>
           <p className="mt-5 text-center text-[10px] text-slate-400">Protected account access · Never share your password or verification codes.</p>
         </div>
