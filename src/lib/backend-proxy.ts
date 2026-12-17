@@ -10,7 +10,7 @@ const FORWARDED_RESPONSE_HEADERS = ["cache-control", "content-type", "location",
 export function resolveBackendTarget(baseUrl: string, path: string[], search = ""): URL {
   if (!Array.isArray(path) || path.length === 0 || path.length > 12) throw new Error("Invalid API path.");
   if (!path.every((part) => typeof part === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(part) && part !== "." && part !== "..")) throw new Error("Invalid API path.");
-  if (search && (!search.startsWith("?") || search.length > 4096 || /[\\r\\n]/.test(search))) throw new Error("Invalid query string.");
+  if (search && (!search.startsWith("?") || search.length > 4096 || /[\r\n]/.test(search))) throw new Error("Invalid query string.");
   const base = new URL(baseUrl);
   const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
   if (!["https:", "http:"].includes(base.protocol) || base.username || base.password || base.search || base.hash || base.pathname !== "/") throw new Error("MISSION_SKY_API_URL must be a clean API origin.");
