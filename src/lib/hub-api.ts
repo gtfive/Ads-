@@ -110,9 +110,15 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     let rpc: string;
     let body: Record<string, unknown>;
     if (request.method === "POST") {
-      if (input.action !== "create" || !["catalogue", "media"].includes(String(input.contentType)) || typeof input.contentId !== "string") return NextResponse.json({ error: "INVALID_RELEASE_REQUEST", message: "Choose a real catalogue item or media asset to create a release." }, { status: 400 });
-      rpc = "hub_create_content_release";
-      body = { p_content_type: input.contentType, p_content_id: input.contentId, p_change_summary: typeof input.changeSummary === "string" ? input.changeSummary : "" };
+      if (input.action === "create" && ["catalogue", "media"].includes(String(input.contentType)) && typeof input.contentId === "string") {
+        rpc = "hub_create_content_release";
+        body = { p_content_type: input.contentType, p_content_id: input.contentId, p_change_summary: typeof input.changeSummary === "string" ? input.changeSummary : "" };
+      } else if (input.action === "rollback_draft" && typeof input.sourceReleaseId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.sourceReleaseId)) {
+        rpc = "hub_clone_content_release";
+        body = { p_source_release_id: input.sourceReleaseId, p_change_summary: typeof input.changeSummary === "string" ? input.changeSummary : "Rollback candidate" };
+      } else {
+        return NextResponse.json({ error: "INVALID_RELEASE_REQUEST", message: "Choose a real content item or a saved version to create a release draft." }, { status: 400 });
+      }
     } else if (request.method === "PATCH" && releaseId) {
       if (input.action === "update") {
         if (!input.snapshot || typeof input.snapshot !== "object" || Array.isArray(input.snapshot)) return NextResponse.json({ error: "INVALID_SNAPSHOT", message: "A valid content snapshot is required." }, { status: 400 });
