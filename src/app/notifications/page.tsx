@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,18 +12,23 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const load = useCallback(async () => {
-    setLoading(true); setError("");
-    try {
-      const response = await fetch("/api/v1/hub/notifications?limit=50", { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message || "Notifications could not be loaded.");
-      setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
-      setUnread(Number(payload.unreadCount) || 0);
-    } catch (e) { setError(e instanceof Error ? e.message : "Notifications could not be loaded."); }
-    finally { setLoading(false); }
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/hub/notifications?limit=50", { cache: "no-store" })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || "Notifications could not be loaded.");
+        if (active) {
+          setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
+          setUnread(Number(payload.unreadCount) || 0);
+        }
+      })
+      .catch(e => {
+        if (active) setError(e instanceof Error ? e.message : "Notifications could not be loaded.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
-  useEffect(() => { void load(); }, [load]);
   async function markRead(id?: string) {
     setBusy(id || "all");
     try {
