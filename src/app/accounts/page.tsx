@@ -39,7 +39,7 @@ export default function AccountsPage() {
         {demoAccounts.length === 0 ? (
           <div className="mt-5"><p className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500">No account data is available without a backend connection.</p></div>
         ) : (
-          <section className="mt-5 grid gap-4 md:grid-cols-2" aria-label="Connected advertising accounts">
+          <section className="mt-5" aria-label="Illustrative advertising account records"><div className="mb-3"><h2 className="text-sm font-bold text-slate-900">Illustrative account records</h2><p className="mt-1 text-[11px] text-slate-500">The records below are demo examples only. They are not evidence of a live OAuth connection or a successful platform sync.</p></div><div className="grid gap-4 md:grid-cols-2">
             {demoAccounts.map((account) => (
               <article key={account.id} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                 <div className="flex items-start justify-between gap-3">
@@ -51,10 +51,10 @@ export default function AccountsPage() {
                     account.status === "Connected" ? "bg-emerald-50 text-emerald-700" :
                     account.status === "Attention" ? "bg-amber-50 text-amber-700" :
                     "bg-slate-100 text-slate-600"
-                  }`}>{account.status}</span>
+                  }`}>Sample · {account.status}</span>
                 </div>
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                  <span className="text-[11px] text-slate-400">Last sync: {account.lastSync}</span>
+                  <span className="text-[11px] text-slate-400">Sample sync time: {account.lastSync}</span>
                   <button type="button" disabled className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-400" title="Requires platform OAuth API">{account.status === "Disconnected" ? "Connect" : "Manage"}</button>
                 </div>
               </article>
