@@ -36,3 +36,35 @@ a {
   transition-property: color, background-color, border-color, opacity;
   transition-duration: 150ms;
 }
+
+
+/* Mission Agni workspace: flat, information-dense surfaces */
+.workspace-flat {
+  background: #fff;
+}
+
+.workspace-flat article {
+  border-color: #edf0f2;
+  border-radius: 0.75rem;
+  box-shadow: none !important;
+}
+
+.workspace-flat [class*="border-slate-200"] {
+  border-color: #edf0f2;
+}
+
+.workspace-flat [class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+.workspace-flat .workspace-content {
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .workspace-flat .workspace-content {
+    padding-top: 1.75rem;
+    padding-bottom: 2rem;
+  }
+}
