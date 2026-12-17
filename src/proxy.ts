@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyRequestSession } from "@/lib/auth/supabase";
 
-const PUBLIC_AUTH_API = ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/session", "/api/v1/auth/verify"];
 const PRIVATE_PAGE_PATHS = [
   "/learning/my-learning",
   "/profile",
@@ -12,13 +11,25 @@ const PRIVATE_PAGE_PATHS = [
   "/admin",
 ];
 
+const PUBLIC_CATALOGUE_READS = [
+  "/api/v1/learning/tracks",
+  "/api/v1/learning/resources",
+  "/api/v1/products",
+];
+
+function isPublicCatalogueRead(pathname: string, method: string) {
+  if (method !== "GET" && method !== "HEAD") return false;
+  return PUBLIC_CATALOGUE_READS.some((path) => pathname === path || pathname.startsWith(path + "/"));
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const isAuthApi = PUBLIC_AUTH_API.includes(pathname) || pathname.startsWith("/api/v1/auth/");
-  const isApiWrite = pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method) && !isAuthApi;
+  const isAuthApi = pathname.startsWith("/api/v1/auth/");
+  const isApiRequest = pathname.startsWith("/api/");
+  const isProtectedApi = isApiRequest && !isAuthApi && !isPublicCatalogueRead(pathname, request.method);
   const isPrivatePage = PRIVATE_PAGE_PATHS.some((path) => pathname === path || pathname.startsWith(path + "/"));
 
-  if (!isApiWrite && !isPrivatePage) return NextResponse.next();
+  if (!isProtectedApi && !isPrivatePage) return NextResponse.next();
 
   const response = NextResponse.next();
   const user = await verifyRequestSession(request, response);
@@ -34,16 +45,22 @@ export async function proxy(request: NextRequest) {
       returnTo = "/";
     }
   }
-  if (isApiWrite) {
-    return NextResponse.json({
+
+  if (isProtectedApi) {
+    const denied = NextResponse.json({
       code: "AUTH_REQUIRED",
       message: "Create a free account or sign in to use this service.",
       loginUrl: "/sign-in?next=" + encodeURIComponent(returnTo),
     }, { status: 401, headers: response.headers });
+    response.cookies.getAll().forEach((cookie) => denied.cookies.set(cookie));
+    return denied;
   }
 
   const loginUrl = new URL("/sign-in", request.url);
   loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
+  response.cookies.getAll().forEach((cookie) => {
+    loginUrl.searchParams.set("session", "refresh");
+  });
   return NextResponse.redirect(loginUrl);
 }
 
