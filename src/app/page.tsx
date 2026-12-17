@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+type HubService = { service_key: string; title: string; description: string; category: string; route: string; status: "active" | "preview" | "planned" | "maintenance" };
+
 type Track = {
   id: string;
   slug?: string;
@@ -44,6 +46,7 @@ function Brand() {
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>(sampleTracks);
+  const [services, setServices] = useState<HubService[]>([]);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("All");
   const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
@@ -51,6 +54,11 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    fetch("/api/v1/hub/services", { cache: "no-store" }).then(async (response) => {
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error("Service directory unavailable");
+      if (active) setServices(Array.isArray(payload.services) ? payload.services : []);
+    }).catch(() => { if (active) setServices([]); });
     fetch("/api/v1/learning/tracks", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json().catch(() => null);
@@ -89,10 +97,10 @@ export default function Home() {
         <div className="mx-auto flex h-[70px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10">
           <Brand />
           <nav className="hidden items-center gap-7 text-[12px] font-semibold text-slate-600 lg:flex">
-            <Link href="/" className="text-blue-700">Home</Link><Link href="/hub" className="hover:text-blue-700">Mission Hub</Link><Link href="/products" className="hover:text-blue-700">Products</Link><Link href="/learning" className="hover:text-blue-700">Learning</Link><Link href="/ai-assistant" className="hover:text-blue-700">AI Assistant</Link><Link href="/analytics" className="hover:text-blue-700">Analytics</Link><Link href="/business-solutions" className="hover:text-blue-700">For Businesses</Link><a href="#about" className="hover:text-blue-700">About</a>
+            <Link href="/business-solutions" className="text-blue-700">Business</Link><Link href="/hub" className="hover:text-blue-700">All Services</Link><Link href="/products" className="hover:text-blue-700">Products</Link><Link href="/ai-assistant" className="hover:text-blue-700">AI Assistant</Link><Link href="/analytics" className="hover:text-blue-700">Analytics</Link><Link href="/learning" className="hover:text-blue-700">Courses</Link><Link href="/support" className="hover:text-blue-700">Help & Support</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <label className="hidden w-44 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 xl:flex"><span className="text-slate-400">⌕</span><input aria-label="Search courses" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses..." className="min-w-0 w-full bg-transparent text-[11px] outline-none placeholder:text-slate-400" /></label>
+            <label className="hidden w-44 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2.5 xl:flex"><span className="text-slate-400">⌕</span><input aria-label="Search services" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search services..." className="min-w-0 w-full bg-transparent text-[11px] outline-none placeholder:text-slate-400" /></label>
             <Link href="/sign-in" className="hidden rounded-full border border-slate-300 px-4 py-2.5 text-[11px] font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700 sm:inline-flex">Sign in</Link>
             <Link href="/sign-up" className="hidden rounded-full bg-blue-600 px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-blue-600/20 hover:bg-blue-700 sm:inline-flex">Sign up</Link>
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="home-mobile-menu" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700 lg:hidden">{menuOpen ? "×" : "☰"}</button>
@@ -101,10 +109,10 @@ export default function Home() {
         {menuOpen && <nav id="home-mobile-menu" aria-label="Main navigation" className="border-t border-slate-200 bg-white px-4 py-4 shadow-lg lg:hidden">
           <div className="grid grid-cols-2 gap-2">
             {[
-              ["Home", "/"], ["Mission Hub", "/hub"], ["Products", "/products"], ["Learning Discovery", "/learning"],
+              ["Business", "/business-solutions"], ["All Services", "/hub"], ["Products", "/products"], ["Learning Discovery", "/learning"],
               ["Career Discovery", "/career-discovery"], ["AI Assistant", "/ai-assistant"],
               ["AI Studio", "/ai-studio"], ["Marketing Analytics", "/analytics"],
-              ["Business Solutions", "/business-solutions"], ["Pricing", "/pricing"], ["Help & Support", "/support"],
+              ["Find Now", "/hub"], ["Pricing", "/pricing"], ["Help & Support", "/support"],
             ].map(([label, href]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-700 hover:border-blue-200 hover:bg-blue-50">{label}</Link>)}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -122,9 +130,9 @@ export default function Home() {
           <div className="max-w-[660px] text-white">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-[10px] font-bold tracking-[.16em] text-sky-100 backdrop-blur">✦ LEARN · BUILD · GROW</span>
             <h1 className="mt-7 text-[clamp(2.65rem,6vw,5.35rem)] font-extrabold leading-[1.03] tracking-[-.055em]">Learn Today.<br />Build Tomorrow.<br /><span className="text-sky-400">With Mission Agni.</span></h1>
-            <p className="mt-6 max-w-[530px] text-sm leading-7 text-slate-200 sm:text-base sm:leading-8">Discover world-class learning paths, build real skills, and create your future with AI-powered education.</p>
-            <div className="mt-8 flex flex-wrap gap-3"><Link href="/learning" className="rounded-full bg-blue-600 px-7 py-3.5 text-xs font-extrabold text-white shadow-xl shadow-blue-950/40 transition hover:-translate-y-0.5 hover:bg-blue-500">Start Learning <span className="ml-2">→</span></Link><Link href="/learning" className="rounded-full border border-white/45 bg-white/10 px-7 py-3.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20">Explore Courses</Link><Link href="/career-discovery" className="rounded-full border border-sky-300/70 bg-sky-400/15 px-7 py-3.5 text-xs font-extrabold text-sky-100 shadow-lg shadow-sky-950/20 backdrop-blur transition hover:bg-sky-400/25">Get Your Future Ready <span className="ml-2">✦</span></Link><Link href="/business-solutions" className="rounded-full border border-orange-300/70 bg-orange-400/15 px-7 py-3.5 text-xs font-extrabold text-orange-100 backdrop-blur transition hover:bg-orange-400/25">For Businesses <span className="ml-2">↗</span></Link></div>
-            <div className="mt-9 flex items-center gap-3 text-[10px] font-semibold text-slate-300"><span className="flex -space-x-2"><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-sky-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-indigo-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-emerald-300" /></span><span>Practical paths. Clear progress. Learning for everyone.</span></div>
+            <p className="mt-6 max-w-[530px] text-sm leading-7 text-slate-200 sm:text-base sm:leading-8">Explore business tools, AI services, digital solutions and learning resources—all in one place to help you build your future.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><Link href="/business-solutions" className="rounded-full bg-orange-400 px-7 py-3.5 text-xs font-extrabold text-slate-950 shadow-xl shadow-orange-950/30 transition hover:-translate-y-0.5 hover:bg-orange-300">Business <span className="ml-2">↗</span></Link><Link href="/hub" className="rounded-full border border-sky-300/70 bg-sky-400/15 px-7 py-3.5 text-xs font-extrabold text-sky-100 shadow-lg shadow-sky-950/20 backdrop-blur transition hover:bg-sky-400/25">Get Your Future Ready <span className="ml-2">✦</span></Link></div>
+            <div className="mt-9 flex items-center gap-3 text-[10px] font-semibold text-slate-300"><span className="flex -space-x-2"><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-sky-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-indigo-300" /><span className="h-7 w-7 rounded-full border-2 border-slate-800 bg-emerald-300" /></span><span>Business tools. AI services. Learning and growth in one place.</span></div>
           </div>
         </div>
       </section>
@@ -135,10 +143,21 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-[1440px] px-5 pt-12 sm:px-10 lg:px-12 lg:pt-16">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {services.slice(0, 12).map((service) => <article key={service.service_key} className="flex min-h-[190px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_30px_rgba(15,35,70,.045)] transition hover:-translate-y-1 hover:shadow-lg">
+            <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-blue-50 px-3 py-1 text-[9px] font-extrabold uppercase tracking-wide text-blue-700">{service.category}</span><span className="text-[9px] font-bold text-slate-400">{service.status === "active" ? "Available" : service.status === "preview" ? "Preview" : service.status === "maintenance" ? "Maintenance" : "Coming soon"}</span></div>
+            <h3 className="mt-4 text-base font-extrabold text-slate-900">{service.title}</h3><p className="mt-2 flex-1 text-[11px] leading-5 text-slate-500">{service.description}</p>
+            <Link href={service.route || "/hub"} className="mt-4 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-[10px] font-extrabold text-white hover:bg-blue-700">Explore service <span className="ml-2">→</span></Link>
+          </article>)}
+        </div>
+        {services.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><p className="text-sm font-bold text-slate-700">Explore the Mission Agni service directory</p><p className="mt-2 text-xs text-slate-500">The complete service catalogue is available in the Hub.</p><Link href="/hub" className="mt-4 inline-flex rounded-xl bg-slate-900 px-5 py-3 text-xs font-bold text-white">Open All Services</Link></div>}
+      </section>
+
       <section className="mx-auto max-w-[1440px] px-5 py-12 sm:px-10 lg:px-12 lg:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">YOUR NEXT CHAPTER STARTS HERE</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Popular Learning Paths</h2><p className="mt-2 text-sm text-slate-500">Explore practical skills designed around real-world goals.</p></div><Link href="/learning" className="text-xs font-bold text-blue-700 hover:text-blue-900">View all learning paths →</Link></div>
+        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-orange-700">ONE PLACE. MANY POSSIBILITIES.</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">Explore Services</h2><p className="mt-2 text-sm text-slate-500">Discover business, advertising, AI, productivity and learning services.</p></div><Link href="/hub" className="text-xs font-bold text-blue-700 hover:text-blue-900">View all services →</Link></div>
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          {["All", "Beginner", "Intermediate", "Advanced", "Founder"].map((item) => <button key={item} type="button" onClick={() => setLevel(item)} className={`rounded-full px-4 py-2 text-[10px] font-bold transition ${level === item ? "bg-blue-600 text-white shadow-md shadow-blue-600/20" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"}`}>{item === "All" ? "All levels" : item}</button>)}
+          {[{label:"All Services",href:"/hub"},{label:"Ads",href:"/campaigns"},{label:"Business Solutions",href:"/business-solutions"},{label:"Find Now",href:"/hub"}].map((item) => <Link key={item.label} href={item.href} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-[10px] font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">{item.label}</Link>)}
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visibleTracks.slice(0, 6).map((track, index) => <article key={track.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_30px_rgba(15,35,70,.045)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(15,35,70,.11)]">
@@ -152,7 +171,7 @@ export default function Home() {
 
       <section className="bg-[#edf4ff]">
         <div className="mx-auto grid max-w-[1440px] gap-8 px-5 py-12 sm:px-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-12 lg:py-16">
-          <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">LEARN WITH CONFIDENCE</p><h2 className="mt-3 max-w-lg text-3xl font-extrabold leading-tight tracking-tight text-slate-900">A clearer path from curiosity to capability.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Explore structured learning, practice useful skills and keep your progress in one place. Your next step is easier when the path is clear.</p><Link href="/learning" className="mt-6 inline-flex rounded-full bg-blue-700 px-6 py-3 text-xs font-bold text-white hover:bg-blue-800">Explore Learning Discovery →</Link></div>
+          <div><p className="text-[10px] font-extrabold tracking-[.18em] text-blue-700">LEARN WITH CONFIDENCE</p><h2 className="mt-3 max-w-lg text-3xl font-extrabold leading-tight tracking-tight text-slate-900">A clearer path from curiosity to capability.</h2><p className="mt-4 max-w-lg text-sm leading-7 text-slate-600">Explore structured learning, practice useful skills and keep your progress in one place. Courses are available here after the full service directory.</p><Link href="/learning" className="mt-6 inline-flex rounded-full bg-blue-700 px-6 py-3 text-xs font-bold text-white hover:bg-blue-800">Explore Learning Discovery →</Link></div>
           <div className="grid grid-cols-2 gap-3"><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">✧</span><h3 className="mt-3 text-sm font-extrabold">Practical by design</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Learn concepts through useful examples and projects.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">◉</span><h3 className="mt-3 text-sm font-extrabold">Your pace, your path</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Build a routine that works with your schedule.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">▤</span><h3 className="mt-3 text-sm font-extrabold">Visible progress</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Keep track of lessons and completed milestones.</p></div><div className="rounded-2xl bg-white p-5 shadow-sm"><span className="text-2xl text-blue-600">⌘</span><h3 className="mt-3 text-sm font-extrabold">Connected learning</h3><p className="mt-2 text-[11px] leading-5 text-slate-500">Bring your learning activity into one workspace.</p></div></div>
         </div>
       </section>
