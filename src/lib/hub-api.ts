@@ -97,9 +97,11 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (releaseId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(releaseId)) return NextResponse.json({ error: "INVALID_RELEASE_ID", message: "The release identifier is invalid." }, { status: 400 });
     const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
     if (request.method === "GET") {
+      const includeSnapshot = new URL(request.url).searchParams.get("includeSnapshot") === "1";
+      const listFields = "id,content_type,content_id,version_number,status," + (includeSnapshot ? "snapshot," : "") + "change_summary,created_by,reviewed_by,published_by,created_at,updated_at,reviewed_at,published_at,hub_content_release_events(id,action,from_status,to_status,actor_id,comment,created_at)";
       const query = releaseId
         ? `id=eq.${releaseId}&select=id,content_type,content_id,version_number,status,snapshot,change_summary,created_by,reviewed_by,published_by,created_at,updated_at,reviewed_at,published_at,hub_content_release_events(id,action,from_status,to_status,actor_id,comment,created_at)&limit=1`
-        : "select=id,content_type,content_id,version_number,status,change_summary,created_by,reviewed_by,published_by,created_at,updated_at,reviewed_at,published_at,hub_content_release_events(id,action,from_status,to_status,actor_id,comment,created_at)&order=updated_at.desc&limit=100";
+        : `select=${listFields}&order=updated_at.desc&limit=100`;
       const upstream = await fetch(`${config.url}/rest/v1/hub_content_releases?${query}`, { cache: "no-store", headers });
       const payload = await json(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "RELEASES_LOAD_FAILED", message: "Content release history could not be loaded." }, { status: 502 });
