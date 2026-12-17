@@ -127,7 +127,7 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="relative grid min-h-[calc(100vh-48px)] overflow-hidden bg-[#f4f7fc] lg:grid-cols-[1.02fr_.98fr]">
+    <main className="relative grid min-h-[calc(100vh-48px)] overflow-hidden bg-[#f5f7fb] lg:grid-cols-[1.02fr_.98fr]">
       <div className="pointer-events-none absolute -left-32 top-20 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl" />
       <section className="relative hidden flex-col justify-between overflow-hidden bg-[#071a33] p-12 text-white lg:flex xl:p-16">
         <div className="absolute -right-32 top-1/4 h-96 w-96 rounded-full border border-sky-300/15" />
