@@ -359,7 +359,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Check the catalogue item details." }, { status: 400 }); }
 
     const allowedTypes = ["product", "service", "course", "tool"];
-    const allowedStatuses = ["draft", "published", "archived"];
     const title = typeof input.title === "string" ? input.title.trim() : "";
     const description = typeof input.description === "string" ? input.description.trim() : "";
     const category = typeof input.category === "string" ? input.category.trim() : "";
