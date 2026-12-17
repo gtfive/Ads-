@@ -16,18 +16,15 @@ export function ServiceAccessGate() {
     () => protectedRoots.some((root) => pathname === root || pathname.startsWith(root + "/")),
     [pathname],
   );
-  const [state, setState] = useState<"checking" | "allowed" | "guest">("checking");
+  const [status, setStatus] = useState<{ pathname: string; value: "checking" | "allowed" | "guest" }>({ pathname: "", value: "checking" });
+  const state = !protectedPath ? "allowed" : status.pathname === pathname ? status.value : "checking";
 
   useEffect(() => {
+    if (!protectedPath) return;
     let active = true;
-    if (!protectedPath) {
-      setState("allowed");
-      return () => { active = false; };
-    }
-    setState("checking");
     fetch("/api/v1/auth/me", { credentials: "same-origin", cache: "no-store" })
-      .then((response) => { if (active) setState(response.ok ? "allowed" : "guest"); })
-      .catch(() => { if (active) setState("guest"); });
+      .then((response) => { if (active) setStatus({ pathname, value: response.ok ? "allowed" : "guest" }); })
+      .catch(() => { if (active) setStatus({ pathname, value: "guest" }); });
     return () => { active = false; };
   }, [pathname, protectedPath]);
 
