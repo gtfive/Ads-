@@ -16,7 +16,12 @@ type SupabaseUser = {
 };
 
 export default async function OwnerConsoleLayout({ children }: { children: React.ReactNode }) {
-  // Fail closed until the owner identity, verification and server-side access policy are configured.
+  // Preview deployments may display the non-sensitive UI prototype for review.
+  // Production remains fail-closed until owner identity and server-side access controls are configured.
+  if (process.env.VERCEL_ENV === "preview") {
+    return children;
+  }
+
   const ownerConsoleEnabled = process.env.MISSION_AGNI_OWNER_CONSOLE_ENABLED === "true";
   const ownerEmail = process.env.MISSION_AGNI_OWNER_EMAIL?.trim().toLowerCase();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,7 +36,7 @@ export default async function OwnerConsoleLayout({ children }: { children: React
   if (!accessToken) redirect("/owner-access?status=sign-in-required");
 
   try {
-    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/auth/v1/user`, {
+    const response = await fetch(`${supabaseUrl.replace(/\\/+$/, "")}/auth/v1/user`, {
       method: "GET",
       headers: {
         apikey: supabaseKey,
