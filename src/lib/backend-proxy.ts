@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { handleSupabaseAuth } from "@/lib/supabase-auth";
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
@@ -12,7 +13,7 @@ export function resolveBackendTarget(baseUrl: string, path: string[], search = "
   if (!path.every((part) => typeof part === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(part) && part !== "." && part !== "..")) {
     throw new Error("Invalid API path.");
   }
-  if (search && (!search.startsWith("?") || search.length > 4096 || /[\r\n]/.test(search))) {
+  if (search && (!search.startsWith("?") || search.length > 4096 || /[\\r\\n]/.test(search))) {
     throw new Error("Invalid query string.");
   }
 
@@ -33,9 +34,14 @@ export async function proxyMissionSkyApi(request: NextRequest, path: string[]): 
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This API method is not supported." }, { status: 405 });
   }
 
+  // Supabase Auth owns email/password identity and cookie sessions. Do not send these
+  // endpoints to the legacy Mission Sky API, which uses a separate session format.
+  const authResponse = await handleSupabaseAuth(request, path);
+  if (authResponse) return authResponse;
+
   const configuredOrigin = process.env.MISSION_SKY_API_URL;
   if (!configuredOrigin) {
-    return NextResponse.json({ error: "API_NOT_CONFIGURED", message: "Mission Sky account services are not configured yet." }, { status: 503 });
+    return NextResponse.json({ error: "API_NOT_CONFIGURED", message: "Mission Agni services are temporarily unavailable. Please try again later." }, { status: 503 });
   }
 
   let target: URL;
@@ -84,6 +90,6 @@ export async function proxyMissionSkyApi(request: NextRequest, path: string[]): 
 
     return new NextResponse(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
-    return NextResponse.json({ error: "API_UNAVAILABLE", message: "Mission Sky account services are temporarily unavailable." }, { status: 502 });
+    return NextResponse.json({ error: "API_UNAVAILABLE", message: "Mission Agni services are temporarily unavailable." }, { status: 502 });
   }
 }
