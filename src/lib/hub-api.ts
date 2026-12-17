@@ -58,12 +58,14 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
   if (action === "media") {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage media assets." }, { status: 401 });
-    const user = await currentUser(config.url, config.key, token);
+    const user = await currentUser(supabaseUrl, supabaseKey, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
     const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
     if (!["owner", "manager"].includes(String(appMetadata.role || ""))) {
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
+    const supabaseUrl = config.url;
+    const supabaseKey = config.key;
     const bucket = "mission-agni-media";
     const columns = "id,storage_path,original_name,mime_type,size_bytes,category,alt_text,caption,status,uploaded_by,created_at,updated_at";
     const assetId = path[2];
@@ -73,20 +75,20 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
 
     async function signedUrl(storagePath: string) {
       const encodedPath = storagePath.split("/").map(encodeURIComponent).join("/");
-      const response = await fetch(`${config.url}/storage/v1/object/sign/${bucket}/${encodedPath}`, {
+      const response = await fetch(`${supabaseUrl}/storage/v1/object/sign/${bucket}/${encodedPath}`, {
         method: "POST", cache: "no-store",
-        headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ expiresIn: 3600 }),
       });
       const payload = await json(response);
       const value = payload.signedURL || payload.signedUrl;
       if (!response.ok || typeof value !== "string") return null;
-      return value.startsWith("/") ? `${config.url}/storage/v1${value}` : value;
+      return value.startsWith("/") ? `${supabaseUrl}/storage/v1${value}` : value;
     }
 
     if (request.method === "GET") {
-      const upstream = await fetch(`${config.url}/rest/v1/hub_media_assets?select=${columns}&order=created_at.desc&limit=100`, {
-        cache: "no-store", headers: { apikey: config.key, Authorization: `Bearer ${token}` },
+      const upstream = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?select=${columns}&order=created_at.desc&limit=100`, {
+        cache: "no-store", headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
       });
       const payload = await json(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "MEDIA_LOAD_FAILED", message: "Media records could not be loaded." }, { status: 502 });
@@ -126,25 +128,25 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       if (!validSignature) return NextResponse.json({ error: "INVALID_IMAGE_CONTENT", message: "The file content does not match its image format." }, { status: 415 });
       const originalName = file.name.replace(/[\\\\/]/g, "_").replace(/[\\u0000-\\u001f]/g, "").slice(0, 255) || `upload.${extension}`;
       const storagePath = `owner/${user.id}/${crypto.randomUUID()}.${extension}`;
-      const upload = await fetch(`${config.url}/storage/v1/object/${bucket}/${storagePath.split("/").map(encodeURIComponent).join("/")}`, {
+      const upload = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}/${storagePath.split("/").map(encodeURIComponent).join("/")}`, {
         method: "POST", cache: "no-store",
-        headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": file.type, "x-upsert": "false" },
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": file.type, "x-upsert": "false" },
         body: await file.arrayBuffer(),
       });
       if (!upload.ok) {
         const failure = await json(upload);
         return NextResponse.json({ error: "STORAGE_UPLOAD_FAILED", message: typeof failure.message === "string" ? failure.message.slice(0, 180) : "Supabase Storage rejected the upload. Check the media bucket setup." }, { status: upload.status === 413 ? 413 : 502 });
       }
-      const insert = await fetch(`${config.url}/rest/v1/hub_media_assets?select=${columns}`, {
+      const insert = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?select=${columns}`, {
         method: "POST", cache: "no-store",
-        headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
         body: JSON.stringify({ storage_path: storagePath, original_name: originalName, mime_type: file.type, size_bytes: file.size, category, alt_text: altText, caption, uploaded_by: user.id, updated_by: user.id }),
       });
       const savedPayload = await json(insert);
       if (!insert.ok || !Array.isArray(savedPayload) || !savedPayload[0]) {
-        await fetch(`${config.url}/storage/v1/object/${bucket}`, {
+        await fetch(`${supabaseUrl}/storage/v1/object/${bucket}`, {
           method: "DELETE", cache: "no-store",
-          headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
           body: JSON.stringify({ prefixes: [storagePath] }),
         }).catch(() => null);
         return NextResponse.json({ error: "MEDIA_METADATA_SAVE_FAILED", message: "The uploaded image could not be registered. The temporary upload was rolled back." }, { status: 502 });
@@ -176,9 +178,9 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
         if (!["draft", "published", "archived"].includes(String(input.status))) return NextResponse.json({ error: "INVALID_STATUS", message: "Choose Draft, Published or Archived." }, { status: 400 });
         record.status = input.status;
       }
-      const upstream = await fetch(`${config.url}/rest/v1/hub_media_assets?id=eq.${assetId}&select=${columns}`, {
+      const upstream = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?id=eq.${assetId}&select=${columns}`, {
         method: "PATCH", cache: "no-store",
-        headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
         body: JSON.stringify(record),
       });
       const payload = await json(upstream);
@@ -189,21 +191,21 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     }
 
     if (!assetId) return NextResponse.json({ error: "ASSET_ID_REQUIRED", message: "Choose an asset to remove." }, { status: 400 });
-    const lookup = await fetch(`${config.url}/rest/v1/hub_media_assets?select=storage_path&id=eq.${assetId}&limit=1`, {
-      cache: "no-store", headers: { apikey: config.key, Authorization: `Bearer ${token}` },
+    const lookup = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?select=storage_path&id=eq.${assetId}&limit=1`, {
+      cache: "no-store", headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
     });
     const found = await json(lookup);
     const storagePath = Array.isArray(found) ? (found[0] as Record<string, unknown> | undefined)?.storage_path : undefined;
     if (!lookup.ok || typeof storagePath !== "string") return NextResponse.json({ error: "ASSET_NOT_FOUND", message: "The media asset was not found." }, { status: 404 });
-    const remove = await fetch(`${config.url}/storage/v1/object/${bucket}`, {
+    const remove = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}`, {
       method: "DELETE", cache: "no-store",
-      headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: [storagePath] }),
     });
     if (!remove.ok) return NextResponse.json({ error: "STORAGE_DELETE_FAILED", message: "The image could not be removed from Storage." }, { status: 502 });
-    const deleted = await fetch(`${config.url}/rest/v1/hub_media_assets?id=eq.${assetId}`, {
+    const deleted = await fetch(`${supabaseUrl}/rest/v1/hub_media_assets?id=eq.${assetId}`, {
       method: "DELETE", cache: "no-store",
-      headers: { apikey: config.key, Authorization: `Bearer ${token}`, Prefer: "return=minimal" },
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}`, Prefer: "return=minimal" },
     });
     if (!deleted.ok) return NextResponse.json({ error: "MEDIA_RECORD_DELETE_FAILED", message: "The image was removed from Storage but its metadata could not be removed." }, { status: 502 });
     return NextResponse.json({ success: true });
