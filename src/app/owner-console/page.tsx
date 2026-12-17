@@ -8,6 +8,7 @@ type Section = "overview" | "workflow" | "system" | "dashboards" | "categories" 
 type Status = "Available" | "In Development" | "In Progress" | "Maintenance" | "Planned" | "Coming Soon" | "Beta" | "Temporarily Unavailable";
 type CatalogueItem = { id: string; name: string; type: string; description: string; status: string; archived: boolean; featured: boolean };
 type MediaAsset = { id: string; storage_path: string; original_name: string; mime_type: string; size_bytes: number; category: string; alt_text: string; caption: string; status: string; created_at: string; preview_url: string | null };
+type ContentRelease = { id: string; content_type: "catalogue" | "media"; content_id: string; version_number: number; status: string; snapshot?: Record<string, unknown>; change_summary: string; created_at: string; updated_at: string; hub_content_release_events?: { id: string; action: string; from_status: string | null; to_status: string; comment: string; created_at: string }[] };
 
 const navigation: { id: Section; label: string; group: string; icon: string }[] = [
   { id: "overview", label: "Control Center", group: "Workspace", icon: "◫" },
@@ -197,6 +198,11 @@ export default function OwnerConsolePage() {
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
   const maxMediaBytes = 5 * 1024 * 1024;
   const [workflowChecks, setWorkflowChecks] = useState({ accuracy: false, rights: false, mobile: false, links: false, accessibility: false, ownerApproval: false });
+  const [contentReleases, setContentReleases] = useState<ContentRelease[]>([]);
+  const [releaseSources, setReleaseSources] = useState<{ catalogue: { id: string; title: string; status: string }[]; media: { id: string; original_name: string; status: string }[] }>({ catalogue: [], media: [] });
+  const [releaseLoading, setReleaseLoading] = useState(false);
+  const [releaseError, setReleaseError] = useState("");
+  const [releaseBusy, setReleaseBusy] = useState<string | null>(null);
   const [auditFilter, setAuditFilter] = useState("All");
   const [auditSearch, setAuditSearch] = useState("");
   const [auditEvents] = useState([
@@ -249,6 +255,61 @@ export default function OwnerConsolePage() {
       .finally(() => { if (active) setCatalogueLoading(false); });
     return () => { active = false; };
   }, [section]);
+
+  useEffect(() => {
+    if (section !== "workflow") return;
+    let active = true;
+    setReleaseLoading(true);
+    setReleaseError("");
+    Promise.all([
+      fetch("/api/v1/hub/releases", { cache: "no-store" }),
+      fetch("/api/v1/hub/catalogue", { cache: "no-store" }),
+      fetch("/api/v1/hub/media", { cache: "no-store" }),
+    ]).then(async ([releaseResponse, catalogueResponse, mediaResponse]) => {
+      const [releasePayload, cataloguePayload, mediaPayload] = await Promise.all([
+        releaseResponse.json().catch(() => ({})), catalogueResponse.json().catch(() => ({})), mediaResponse.json().catch(() => ({})),
+      ]);
+      if (!releaseResponse.ok) throw new Error(typeof releasePayload.message === "string" ? releasePayload.message : "Release queue could not be loaded.");
+      if (!catalogueResponse.ok) throw new Error(typeof cataloguePayload.message === "string" ? cataloguePayload.message : "Catalogue sources could not be loaded.");
+      if (!mediaResponse.ok) throw new Error(typeof mediaPayload.message === "string" ? mediaPayload.message : "Media sources could not be loaded.");
+      if (!active) return;
+      setContentReleases(Array.isArray(releasePayload.releases) ? releasePayload.releases : []);
+      setReleaseSources({
+        catalogue: Array.isArray(cataloguePayload.items) ? cataloguePayload.items.map((item: {id:string;title:string;status:string})=>({id:item.id,title:item.title,status:item.status})) : [],
+        media: Array.isArray(mediaPayload.assets) ? mediaPayload.assets.map((item: {id:string;original_name:string;status:string})=>({id:item.id,original_name:item.original_name,status:item.status})) : [],
+      });
+    }).catch((error: unknown) => { if (active) setReleaseError(error instanceof Error ? error.message : "Release queue could not be loaded."); })
+      .finally(() => { if (active) setReleaseLoading(false); });
+    return () => { active = false; };
+  }, [section]);
+
+  async function createContentRelease(contentType: "catalogue" | "media", contentId: string) {
+    setReleaseBusy(contentId); setReleaseError("");
+    try {
+      const response = await fetch("/api/v1/hub/releases", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create", contentType, contentId, changeSummary: "New content release" }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Release could not be created.");
+      const refreshed = await fetch("/api/v1/hub/releases", { cache: "no-store" });
+      const data = await refreshed.json().catch(() => ({}));
+      if (!refreshed.ok) throw new Error("Release was created, but the queue could not refresh.");
+      setContentReleases(Array.isArray(data.releases) ? data.releases : []);
+    } catch (error) { setReleaseError(error instanceof Error ? error.message : "Release could not be created."); }
+    finally { setReleaseBusy(null); }
+  }
+
+  async function runReleaseAction(releaseId: string, action: string) {
+    setReleaseBusy(releaseId); setReleaseError("");
+    try {
+      const response = await fetch("/api/v1/hub/releases/" + releaseId, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof payload.message === "string" ? payload.message : "Release action was rejected.");
+      const refreshed = await fetch("/api/v1/hub/releases", { cache: "no-store" });
+      const data = await refreshed.json().catch(() => ({}));
+      if (!refreshed.ok) throw new Error("Action succeeded, but release queue could not refresh.");
+      setContentReleases(Array.isArray(data.releases) ? data.releases : []);
+    } catch (error) { setReleaseError(error instanceof Error ? error.message : "Release action was rejected."); }
+    finally { setReleaseBusy(null); }
+  }
 
   async function saveCatalogueItem() {
     if (contentName.trim().length < 2) { setNotice("Content name must contain at least 2 characters."); return; }
@@ -736,12 +797,22 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "workflow" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">CONTENT GOVERNANCE</p><h2 className="mt-2 text-xl font-semibold">Content workflow & publishing validation</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Prepare content safely through Draft → Review → Preview → Owner approval → Publish. This workflow is a frontend checklist; it does not publish to the live website.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">LOCAL PREVIEW</span></div>
-              <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Workflow stages" value="05" hint="Draft to publish" /><Metric label="Checks completed" value={String(Object.values(workflowChecks).filter(Boolean).length) + " / 6"} hint="Current local checklist" /><Metric label="Owner approval" value={workflowChecks.ownerApproval ? "Checked" : "Required"} hint="Manual preview state only" /><Metric label="Live publishing" value="Disabled" hint="Backend publishing not connected" /></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Publishing pipeline</h3><div className="mt-4 grid gap-2 sm:grid-cols-5">{[{n:"01",t:"Draft",d:"Create or edit content"},{n:"02",t:"Review",d:"Check facts, rights and copy"},{n:"03",t:"Preview",d:"Review desktop and mobile"},{n:"04",t:"Approval",d:"Owner signs off"},{n:"05",t:"Publish",d:"Developer-connected release" }].map((x)=><div key={x.n} className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-cyan-700">{x.n}</p><p className="mt-2 text-xs font-semibold">{x.t}</p><p className="mt-1 text-[10px] leading-5 text-slate-500">{x.d}</p></div>)}</div></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Pre-publish quality checklist</h3><p className="mt-1 text-[10px] text-slate-500">Tick each item after a human review. State is temporary and resets with this page session.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">{Object.values(workflowChecks).filter(Boolean).length} / 6 complete</span></div><div className="mt-4 grid gap-2 sm:grid-cols-2">{[{id:"accuracy",title:"Content accuracy",desc:"Names, dates, prices, service status and claims are correct."},{id:"rights",title:"Ownership & permissions",desc:"Images, logos, text and other assets are approved for use."},{id:"mobile",title:"Mobile and desktop preview",desc:"Spacing, readability and key actions work on small screens."},{id:"links",title:"Links and navigation",desc:"Buttons, internal routes and external links point to the right place."},{id:"accessibility",title:"Accessibility review",desc:"Readable contrast, labels, keyboard access and meaningful alt text."},{id:"ownerApproval",title:"Owner approval",desc:"Owner has reviewed the final preview and authorised release."}].map((item)=><label key={item.id} className="flex cursor-pointer gap-3 rounded-xl border border-slate-100 p-3"><input type="checkbox" checked={workflowChecks[item.id as keyof typeof workflowChecks]} onChange={(e)=>setWorkflowChecks((current)=>({...current,[item.id]:e.target.checked}))} className="mt-1 h-4 w-4 accent-slate-900" /><span><span className="block text-xs font-semibold">{item.title}</span><span className="mt-1 block text-[10px] leading-5 text-slate-500">{item.desc}</span></span></label>)}</div><div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>setWorkflowChecks({accuracy:false,rights:false,mobile:false,links:false,accessibility:false,ownerApproval:false})} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Reset checklist</button><button onClick={()=>setNotice(Object.values(workflowChecks).every(Boolean) ? "All local checklist items are checked. This is not a live publish approval; developer publishing integration is still required." : "Complete all six review items before requesting owner approval.")} className="rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white">Validate readiness</button></div></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Content source areas</h3><p className="mt-1 text-[10px] text-slate-500">Open the existing management workspace to prepare content. The checklist does not alter these records.</p><div className="mt-3 flex flex-wrap gap-2">{[{label:"Website content",id:"website"},{label:"Content catalogue",id:"catalogue"},{label:"Services & availability",id:"services"},{label:"Navigation & sections",id:"navigation"},{label:"Festivals & experiences",id:"celebrations"}].map((x)=><button key={x.id} onClick={()=>setSection(x.id as Section)} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">{x.label} →</button>)}</div></div>
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-950"><strong>Release boundary:</strong> This module cannot write to the live website, modify backend data, trigger notifications or publish content. A real release pipeline must add server-side permission checks, persistent draft/version storage, preview isolation, approval audit records, rollback and deployment verification.</div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">CONTENT GOVERNANCE · LIVE DATABASE</p><h2 className="mt-2 text-xl font-semibold">Content release pipeline</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Real Supabase-backed release records, approval gates and immutable event history. Preview is private; only an approved Owner action can publish.</p></div><span className="rounded-full bg-cyan-50 px-3 py-1.5 text-[9px] font-bold text-cyan-800">DATABASE CONNECTED</span></div>
+              <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Release records" value={String(contentReleases.length)} hint="Supabase persisted" /><Metric label="Draft / Preview" value={String(contentReleases.filter(x=>x.status==="draft"||x.status==="preview").length)} hint="Awaiting review" /><Metric label="Approved" value={String(contentReleases.filter(x=>x.status==="approved").length)} hint="Owner approval recorded" /><Metric label="Published" value={String(contentReleases.filter(x=>x.status==="published").length)} hint="Live content releases" /></div>
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Release stages</h3><div className="mt-4 grid gap-2 sm:grid-cols-5">{[{n:"01",t:"Draft",d:"Immutable source snapshot"},{n:"02",t:"Review",d:"Manager submits changes"},{n:"03",t:"Preview",d:"Private review copy"},{n:"04",t:"Approval",d:"Owner approval required"},{n:"05",t:"Publish",d:"Atomic live update + audit"}].map(x=><div key={x.n} className="rounded-xl bg-slate-50 p-3"><p className="text-[10px] font-bold text-cyan-700">{x.n}</p><p className="mt-2 text-xs font-semibold">{x.t}</p><p className="mt-1 text-[10px] leading-5 text-slate-500">{x.d}</p></div>)}</div></div>
+              {releaseError && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseError}</div>}
+              <div className="mb-5 grid gap-4 xl:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Create release from saved catalogue content</h3><p className="mt-1 text-[10px] text-slate-500">No sample records. Only real Supabase catalogue rows appear here.</p><div className="mt-3 space-y-2">{releaseSources.catalogue.map(item=><div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.title}</p><p className="mt-1 text-[10px] text-slate-400">{item.status}</p></div><button disabled={!!releaseBusy} onClick={()=>createContentRelease("catalogue",item.id)} className="shrink-0 rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">{releaseBusy===item.id?"Creating…":"Create draft"}</button></div>)}{releaseSources.catalogue.length===0&&<p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No catalogue records available yet.</p>}</div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Create release from private media</h3><p className="mt-1 text-[10px] text-slate-500">Media assets remain private until the Owner approves and publishes.</p><div className="mt-3 space-y-2">{releaseSources.media.map(item=><div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.original_name}</p><p className="mt-1 text-[10px] text-slate-400">{item.status}</p></div><button disabled={!!releaseBusy} onClick={()=>createContentRelease("media",item.id)} className="shrink-0 rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">{releaseBusy===item.id?"Creating…":"Create draft"}</button></div>)}{releaseSources.media.length===0&&<p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No media assets available yet.</p>}</div></div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Release queue & audit timeline</h3><p className="mt-1 text-[10px] text-slate-500">Each action is checked by database functions against the signed-in user's app_metadata role.</p></div><button onClick={()=>setSection("catalogue")} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold">Manage catalogue</button></div>
+                {releaseLoading?<p className="py-8 text-center text-xs text-slate-500">Loading live release records…</p>:contentReleases.length===0?<p className="py-8 text-center text-xs text-slate-500">No release records yet. Create a draft from a real catalogue item or media asset above.</p>:<div className="mt-4 space-y-3">{contentReleases.map(release=><article key={release.id} className="rounded-xl border border-slate-200 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold">{release.content_type==="catalogue"?"Catalogue item":"Media asset"} · v{release.version_number}</p><p className="mt-1 text-[10px] text-slate-400">ID {release.content_id} · Updated {new Date(release.updated_at).toLocaleString()}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase text-slate-700">{release.status}</span></div><p className="mt-3 text-[10px] text-slate-600">{release.change_summary || "No change summary provided."}</p>
+                  {release.snapshot&&<div className="mt-3 rounded-lg bg-slate-50 p-3"><p className="text-[10px] font-semibold">Private release snapshot</p><p className="mt-1 break-words text-[10px] text-slate-600">{String(release.snapshot.title||release.snapshot.original_name||"Content snapshot")}</p><p className="mt-1 line-clamp-2 text-[10px] text-slate-500">{String(release.snapshot.description||release.snapshot.caption||"")}</p></div>}
+                  <div className="mt-3 flex flex-wrap gap-2">{(release.status==="draft"||release.status==="rejected")&&<button disabled={!!releaseBusy} onClick={()=>runReleaseAction(release.id,"submit_for_review")} className="rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-40">Submit for review</button>}{release.status==="preview"&&<><button disabled className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-800">Owner approval locked until #33</button></>}{release.status==="approved"&&<button disabled className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-800">Publish locked until verified Owner access</button>}</div>
+                  {Array.isArray(release.hub_content_release_events)&&release.hub_content_release_events.length>0&&<details className="mt-3"><summary className="cursor-pointer text-[10px] font-semibold text-slate-600">View audit timeline ({release.hub_content_release_events.length})</summary><ol className="mt-2 space-y-2 border-l border-slate-200 pl-3">{release.hub_content_release_events.map(event=><li key={event.id} className="text-[10px] text-slate-500"><span className="font-semibold text-slate-700">{event.action.replaceAll("_"," ")}</span> · {new Date(event.created_at).toLocaleString()}{event.comment&&<p className="mt-0.5">{event.comment}</p>}</li>)}</ol></details>}
+                </article>)}</div>}
+              </div>
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-[10px] leading-5 text-amber-900"><strong>Security gate:</strong> Managers may create drafts and request review. Approval, rejection, publish and archive are Owner-only database operations. Final Owner identity verification (#33) remains intentionally paused, so those actions stay locked in this preview. Website/navigation content is not yet in this release queue because it still lacks a persisted source table; it will not be falsely presented as publishable.</div>
             </div>}
 
             {section === "system" && <div>
