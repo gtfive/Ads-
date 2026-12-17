@@ -61,7 +61,9 @@ export default function SignInPage() {
         }),
       });
       if (!response.ok) throw new Error(await readError(response, "Sign-in failed. Check your details and try again."));
-      router.replace("/learning/my-learning");
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const next = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/hub";
+      router.replace(next);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to sign in right now.");
