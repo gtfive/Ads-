@@ -1,39 +1,59 @@
-import { AppShell } from "@/components/app-shell";
-import { BackendNotice } from "@/components/ui/backend-notice";
-import { PageHeader } from "@/components/ui/page-header";
-import { demoActivities, isDemoDataEnabled } from "@/mocks/demo-enterprise";
+"use client";
 
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { AppShell } from "@/components/app-shell";
+import { PageHeader } from "@/components/ui/page-header";
+
+type Notice = { id: string; event_type: string; title: string; message: string; severity: "info" | "success" | "warning" | "critical"; action_url: string | null; read_at: string | null; created_at: string };
 export default function NotificationsPage() {
-  return (
-    <AppShell active="notifications">
-      <main className="space-y-6">
-        <PageHeader title="Activity & notifications" description="Keep track of workspace events, account changes and important platform updates." />
-        <BackendNotice title="Live notifications are not connected" description="A secure activity-feed API is required for real-time notifications and persistent audit history. Current entries are illustrative demo data." />
-        <section className="grid gap-3 sm:grid-cols-3">
-          {[
-            ["Activity events", String(demoActivities.length), "Visible in this preview"],
-            ["Feed status", "Preview", "Not connected to live events"],
-            ["History", "Local view", "No server-side audit records"],
-          ].map(([label, value, detail]) => <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs text-slate-500">{label}</p><p className="mt-3 text-xl font-semibold text-slate-950">{value}</p><p className="mt-1 text-[10px] text-slate-400">{detail}</p></article>)}
-        </section>
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-indigo-600">WORKSPACE FEED</p><h2 className="mt-1 text-base font-semibold text-slate-950">{isDemoDataEnabled ? "Sample activity" : "Recent activity"}</h2></div>
-            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-semibold text-slate-500">Demo / preview</span>
-          </div>
-          {demoActivities.length === 0 ? <p className="px-6 py-14 text-center text-sm text-slate-500">No activity is available yet.</p> : (
-            <div className="divide-y divide-slate-100">
-              {demoActivities.map((activity, index) => (
-                <article key={activity.id} className="flex gap-4 px-5 py-5 transition hover:bg-slate-50/70 sm:px-6">
-                  <div className="flex w-9 shrink-0 justify-center"><span className={`mt-1 flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${index % 3 === 0 ? "bg-indigo-50 text-indigo-700" : index % 3 === 1 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{index + 1}</span></div>
-                  <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold text-slate-800">{activity.title}</h3><p className="mt-1 text-xs leading-5 text-slate-500">{activity.description}</p></div>
-                  <time className="shrink-0 pt-1 text-[10px] font-medium text-slate-400">{activity.time}</time>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-    </AppShell>
-  );
+  const [items, setItems] = useState<Notice[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/v1/hub/notifications?limit=50", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Notifications could not be loaded.");
+      setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
+      setUnread(Number(payload.unreadCount) || 0);
+    } catch (e) { setError(e instanceof Error ? e.message : "Notifications could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  async function markRead(id?: string) {
+    setBusy(id || "all");
+    try {
+      const response = await fetch("/api/v1/hub/notifications", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(id ? { action: "mark_read", id } : { action: "mark_all_read" }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Could not update notifications.");
+      setItems(current => current.map(item => !id || item.id === id ? { ...item, read_at: item.read_at || new Date().toISOString() } : item));
+      setUnread(current => Math.max(0, current - (Number(payload.updated) || 0)));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update notifications."); }
+    finally { setBusy(""); }
+  }
+  return <AppShell active="notifications"><main className="space-y-6">
+    <PageHeader title="Activity & notifications" description="Live release workflow alerts from Mission Agni's database." />
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <div><p className="text-xs text-slate-500">Unread notifications</p><p className="mt-1 text-2xl font-bold text-slate-950">{unread}</p></div>
+      <button onClick={() => void markRead()} disabled={unread === 0 || busy !== ""} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">{busy === "all" ? "Updating…" : "Mark all as read"}</button>
+    </section>
+    {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      {loading ? <p className="p-10 text-center text-sm text-slate-500">Loading your real notification inbox…</p> :
+       items.length === 0 ? <div className="p-12 text-center"><p className="font-semibold text-slate-800">No notifications yet</p><p className="mt-1 text-sm text-slate-500">Release workflow events will appear here when they happen.</p></div> :
+       <div className="divide-y divide-slate-100">{items.map(item => <article key={item.id} className={`flex flex-wrap items-start gap-4 p-5 ${item.read_at ? "" : "bg-blue-50/50"}`}>
+         <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${item.severity === "warning" || item.severity === "critical" ? "bg-amber-500" : item.severity === "success" ? "bg-emerald-500" : "bg-blue-500"}`} />
+         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>{!item.read_at && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">NEW</span>}</div>
+           {item.message && <p className="mt-1 text-sm text-slate-600">{item.message}</p>}
+           <time className="mt-2 block text-xs text-slate-400">{new Date(item.created_at).toLocaleString()}</time>
+           {item.action_url && <Link className="mt-2 inline-block text-xs font-semibold text-blue-700 hover:underline" href={item.action_url}>Open workflow →</Link>}
+         </div>
+         {!item.read_at && <button onClick={() => void markRead(item.id)} disabled={busy !== ""} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40">{busy === item.id ? "Saving…" : "Mark read"}</button>}
+       </article>)}</div>}
+    </section>
+  </main></AppShell>;
 }
