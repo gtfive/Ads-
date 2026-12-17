@@ -21,6 +21,7 @@ const productNavigation = [
   { label: "Ads Management", href: "/ads" },
   { label: "AI Tools", href: "/ai-studio" },
   { label: "Data Analytics", href: "/analytics" },
+  { label: "Services", href: "/services" },
   { label: "Campaigns", href: "/campaigns" },
   { label: "Ad accounts", href: "/accounts" },
   { label: "Reports", href: "/reports" },
