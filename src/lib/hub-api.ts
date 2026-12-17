@@ -65,7 +65,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
     const bucket = "mission-agni-media";
-    const columns = "id,storage_path,original_name,mime_type,size_bytes,alt_text,caption,status,uploaded_by,created_at,updated_at";
+    const columns = "id,storage_path,original_name,mime_type,size_bytes,category,alt_text,caption,status,uploaded_by,created_at,updated_at";
     const assetId = path[2];
     if (assetId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId)) {
       return NextResponse.json({ error: "INVALID_ASSET_ID", message: "The media asset identifier is invalid." }, { status: 400 });
@@ -112,7 +112,18 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       if (!extension) return NextResponse.json({ error: "UNSUPPORTED_FILE_TYPE", message: "Only JPEG, PNG, WebP, AVIF and GIF images are allowed." }, { status: 415 });
       const altText = String(form.get("altText") || "").trim();
       const caption = String(form.get("caption") || "").trim();
-      if (altText.length > 250 || caption.length > 500) return NextResponse.json({ error: "INVALID_METADATA", message: "Alt text or caption is too long." }, { status: 400 });
+      const category = String(form.get("category") || "General");
+      const categories = ["General", "Website logo", "Homepage banner", "Product thumbnail", "Service illustration", "Festival campaign", "Social media"];
+      if (!categories.includes(category) || altText.length > 250 || caption.length > 500) return NextResponse.json({ error: "INVALID_METADATA", message: "Choose a valid category and keep alt text/caption within the limits." }, { status: 400 });
+      const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      const starts = (...bytes: number[]) => bytes.every((byte, index) => header[index] === byte);
+      const validSignature =
+        (file.type === "image/jpeg" && starts(0xff, 0xd8, 0xff)) ||
+        (file.type === "image/png" && starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) ||
+        (file.type === "image/webp" && starts(0x52, 0x49, 0x46, 0x46) && header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50) ||
+        (file.type === "image/gif" && ((starts(0x47, 0x49, 0x46, 0x38, 0x37, 0x61)) || starts(0x47, 0x49, 0x46, 0x38, 0x39, 0x61))) ||
+        (file.type === "image/avif" && header[4] === 0x66 && header[5] === 0x74 && header[6] === 0x79 && header[7] === 0x70 && header[8] === 0x61 && header[9] === 0x76 && header[10] === 0x69 && header[11] === 0x66);
+      if (!validSignature) return NextResponse.json({ error: "INVALID_IMAGE_CONTENT", message: "The file content does not match its image format." }, { status: 415 });
       const originalName = file.name.replace(/[\\\\/]/g, "_").replace(/[\\u0000-\\u001f]/g, "").slice(0, 255) || `upload.${extension}`;
       const storagePath = `owner/${user.id}/${crypto.randomUUID()}.${extension}`;
       const upload = await fetch(`${config.url}/storage/v1/object/${bucket}/${storagePath.split("/").map(encodeURIComponent).join("/")}`, {
@@ -127,7 +138,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       const insert = await fetch(`${config.url}/rest/v1/hub_media_assets?select=${columns}`, {
         method: "POST", cache: "no-store",
         headers: { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
-        body: JSON.stringify({ storage_path: storagePath, original_name: originalName, mime_type: file.type, size_bytes: file.size, alt_text: altText, caption, uploaded_by: user.id, updated_by: user.id }),
+        body: JSON.stringify({ storage_path: storagePath, original_name: originalName, mime_type: file.type, size_bytes: file.size, category, alt_text: altText, caption, uploaded_by: user.id, updated_by: user.id }),
       });
       const savedPayload = await json(insert);
       if (!insert.ok || !Array.isArray(savedPayload) || !savedPayload[0]) {
@@ -155,6 +166,11 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
       if (input.caption !== undefined) {
         if (typeof input.caption !== "string" || input.caption.length > 500) return NextResponse.json({ error: "INVALID_CAPTION", message: "Caption must be 500 characters or fewer." }, { status: 400 });
         record.caption = input.caption.trim();
+      }
+      if (input.category !== undefined) {
+        const categories = ["General", "Website logo", "Homepage banner", "Product thumbnail", "Service illustration", "Festival campaign", "Social media"];
+        if (typeof input.category !== "string" || !categories.includes(input.category)) return NextResponse.json({ error: "INVALID_CATEGORY", message: "Choose a valid media category." }, { status: 400 });
+        record.category = input.category;
       }
       if (input.status !== undefined) {
         if (!["draft", "published", "archived"].includes(String(input.status))) return NextResponse.json({ error: "INVALID_STATUS", message: "Choose Draft, Published or Archived." }, { status: 400 });
