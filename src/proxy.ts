@@ -14,7 +14,7 @@ const PRIVATE_PAGE_PATHS = [
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const isAuthApi = PUBLIC_AUTH_API.includes(pathname);
+  const isAuthApi = PUBLIC_AUTH_API.includes(pathname) || pathname.startsWith("/api/v1/auth/");
   const isApiWrite = pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method) && !isAuthApi;
   const isPrivatePage = PRIVATE_PAGE_PATHS.some((path) => pathname === path || pathname.startsWith(path + "/"));
 
