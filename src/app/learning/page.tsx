@@ -150,7 +150,7 @@ export default function LearningPage() {
     <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link href="/" className="text-sm font-bold tracking-wide">MISSION SKY <span className="text-blue-600">/</span> LEARNING</Link>
+          <Link href="/" className="text-sm font-bold tracking-wide">MISSION AGNI <span className="text-blue-600">/</span> LEARNING</Link>
           <div className="flex items-center gap-3"><Link href="/learning/resources" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800">Browse resources →</Link><Link href="/" className="text-sm font-semibold text-slate-500 hover:text-slate-900">← Global portal</Link></div>
         </div>
       </header>
@@ -169,7 +169,7 @@ export default function LearningPage() {
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2000&q=90')" }} />
           <div className="absolute inset-0 bg-gradient-to-r from-[#06172f]/95 via-[#06172f]/75 to-[#06172f]/15" />
           <div className="relative flex min-h-[260px] items-center px-6 py-9 text-white sm:min-h-[300px] sm:px-10">
-            <div className="max-w-2xl"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-200">MISSION SKY · LEARNING DISCOVERY</p><h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Explore Our Learning Paths</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">Choose from curated learning paths designed to help you build in-demand skills and achieve your goals.</p>
+            <div className="max-w-2xl"><p className="text-[10px] font-extrabold tracking-[.2em] text-sky-200">MISSION AGNI · LEARNING DISCOVERY</p><h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">Explore Our Learning Paths</h2><p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">Choose from curated learning paths designed to help you build in-demand skills and achieve your goals.</p>
             </div>
           </div>
           <span className="absolute bottom-5 right-6 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold text-white backdrop-blur">{catalogue.length} learning paths</span>
@@ -220,7 +220,7 @@ export default function LearningPage() {
           {selectedTrack && <section className="mt-6 rounded-2xl border border-blue-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold tracking-[.16em] text-blue-700">{catalogueMode === "live" ? "PUBLISHED LEARNING PATH" : "SAMPLE LEARNING PATH"}</p><h3 className="mt-2 text-2xl font-semibold">{selectedTrack.name}</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{selectedTrack.outcome}</p></div><div className="flex gap-2"><Link href={`/learning/${selectedTrack.slug || selectedTrack.id}`} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open learning path →</Link><button type="button" onClick={() => setSelectedId(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Close</button></div></div>
             {catalogueMode === "live" ? <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-sm font-semibold text-slate-800">Published content</p><p className="mt-1 text-sm text-slate-600">{selectedTrack.lessonCount ?? 0} published lessons · {selectedTrack.duration}</p><p className="mt-2 text-xs leading-5 text-slate-500">Open this path to view its actual modules, lessons and learning resources. Your enrolment and progress are saved to your account.</p></div> : <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{selectedTrack.stages.map((stage, index) => <div key={stage} className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-800">{String(index + 1).padStart(2, "0")}</span><p className="pt-1 text-sm font-medium text-slate-700">{stage}</p></div>)}</div>}
-            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "This path is loaded from the Mission Sky catalogue. Open it to review published modules and lessons." : "This is sample catalogue content for preview only. It is not yet published learning material."}</p>
+            <p className="mt-5 rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-800">{catalogueMode === "live" ? "This path is loaded from the Mission Agni catalogue. Open it to review published modules and lessons." : "This is sample catalogue content for preview only. It is not yet published learning material."}</p>
           </section>}
         </section>
 
