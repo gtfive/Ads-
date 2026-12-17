@@ -35,9 +35,9 @@ async function currentUser(baseUrl: string, key: string, token: string) {
 }
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media"].includes(path[1] || "") || path.length > 3) return null;
+  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
-  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" ? ["GET", "POST", "PATCH", "DELETE"] : ["GET", "POST"];
+  const allowed = action === "services" ? ["GET"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : ["GET", "POST"];
   if (!allowed.includes(request.method)) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This Hub API method is not supported." }, { status: 405 });
   }
@@ -54,6 +54,49 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     return NextResponse.json({ services: payload });
   }
 
+
+  if (action === "releases") {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage content releases." }, { status: 401 });
+    const user = await currentUser(config.url, config.key, token);
+    if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
+    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
+    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    const releaseId = path[2];
+    if (releaseId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(releaseId)) return NextResponse.json({ error: "INVALID_RELEASE_ID", message: "The release identifier is invalid." }, { status: 400 });
+    const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    if (request.method === "GET") {
+      const query = releaseId
+        ? `id=eq.${releaseId}&select=id,content_type,content_id,version_number,status,snapshot,change_summary,created_by,reviewed_by,published_by,created_at,updated_at,reviewed_at,published_at,hub_content_release_events(id,action,from_status,to_status,actor_id,comment,created_at)&limit=1`
+        : "select=id,content_type,content_id,version_number,status,change_summary,created_by,reviewed_by,published_by,created_at,updated_at,reviewed_at,published_at,hub_content_release_events(id,action,from_status,to_status,actor_id,comment,created_at)&order=updated_at.desc&limit=100";
+      const upstream = await fetch(`${config.url}/rest/v1/hub_content_releases?${query}`, { cache: "no-store", headers });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "RELEASES_LOAD_FAILED", message: "Content release history could not be loaded." }, { status: 502 });
+      return NextResponse.json(releaseId ? { release: Array.isArray(payload) ? payload[0] ?? null : null } : { releases: payload });
+    }
+    let input: Record<string, unknown>;
+    try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Check the release request details." }, { status: 400 }); }
+    let rpc: string;
+    let body: Record<string, unknown>;
+    if (request.method === "POST") {
+      if (input.action !== "create" || !["catalogue", "media"].includes(String(input.contentType)) || typeof input.contentId !== "string") return NextResponse.json({ error: "INVALID_RELEASE_REQUEST", message: "Choose a real catalogue item or media asset to create a release." }, { status: 400 });
+      rpc = "hub_create_content_release";
+      body = { p_content_type: input.contentType, p_content_id: input.contentId, p_change_summary: typeof input.changeSummary === "string" ? input.changeSummary : "" };
+    } else if (request.method === "PATCH" && releaseId) {
+      if (input.action === "update") {
+        if (!input.snapshot || typeof input.snapshot !== "object" || Array.isArray(input.snapshot)) return NextResponse.json({ error: "INVALID_SNAPSHOT", message: "A valid content snapshot is required." }, { status: 400 });
+        rpc = "hub_update_content_release";
+        body = { p_release_id: releaseId, p_snapshot: input.snapshot, p_change_summary: typeof input.changeSummary === "string" ? input.changeSummary : "" };
+      } else if (["submit_for_review", "approve", "reject", "publish", "archive"].includes(String(input.action))) {
+        rpc = "hub_transition_content_release";
+        body = { p_release_id: releaseId, p_action: input.action, p_comment: typeof input.comment === "string" ? input.comment : "" };
+      } else return NextResponse.json({ error: "INVALID_RELEASE_ACTION", message: "This release action is not supported." }, { status: 400 });
+    } else return NextResponse.json({ error: "RELEASE_ID_REQUIRED", message: "Choose a release before changing its state." }, { status: 400 });
+    const upstream = await fetch(`${config.url}/rest/v1/rpc/${rpc}`, { method: "POST", cache: "no-store", headers, body: JSON.stringify(body) });
+    const payload = await json(upstream);
+    if (!upstream.ok) return NextResponse.json({ error: "RELEASE_ACTION_FAILED", message: typeof payload.message === "string" ? payload.message.slice(0, 220) : "The release action was rejected by server-side workflow rules." }, { status: upstream.status === 401 || upstream.status === 403 ? upstream.status : upstream.status === 404 ? 404 : 409 });
+    return NextResponse.json({ release: payload });
+  }
 
   if (action === "media") {
     const supabaseUrl = config.url;
