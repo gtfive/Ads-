@@ -50,11 +50,11 @@ const statusLabel: Record<HubService["status"], string> = {
   maintenance: "Maintenance",
 };
 
-function Brand() {
+function Brand({ light = false }: { light?: boolean }) {
   return (
     <Link href="/" aria-label="Mission Agni home" className="inline-flex items-center gap-3">
       <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700 text-xl font-black text-white shadow-lg shadow-sky-950/30">✦</span>
-      <span className="leading-tight"><span className="block text-[15px] font-extrabold tracking-[-.04em] text-slate-950">MISSION AGNI</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
+      <span className="leading-tight"><span className="block text-[15px] font-extrabold tracking-[-.04em] ${light ? "text-white" : "text-slate-950"}">MISSION AGNI</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
     </Link>
   );
 }
@@ -152,7 +152,7 @@ export default function Home() {
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[.08] px-4 py-2 text-[10px] font-bold tracking-[.2em] text-sky-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> A CONNECTED DIGITAL ECOSYSTEM</div>
             <h1 className="mt-8 text-[clamp(3rem,6.4vw,5.8rem)] font-semibold leading-[.99] tracking-[-.065em]">One platform.<br /><span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-blue-300 bg-clip-text text-transparent">Every possibility.</span></h1>
             <p className="mt-7 max-w-[560px] text-[15px] leading-8 text-slate-300 sm:text-base">Discover business solutions, campaign tools, AI experiences and learning resources—connected in one place to help you move from idea to action.</p>
-            <div className="mt-9 flex flex-wrap gap-3"><Link href="/hub" className="group inline-flex items-center rounded-full bg-sky-400 px-7 py-4 text-[12px] font-extrabold text-slate-950 shadow-xl shadow-sky-950/30 transition hover:-translate-y-0.5 hover:bg-sky-300">Explore all services <Arrow /></Link><Link href="/learning" className="group inline-flex items-center rounded-full border border-white/20 bg-white/[.06] px-7 py-4 text-[12px] font-bold text-white backdrop-blur transition hover:bg-white/10">Get your future ready <Arrow /></Link></div>
+            <div className="mt-9 flex flex-wrap gap-3"><Link href="/hub" className="group inline-flex items-center rounded-full bg-sky-400 px-7 py-4 text-[12px] font-extrabold text-slate-950 shadow-xl shadow-sky-950/30 transition hover:-translate-y-0.5 hover:bg-sky-300">Explore all services <Arrow /></Link><Link href="/hub" className="group inline-flex items-center rounded-full border border-white/20 bg-white/[.06] px-7 py-4 text-[12px] font-bold text-white backdrop-blur transition hover:bg-white/10">Get your future ready <Arrow /></Link></div>
             <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-[10px] font-semibold tracking-wide text-slate-400"><span>01 / BUSINESS</span><span>02 / TECHNOLOGY</span><span>03 / LEARNING</span></div>
           </div>
           <div className="relative hidden min-h-[430px] lg:block">
@@ -214,7 +214,7 @@ export default function Home() {
 
       <footer className="bg-[#06152a] text-white">
         <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr] lg:px-12">
-          <div><Brand /><p className="mt-5 max-w-xs text-xs leading-6 text-slate-400">A connected digital ecosystem for business, technology and learning.</p></div>
+          <div><Brand light /><p className="mt-5 max-w-xs text-xs leading-6 text-slate-400">A connected digital ecosystem for business, technology and learning.</p></div>
           <div><h2 className="text-[10px] font-extrabold tracking-[.18em] text-slate-300">EXPLORE</h2><div className="mt-4 grid grid-cols-2 gap-3 text-xs text-slate-400"><Link href="/hub" className="hover:text-white">All Services</Link><Link href="/campaigns" className="hover:text-white">Ads</Link><Link href="/products" className="hover:text-white">Products</Link><Link href="/analytics" className="hover:text-white">Analytics</Link><Link href="/learning" className="hover:text-white">Learning</Link><Link href="/ai-assistant" className="hover:text-white">AI Assistant</Link></div></div>
           <div><h2 className="text-[10px] font-extrabold tracking-[.18em] text-slate-300">ACCOUNT & SUPPORT</h2><div className="mt-4 grid gap-3 text-xs text-slate-400"><Link href="/sign-in" className="hover:text-white">Log in</Link><Link href="/sign-up" className="hover:text-white">Create account</Link><Link href="/support" className="hover:text-white">Help & Support</Link></div></div>
         </div>
