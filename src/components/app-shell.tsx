@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 type AppShellProps = {
   active:
     | "overview"
+    | "operations"
     | "campaigns"
     | "accounts"
     | "analytics"
@@ -17,17 +18,14 @@ type AppShellProps = {
 };
 
 const productNavigation = [
-  { label: "Portal", href: "/" },
-  { label: "Learning", href: "/learning" },
-  { label: "Ads", href: "/ads" },
-  { label: "AI Studio", href: "/ai-studio" },
-  { label: "AI Assistant", href: "/ai-assistant" },
-  { label: "Integrations", href: "/integrations" },
-  { label: "Marketplace", href: "/marketplace" },
-  { label: "Business", href: "/business-solutions" },
-  { label: "Developers", href: "/developers" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Support", href: "/support" },
+  { label: "Ads Management", href: "/ads" },
+  { label: "AI Tools", href: "/ai-studio" },
+  { label: "Data Analytics", href: "/analytics" },
+  { label: "Campaigns", href: "/campaigns" },
+  { label: "Ad accounts", href: "/accounts" },
+  { label: "Reports", href: "/reports" },
+  { label: "Operations", href: "/operations" },
+  { label: "In Development · Learning Discovery", href: "/learning" },
 ] as const;
 
 const navigation = [
@@ -36,6 +34,7 @@ const navigation = [
   { label: "Ad accounts", href: "/accounts", key: "accounts" },
   { label: "Analytics", href: "/analytics", key: "analytics" },
   { label: "Reports", href: "/reports", key: "reports" },
+  { label: "Operations", href: "/operations", key: "operations" },
   { label: "Team", href: "/organization", key: "organization" },
   { label: "Notifications", href: "/notifications", key: "notifications" },
 ] as const;
@@ -149,6 +148,7 @@ export function AppShell({ active, children }: AppShellProps) {
                   accounts: "Ad accounts",
                   analytics: "Analytics",
                   reports: "Reports",
+                  operations: "Operations",
                   organization: "Team",
                   notifications: "Notifications",
                   profile: "Profile",
