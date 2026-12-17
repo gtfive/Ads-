@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authRequest, setSessionCookies, type AuthSession } from "@/lib/auth/supabase";
+import { authRequest, safeNextPath, setSessionCookies, type AuthSession } from "@/lib/auth/supabase";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,7 +12,10 @@ export async function POST(request: NextRequest) {
     if (password.length < 12 || password.length > 128) return NextResponse.json({ message: "Use a password between 12 and 128 characters." }, { status: 400 });
 
     const origin = new URL(request.url).origin;
-    const redirectTo = encodeURIComponent(origin + "/auth/callback?next=%2F");
+    const next = safeNextPath(typeof body.next === "string" ? body.next : "/", "/");
+    const callback = new URL("/auth/callback", origin);
+    callback.searchParams.set("next", next);
+    const redirectTo = encodeURIComponent(callback.toString());
     const response = await authRequest("signup?redirect_to=" + redirectTo, {
       email, password, data: { full_name: fullName },
     });
