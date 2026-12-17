@@ -27,7 +27,7 @@ returns boolean
 language sql stable
 set search_path = public, auth, pg_temp
 as $$
-  select coalesce(auth.jwt()->'app_metadata'->>'platform_role', '') in ('owner','manager');
+  select coalesce(auth.jwt()->'app_metadata'->>'role', '') in ('owner','manager');
 $$;
 
 alter table public.hub_catalogue_items enable row level security;
