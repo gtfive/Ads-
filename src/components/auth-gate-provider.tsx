@@ -59,9 +59,24 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => { sessionReady = true; });
 
+    const onSubmit = (event: SubmitEvent) => {
+      if (!sessionReady || authenticated || isAuthRoute()) return;
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const submitter = event.submitter;
+      const label = submitter instanceof HTMLElement ? (submitter.innerText || submitter.getAttribute("aria-label") || "").trim() : "";
+      if (!ACTION_LABEL.test(label)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      sendToSignup();
+    };
+
     document.addEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
     return () => {
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
       window.fetch = originalFetch;
     };
   }, []);
