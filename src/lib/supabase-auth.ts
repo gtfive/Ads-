@@ -6,6 +6,19 @@ const COOKIE_BASE = { httpOnly: true, secure: process.env.NODE_ENV === "producti
 const MAX_BODY_BYTES = 64 * 1024;
 
 type AuthPath = "register" | "login" | "logout" | "me" | "session" | "verify";
+type JsonRecord = Record<string, unknown>;
+type SupabaseSession = { access_token?: string; refresh_token?: string; expires_in?: number; user?: unknown };
+
+function asSession(value: unknown): SupabaseSession | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as JsonRecord;
+  return {
+    access_token: typeof record.access_token === "string" ? record.access_token : undefined,
+    refresh_token: typeof record.refresh_token === "string" ? record.refresh_token : undefined,
+    expires_in: typeof record.expires_in === "number" ? record.expires_in : undefined,
+    user: record.user,
+  };
+}
 
 function config() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -20,7 +33,7 @@ function config() {
   }
 }
 
-function setSessionCookies(response: NextResponse, session: { access_token?: string; refresh_token?: string; expires_in?: number }) {
+function setSessionCookies(response: NextResponse, session: SupabaseSession) {
   if (session.access_token) {
     response.cookies.set(ACCESS_COOKIE, session.access_token, { ...COOKIE_BASE, maxAge: Math.max(60, session.expires_in ?? 3600) });
   }
@@ -34,11 +47,11 @@ function clearSessionCookies(response: NextResponse) {
   response.cookies.set(REFRESH_COOKIE, "", { ...COOKIE_BASE, maxAge: 0 });
 }
 
-async function readJson(response: Response) {
-  return response.json().catch(() => ({})) as Promise<Record<string, any>>;
+async function readJson(response: Response): Promise<JsonRecord> {
+  return response.json().catch(() => ({})) as Promise<JsonRecord>;
 }
 
-function errorMessage(payload: Record<string, any>, fallback: string) {
+function errorMessage(payload: JsonRecord, fallback: string) {
   const raw = payload.msg || payload.message || payload.error_description || payload.error;
   if (typeof raw !== "string") return fallback;
   const normalized = raw.toLowerCase();
@@ -75,7 +88,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   if (action === "register" || action === "login") {
     const length = Number(request.headers.get("content-length") || 0);
     if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
-    let input: Record<string, any>;
+    let input: JsonRecord;
     try {
       input = await request.json();
     } catch {
@@ -102,7 +115,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       });
       const payload = await readJson(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "SIGNUP_FAILED", message: errorMessage(payload, "We couldn't create your account. Please try again.") }, { status: upstream.status });
-      const session = payload.access_token ? payload : payload.session;
+      const session = asSession(payload.access_token ? payload : payload.session);
       const response = NextResponse.json({
         user: payload.user || null,
         verificationRequired: !session?.access_token,
@@ -120,7 +133,8 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
     const payload = await readJson(upstream);
     if (!upstream.ok) return NextResponse.json({ error: "LOGIN_FAILED", message: errorMessage(payload, "Sign-in failed. Check your details and try again.") }, { status: upstream.status });
     const response = NextResponse.json({ user: payload.user || null });
-    setSessionCookies(response, payload);
+    const session = asSession(payload);
+    if (session) setSessionCookies(response, session);
     return response;
   }
 
@@ -132,7 +146,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       return NextResponse.json({ error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." }, { status: 400 });
     }
 
-    let session: Record<string, any> | null = null;
+    let session: SupabaseSession | null = null;
     if (action === "verify") {
       const tokenHash = typeof input.token_hash === "string" ? input.token_hash : "";
       const type = typeof input.type === "string" ? input.type : "";
@@ -145,10 +159,11 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
         signal: request.signal,
       });
       const verifiedPayload = await readJson(verification);
-      if (!verification.ok || !verifiedPayload.access_token || !verifiedPayload.refresh_token) {
+      const verifiedSession = asSession(verifiedPayload);
+      if (!verification.ok || !verifiedSession?.access_token || !verifiedSession.refresh_token) {
         return NextResponse.json({ error: "VERIFICATION_FAILED", message: errorMessage(verifiedPayload, "The verification link is invalid or expired. Please request a new one.") }, { status: 400 });
       }
-      session = verifiedPayload;
+      session = verifiedSession;
     } else {
       const suppliedAccessToken = typeof input.access_token === "string" ? input.access_token : "";
       const suppliedRefreshToken = typeof input.refresh_token === "string" ? input.refresh_token : "";
@@ -197,8 +212,8 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       body: JSON.stringify({ refresh_token: refreshToken }),
       signal: request.signal,
     });
-    const refreshPayload = await readJson(refreshResponse);
-    if (!refreshResponse.ok || !refreshPayload.access_token) return false;
+    const refreshPayload = asSession(await readJson(refreshResponse));
+    if (!refreshResponse.ok || !refreshPayload?.access_token) return false;
     refreshed = refreshPayload;
     token = refreshPayload.access_token;
     return true;
