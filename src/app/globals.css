@@ -172,3 +172,46 @@ td {
     min-height: 2.5rem;
   }
 }
+
+
+/* Mission Agni Frontend 2.0: responsive navigation modes */
+.mission-global-content { min-width: 0; }
+.mission-desktop-sidebar { display: none; }
+.mission-mobile-bottom { position: fixed; z-index: 70; inset-inline: 0; bottom: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e8f0; background: rgb(255 255 255 / 96%); backdrop-filter: blur(18px); box-shadow: 0 -8px 30px rgb(15 23 42 / 8%); }
+.mission-mobile-link { display:flex; min-width:0; min-height:54px; flex-direction:column; align-items:center; justify-content:center; gap:4px; border-radius:12px; color:#64748b; font-size:10px; font-weight:700; text-decoration:none; }
+.mission-mobile-icon { display:grid; width:27px; height:25px; place-items:center; }
+.mission-mobile-icon svg { width:22px; height:22px; }
+.mission-mobile-link.is-active { color:#1d4ed8; background:#eff6ff; }
+.mission-mobile-link.is-featured .mission-mobile-icon { color:#2563eb; }
+.mission-mobile-link.is-featured.is-active { background:#dbeafe; color:#1e40af; }
+@media (min-width: 1024px) {
+  body:has(.mission-desktop-sidebar) { background:#f7f9fc; }
+  body:has(.mission-desktop-sidebar) .mission-global-content { padding-left:264px; }
+  .mission-desktop-sidebar { position:fixed; z-index:65; inset:0 auto 0 0; display:flex; width:264px; flex-direction:column; overflow-y:auto; border-right:1px solid #e2e8f0; background:#fff; padding:22px 16px 18px; }
+  .mission-brand { display:flex; align-items:center; gap:11px; padding:2px 8px 24px; color:#0f172a; text-decoration:none; }
+  .mission-brand-mark { display:grid; width:42px; height:42px; place-items:center; border-radius:14px; background:linear-gradient(140deg,#38bdf8,#1d4ed8); color:white; font-size:22px; box-shadow:0 8px 20px rgb(37 99 235 / 22%); }
+  .mission-brand strong { display:block; font-size:13px; font-weight:900; letter-spacing:.12em; }
+  .mission-brand small { display:block; margin-top:4px; color:#94a3b8; font-size:8px; font-weight:800; letter-spacing:.12em; }
+  .mission-sidebar-label { padding:13px 10px 9px; color:#94a3b8; font-size:9px; font-weight:900; letter-spacing:.16em; }
+  .mission-sidebar-links,.mission-secondary-links { display:grid; gap:4px; }
+  .mission-sidebar-link { display:flex; min-height:45px; align-items:center; gap:11px; padding:0 11px; border-radius:11px; color:#475569; font-size:12px; font-weight:700; text-decoration:none; }
+  .mission-sidebar-link:hover,.mission-secondary-link:hover { background:#f8fafc; color:#1d4ed8; }
+  .mission-sidebar-link.is-active { background:#eff6ff; color:#1d4ed8; }
+  .mission-sidebar-link.is-featured { margin:3px 0; border:1px solid #bfdbfe; background:linear-gradient(110deg,#eff6ff,#f8fbff); color:#1e40af; }
+  .mission-nav-icon { display:grid; width:26px; height:26px; place-items:center; }
+  .mission-nav-icon svg { width:20px; height:20px; }
+  .mission-live-dot { width:7px; height:7px; margin-left:auto; border-radius:50%; background:#10b981; box-shadow:0 0 0 4px #d1fae5; }
+  .mission-secondary-label { margin-top:20px; }
+  .mission-secondary-link { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:9px 10px; border-radius:9px; color:#64748b; font-size:11px; font-weight:650; text-decoration:none; }
+  .mission-secondary-link small { flex:none; color:#94a3b8; font-size:8px; font-weight:700; }
+  .mission-sidebar-footer { display:grid; gap:9px; margin-top:auto; padding:18px 8px 0; }
+  .mission-signin-link,.mission-signup-link { display:flex; min-height:40px; align-items:center; justify-content:center; border-radius:10px; font-size:11px; font-weight:800; text-decoration:none; }
+  .mission-signin-link { border:1px solid #e2e8f0; color:#334155; }
+  .mission-signup-link { background:#0f172a; color:white; }
+  .mission-signup-link span { margin-left:8px; color:#7dd3fc; }
+  .mission-sidebar-footer small { padding-top:5px; color:#94a3b8; text-align:center; font-size:9px; }
+  .mission-mobile-bottom { display:none; }
+}
+@media (max-width: 1023px) {
+  body:has(.mission-mobile-bottom) .mission-global-content { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+}
