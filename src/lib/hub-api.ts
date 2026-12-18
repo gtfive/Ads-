@@ -34,6 +34,14 @@ async function currentUser(baseUrl: string, key: string, token: string) {
   return json(response);
 }
 
+function hasPlatformRole(user: Record<string, unknown> | null, allowedRoles: readonly string[]): boolean {
+  if (!user || typeof user !== "object") return false;
+  const metadata = user.app_metadata && typeof user.app_metadata === "object"
+    ? user.app_metadata as Record<string, unknown>
+    : {};
+  return allowedRoles.includes(String(metadata.role || "").toLowerCase());
+}
+
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
   if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit", "notifications", "integrations"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
@@ -55,7 +63,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
     if (action === "integrations") {
-      if (!["owner", "manager"].includes(role)) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+      if (!hasPlatformRole(user, ["owner", "manager"])) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
       const upstream = await fetch(`${config.url}/rest/v1/hub_platform_integrations?select=id,provider_key,provider_name,category,status,capabilities,public_config,last_checked_at,last_error_safe,updated_at&order=category.asc,provider_name.asc`, { cache: "no-store", headers });
       const payload = await json(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "INTEGRATIONS_LOAD_FAILED", message: "Integration registry could not be loaded." }, { status: 502 });
@@ -117,7 +125,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const user = await currentUser(config.url, config.key, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired." }, { status: 401 });
     const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
-    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    if (!hasPlatformRole(user, ["owner", "manager"])) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     const url = new URL(request.url);
     const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
     const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
@@ -178,6 +186,9 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
         return NextResponse.json({ error: "INVALID_RELEASE_REQUEST", message: "Choose a real content item or a saved version to create a release draft." }, { status: 400 });
       }
     } else if (request.method === "PATCH" && releaseId) {
+      if (["approve", "reject", "publish", "archive"].includes(String(input.action)) && !hasPlatformRole(user, ["owner"])) {
+        return NextResponse.json({ error: "OWNER_REQUIRED", message: "Only the platform Owner can approve, reject, publish or archive content." }, { status: 403 });
+      }
       if (input.action === "update") {
         if (!input.snapshot || typeof input.snapshot !== "object" || Array.isArray(input.snapshot)) return NextResponse.json({ error: "INVALID_SNAPSHOT", message: "A valid content snapshot is required." }, { status: 400 });
         rpc = "hub_update_content_release";
@@ -201,7 +212,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     const user = await currentUser(supabaseUrl, supabaseKey, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
     const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
-    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) {
+    if (!hasPlatformRole(user, ["owner", "manager"])) {
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
     const bucket = "MISSION AGNI";
@@ -349,6 +360,9 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
 
     const user = token ? await currentUser(config.url, config.key, token) : null;
     if (!token || typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in with an authorised platform management account." }, { status: 401 });
+    if (!hasPlatformRole(user, ["owner", "manager"])) {
+      return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    }
 
     if (request.method === "DELETE") {
       return NextResponse.json({ error: "RELEASE_WORKFLOW_REQUIRED", message: "Permanent deletion is disabled to preserve version history. Use the approved release workflow to archive content." }, { status: 409 });
