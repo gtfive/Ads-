@@ -53,7 +53,7 @@ export function MissionNavigation() {
         <nav className="mission-sidebar-links">
           {items.map((item) => (
             <Link key={item.label} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={`mission-sidebar-link ${active(item.href) ? "is-active" : ""} ${item.label === "Ads & Campaigns" ? "is-featured" : ""}`}>
-              <span className="mission-nav-icon"><Icon name={item.icon}/></span><span>{item.label}</span>{item.featured && <span className="mission-live-dot"/>}
+              <span className="mission-nav-icon"><Icon name={item.icon}/></span><span>{item.label}</span>{item.label === "Ads & Campaigns" && <span className="mission-live-dot"/>}
             </Link>
           ))}
         </nav>
