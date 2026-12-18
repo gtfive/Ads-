@@ -50,11 +50,11 @@ const statusLabel: Record<HubService["status"], string> = {
   maintenance: "Maintenance",
 };
 
-function Brand({ light = false }: { light?: boolean }) {
+function Brand({ light = false, name = "MISSION AGNI" }: { light?: boolean; name?: string }) {
   return (
     <Link href="/" aria-label="Mission Agni home" className="inline-flex items-center gap-3">
       <span className="grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-cyan-300 via-sky-500 to-blue-700 text-xl font-black text-white shadow-lg shadow-sky-950/30">✦</span>
-      <span className="leading-tight"><span className={"block text-[15px] font-extrabold tracking-[-.04em] " + (light ? "text-white" : "text-slate-950")}>MISSION AGNI</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
+      <span className="leading-tight"><span className={"block text-[15px] font-extrabold tracking-[-.04em] " + (light ? "text-white" : "text-slate-950")}>{name.toUpperCase()}</span><span className="mt-0.5 block text-[9px] font-semibold tracking-[.2em] text-slate-500">LEARN · BUILD · GROW</span></span>
     </Link>
   );
 }
@@ -69,6 +69,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [catalogueMode, setCatalogueMode] = useState<"loading" | "live" | "sample">("loading");
+  const [siteConfig, setSiteConfig] = useState<{ siteTitle?: string; banner?: string; siteDescription?: string; ctaText?: string; publicLinks?: { id: string; label: string; href: string; visible: boolean }[] } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -107,25 +108,36 @@ export default function Home() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/hub/website-settings", { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("Published website settings unavailable");
+        return payload.published;
+      })
+      .then((config) => { if (active && config && typeof config === "object") setSiteConfig(config); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   const visibleServices = useMemo(() => services.filter((service) =>
     (service.title + " " + service.description + " " + service.category).toLowerCase().includes(search.trim().toLowerCase())
   ), [services, search]);
 
-  const navItems = [
-    ["Business", "/business-solutions"],
-    ["Ads", "/campaigns"],
-    ["AI Tools", "/ai-studio"],
-    ["Products", "/products"],
-    ["Analytics", "/analytics"],
-    ["Learning", "/learning"],
-    ["Support", "/support"],
+  const defaultNavItems: [string, string][] = [
+    ["Business", "/business-solutions"], ["Ads", "/campaigns"], ["AI Tools", "/ai-studio"],
+    ["Products", "/products"], ["Analytics", "/analytics"], ["Learning", "/learning"], ["Support", "/support"],
   ];
+  const navItems: [string, string][] = siteConfig?.publicLinks
+    ? siteConfig.publicLinks.filter((item) => item.visible).map((item) => [item.label, item.href])
+    : defaultNavItems;
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f9fc] text-slate-900">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-2xl">
         <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-5 px-5 sm:px-8 lg:px-12">
-          <Brand />
+          <Brand name={siteConfig?.siteTitle || "MISSION AGNI"} />
           <nav aria-label="Main navigation" className="hidden items-center gap-6 xl:flex">
             {navItems.map(([label, href]) => <Link key={label} href={href} className="text-[12px] font-semibold text-slate-600 transition hover:text-blue-700">{label}</Link>)}
           </nav>
@@ -150,9 +162,9 @@ export default function Home() {
         <div className="mx-auto grid min-h-[570px] max-w-[1440px] items-center gap-12 px-5 py-20 sm:px-8 lg:min-h-[650px] lg:grid-cols-[1.08fr_.92fr] lg:px-12">
           <div className="max-w-[690px]">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[.08] px-4 py-2 text-[10px] font-bold tracking-[.2em] text-sky-200"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> A CONNECTED DIGITAL ECOSYSTEM</div>
-            <h1 className="mt-8 text-[clamp(3rem,6.4vw,5.8rem)] font-semibold leading-[.99] tracking-[-.065em]">One platform.<br /><span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-blue-300 bg-clip-text text-transparent">Every possibility.</span></h1>
-            <p className="mt-7 max-w-[560px] text-[15px] leading-8 text-slate-300 sm:text-base">Discover business solutions, campaign tools, AI experiences and learning resources—connected in one place to help you move from idea to action.</p>
-            <div className="mt-9 flex flex-wrap gap-3"><Link href="/hub" className="group inline-flex items-center rounded-full bg-sky-400 px-7 py-4 text-[12px] font-extrabold text-slate-950 shadow-xl shadow-sky-950/30 transition hover:-translate-y-0.5 hover:bg-sky-300">Explore all services <Arrow /></Link><Link href="/hub" className="group inline-flex items-center rounded-full border border-white/20 bg-white/[.06] px-7 py-4 text-[12px] font-bold text-white backdrop-blur transition hover:bg-white/10">Get your future ready <Arrow /></Link></div>
+            <h1 className="mt-8 text-[clamp(3rem,6.4vw,5.8rem)] font-semibold leading-[.99] tracking-[-.065em]">{siteConfig?.banner || "One platform. Every possibility."}</h1>
+            <p className="mt-7 max-w-[560px] text-[15px] leading-8 text-slate-300 sm:text-base">{siteConfig?.siteDescription || "Discover business solutions, campaign tools, AI experiences and learning resources—connected in one place to help you move from idea to action."}</p>
+            <div className="mt-9 flex flex-wrap gap-3"><Link href="/hub" className="group inline-flex items-center rounded-full bg-sky-400 px-7 py-4 text-[12px] font-extrabold text-slate-950 shadow-xl shadow-sky-950/30 transition hover:-translate-y-0.5 hover:bg-sky-300">{siteConfig?.ctaText || "Explore all services"} <Arrow /></Link><Link href="/hub" className="group inline-flex items-center rounded-full border border-white/20 bg-white/[.06] px-7 py-4 text-[12px] font-bold text-white backdrop-blur transition hover:bg-white/10">Get your future ready <Arrow /></Link></div>
             <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-[10px] font-semibold tracking-wide text-slate-400"><span>01 / BUSINESS</span><span>02 / TECHNOLOGY</span><span>03 / LEARNING</span></div>
           </div>
           <div className="relative hidden min-h-[430px] lg:block">
