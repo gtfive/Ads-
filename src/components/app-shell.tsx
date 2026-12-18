@@ -172,8 +172,16 @@ export function AppShell({ active, children }: AppShellProps) {
             })}
           </nav>
         </header>
-        <div className="mx-auto max-w-[1480px] px-4 py-7 sm:px-7 sm:py-9 lg:px-9">{children}</div>
+        <div className="mx-auto max-w-[1480px] px-4 py-7 pb-24 sm:px-7 sm:py-9 lg:px-9 lg:pb-9">{children}</div>
       </div>
+      <nav aria-label="Mobile workspace navigation" className="app-mobile-bottom lg:hidden">
+        {navigation.slice(0, 4).map((item) => (
+          <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined} className={`app-mobile-link ${active === item.key ? "is-active" : ""}`}>
+            <NavIcon name={item.key} /><span>{item.label === "Intelligence" ? "Insights" : item.label === "Data sources" ? "Sources" : item.label}</span>
+          </Link>
+        ))}
+        <Link href="/profile" aria-current={active === "profile" ? "page" : undefined} className={`app-mobile-link ${active === "profile" ? "is-active" : ""}`}><span className="app-profile-icon">◎</span><span>Account</span></Link>
+      </nav>
     </div>
   );
 }
