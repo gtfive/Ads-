@@ -215,3 +215,12 @@ td {
 @media (max-width: 1023px) {
   body:has(.mission-mobile-bottom) .mission-global-content { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Mobile navigation for the signed-in campaign workspace */
+.app-mobile-bottom { position:fixed; z-index:75; inset-inline:0; bottom:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; padding:7px 7px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid #e2e8f0; background:rgb(255 255 255 / 97%); backdrop-filter:blur(18px); box-shadow:0 -8px 28px rgb(15 23 42 / 8%); }
+.app-mobile-link { display:flex; min-width:0; min-height:52px; flex-direction:column; align-items:center; justify-content:center; gap:4px; border-radius:11px; color:#64748b; font-size:9px; font-weight:750; text-decoration:none; }
+.app-mobile-link svg,.app-profile-icon { width:21px; height:21px; }
+.app-mobile-link.is-active { color:#1d4ed8; background:#eff6ff; }
+.app-profile-icon { display:grid; place-items:center; font-size:22px; line-height:1; }
+@media (min-width:1024px) { .app-mobile-bottom { display:none; } }
