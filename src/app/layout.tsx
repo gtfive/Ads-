@@ -6,8 +6,8 @@ import { PwaRegister } from "@/components/pwa-register";
 import { ServiceAccessGate } from "@/components/service-access-gate";
 
 export const metadata: Metadata = {
-  title: "Mission Agni | Global AI Ecosystem",
-  description: "Mission Agni is a unified AI technology ecosystem for business, learning, creative tools and intelligent workflows.",
+  title: "Mission Agni | Ads, Campaigns & Business Growth",
+  description: "Mission Agni helps businesses manage advertising, understand campaign performance and turn interested visitors into customers.",
   applicationName: "Mission Agni",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Mission Agni" },
@@ -18,7 +18,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col"><PwaRegister /><Suspense fallback={<div className="h-12 border-b border-slate-200 bg-white" />}><MissionNavigation /></Suspense>{children}<Suspense fallback={null}><ServiceAccessGate /></Suspense></body>
+      <body className="min-h-full flex flex-col">
+        <PwaRegister />
+        <Suspense fallback={<div className="h-12 border-b border-slate-200 bg-white" />}>
+          <MissionNavigation />
+        </Suspense>
+        <div className="mission-global-content">{children}</div>
+        <Suspense fallback={null}><ServiceAccessGate /></Suspense>
+      </body>
     </html>
   );
 }
