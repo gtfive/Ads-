@@ -62,6 +62,10 @@ export default function OwnerConsolePage() {
   const [published, setPublished] = useState(false);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
   const [notice, setNotice] = useState("");
+  const [backendStatus, setBackendStatus] = useState<"checking" | "connected" | "unavailable">("checking");
+  const [authStatus, setAuthStatus] = useState<"checking" | "signed_in" | "signed_out" | "unavailable">("checking");
+  const [backendCheckedAt, setBackendCheckedAt] = useState<string | null>(null);
+  const [backendError, setBackendError] = useState("");
   const [search, setSearch] = useState("");
   const [globalSearch, setGlobalSearch] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
@@ -223,6 +227,33 @@ export default function OwnerConsolePage() {
 
 
   const active = navigation.find((item) => item.id === section)!;
+
+  useEffect(() => {
+    let active = true;
+    async function checkConnections() {
+      try {
+        const [servicesResponse, authResponse] = await Promise.all([
+          fetch("/api/v1/hub/services", { cache: "no-store", credentials: "same-origin" }),
+          fetch("/api/v1/auth/me", { cache: "no-store", credentials: "same-origin" }),
+        ]);
+        const servicesPayload = await servicesResponse.json().catch(() => ({}));
+        const authPayload = await authResponse.json().catch(() => ({}));
+        if (!active) return;
+        setBackendStatus(servicesResponse.ok && Array.isArray(servicesPayload.services) ? "connected" : "unavailable");
+        setAuthStatus(authResponse.ok && authPayload.user ? "signed_in" : authResponse.status === 401 ? "signed_out" : "unavailable");
+        setBackendError(servicesResponse.ok ? "" : (typeof servicesPayload.message === "string" ? servicesPayload.message : "The service API did not respond successfully."));
+        setBackendCheckedAt(new Date().toISOString());
+      } catch {
+        if (!active) return;
+        setBackendStatus("unavailable");
+        setAuthStatus("unavailable");
+        setBackendError("Mission Agni API could not be reached.");
+        setBackendCheckedAt(new Date().toISOString());
+      }
+    }
+    void checkConnections();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (section !== "catalogue") return;
@@ -523,7 +554,21 @@ export default function OwnerConsolePage() {
           </div>
 
           <div id="owner-console-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-3 sm:p-5 lg:p-7">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"><div className="flex items-start gap-3"><span className="mt-0.5 text-amber-600">ⓘ</span><div><p className="text-xs font-bold text-amber-900">Frontend prototype · Not connected to live data</p><p className="mt-1 text-[11px] leading-5 text-amber-800">Edits on this screen are temporary local previews. No backend, database, authentication or live website content is being changed.</p></div></div><span className="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-bold text-amber-800">SAFE MODE</span></div>
+            <div className={`mb-6 rounded-2xl border px-4 py-3 ${backendStatus === "connected" ? "border-emerald-200 bg-emerald-50" : backendStatus === "checking" ? "border-slate-200 bg-slate-50" : "border-rose-200 bg-rose-50"}`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900">Mission Agni connection status</p>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-700">
+                    Backend API: <strong>{backendStatus === "connected" ? "Connected" : backendStatus === "checking" ? "Checking…" : "Unavailable"}</strong>
+                    {" · "}Account: <strong>{authStatus === "signed_in" ? "Signed in" : authStatus === "signed_out" ? "Not signed in" : authStatus === "checking" ? "Checking…" : "Unavailable"}</strong>
+                    {backendCheckedAt ? ` · Checked ${new Date(backendCheckedAt).toLocaleTimeString()}` : ""}
+                  </p>
+                  {backendError && <p className="mt-1 text-[10px] text-rose-800">{backendError}</p>}
+                </div>
+                <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${backendStatus === "connected" ? "bg-emerald-100 text-emerald-800" : "bg-white text-slate-700"}`}>{backendStatus === "connected" ? "API ONLINE" : backendStatus === "checking" ? "CHECKING" : "API OFFLINE"}</span>
+              </div>
+              <p className="mt-2 text-[10px] leading-5 text-slate-700">Backend routes are present for the service directory, catalogue, private media, publishing workflow, audit log, notifications and integration registry. Website settings/navigation, category management, user invitations, orders, celebrations, support tickets, ad-platform OAuth and full infrastructure telemetry remain preview-only or require provider setup. Owner-only actions remain protected by server-side roles.</p>
+            </div>
 
             {notice && <div role="status" className="mb-5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900">{notice}<button onClick={() => setNotice("")} className="float-right ml-3 font-bold">×</button></div>}
 
@@ -827,9 +872,9 @@ export default function OwnerConsolePage() {
             </div>}
 
             {section === "system" && <div>
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">PLATFORM OPERATIONS</p><h2 className="mt-2 text-xl font-semibold">System health & integrations</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Review platform readiness, service dependencies and integration setup. These indicators are planning placeholders, not live infrastructure telemetry.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">DEMO MONITORING</span></div>
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold text-cyan-700">PLATFORM OPERATIONS</p><h2 className="mt-2 text-xl font-semibold">System health & integrations</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">API connectivity is checked when the Owner Console loads. Detailed uptime, error-rate, database performance and provider health telemetry are still pending.</p></div><span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-bold text-amber-800">DEMO MONITORING</span></div>
               <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Platform status" value="Not monitored" hint="Live health endpoint not connected" /><Metric label="Backend services" value="Protected" hint="No backend changes made" /><Metric label="Integrations" value={String(platformAccounts.length)} hint="Provider setup options listed" /><Metric label="Open readiness items" value="06" hint="Developer verification required" /></div>
-              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Service dependency map</h3><p className="mt-1 text-[10px] text-slate-500">Frontend overview only — no health checks or network requests are run.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">STATIC STATUS</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[{name:"Public website",detail:"Mission Agni frontend",state:"Preview only"},{name:"Owner Console",detail:"Admin frontend modules",state:"Preview only"},{name:"Authentication",detail:"Owner and user identity",state:"Not verified"},{name:"Database",detail:"Persistent content and user data",state:"Protected / unchanged"},{name:"Ad platform OAuth",detail:"Meta, Google, LinkedIn, TikTok",state:"Not connected"},{name:"Notifications",detail:"Email, SMS and in-app delivery",state:"Not connected"}].map((item)=><div key={item.name} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold">{item.name}</p><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">{item.state}</span></div><p className="mt-2 text-[10px] text-slate-500">{item.detail}</p></div>)}</div></div>
+              <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold">Service dependency map</h3><p className="mt-1 text-[10px] text-slate-500">Runtime API check is active; detailed service-level telemetry is not yet implemented.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">STATIC STATUS</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[{name:"Public website",detail:"Mission Agni frontend",state:"Preview only"},{name:"Owner Console",detail:"Admin frontend modules",state:"Preview only"},{name:"Authentication",detail:"Owner and user identity",state:"Not verified"},{name:"Database",detail:"Persistent content and user data",state:"Protected / unchanged"},{name:"Ad platform OAuth",detail:"Meta, Google, LinkedIn, TikTok",state:"Not connected"},{name:"Notifications",detail:"Email, SMS and in-app delivery",state:"Not connected"}].map((item)=><div key={item.name} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold">{item.name}</p><span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-bold text-amber-800">{item.state}</span></div><p className="mt-2 text-[10px] text-slate-500">{item.detail}</p></div>)}</div></div>
               <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-xs font-semibold">Integration readiness</h3><div className="mt-3 space-y-3">{platformAccounts.map((item)=><div key={item.id} className="flex flex-col gap-2 border-b border-slate-100 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold">{item.name}</p><p className="mt-1 text-[10px] text-slate-500">{item.detail} · Scope: {item.scope}</p></div><span className="w-fit rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-bold text-slate-600">{item.status}</span></div>)}</div><button onClick={() => setSection("integrations")} className="mt-4 rounded-xl border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-700">Open private integrations →</button></div>
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h3 className="text-xs font-semibold text-amber-950">Developer health-check checklist</h3><div className="mt-3 grid gap-2 sm:grid-cols-2">{["Add authenticated, read-only health endpoint","Monitor application and API error rates","Track database availability without exposing credentials","Add integration token expiry and reconnect alerts","Configure uptime checks and incident notifications","Document backup, restore and rollback procedures"].map((item)=><p key={item} className="rounded-lg bg-white/70 p-3 text-[10px] leading-5 text-slate-700">□ {item}</p>)}</div></div>
               <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-5 text-rose-900"><strong>Important:</strong> These are static readiness indicators, not real-time health results. No ping, database query, API test, credential inspection or backend modification is performed by this panel. Live monitoring must use secured read-only endpoints and role-protected telemetry.</div>
