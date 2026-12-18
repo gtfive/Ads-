@@ -95,7 +95,11 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
     if (action === "email-otp-send") {
       const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
       if (fullName && (fullName.length < 2 || fullName.length > 120)) return NextResponse.json({ error: "INVALID_NAME", message: "Enter a valid full name." }, { status: 400 });
-      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp", settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(fullName ? { data: { full_name: fullName } } : {}) }), signal: request.signal });
+      const accountType = typeof input.accountType === "string" ? input.accountType : "";
+      const allowedAccountTypes = ["business", "agency", "student", "creator", "individual"];
+      if (accountType && !allowedAccountTypes.includes(accountType)) return NextResponse.json({ error: "INVALID_ACCOUNT_TYPE", message: "Choose a supported account type." }, { status: 400 });
+      const userMetadata = { ...(fullName ? { full_name: fullName } : {}), ...(accountType ? { account_type: accountType } : {}) };
+      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp", settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(Object.keys(userMetadata).length ? { data: userMetadata } : {}) }), signal: request.signal });
       const payload = await readJson(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "OTP_SEND_FAILED", message: errorMessage(payload, "We could not send your one-time code. Please try again.") }, { status: upstream.status });
       return NextResponse.json({ success: true, message: "A one-time code has been sent to your email address." });
