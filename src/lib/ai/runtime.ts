@@ -33,8 +33,7 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 
 /**
  * Executes a registered prompt through an injected adapter.
- * The default adapter must be explicitly selected by the caller; this module
- * never selects a paid provider or performs network access on its own.
+ * This module never selects a paid provider or performs network access itself.
  */
 export async function executeRegisteredPrompt(
   adapter: InferenceAdapter,
@@ -79,7 +78,11 @@ export async function executeRegisteredPrompt(
     return { ok: false, code: "INVALID_REQUEST", message: "The inference timeout is outside the allowed range." };
   }
 
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error("Inference timeout")), timeoutMs);
+    });
     const inference = await Promise.race([
       adapter.generate({
         requestId: request.requestId,
@@ -92,9 +95,7 @@ export async function executeRegisteredPrompt(
         promptId: prompt.id,
         promptVersion: prompt.version,
       }),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("Inference timeout")), timeoutMs);
-      }),
+      timeoutPromise,
     ]);
     if (inference.requestId !== request.requestId || inference.modelId !== request.modelId) {
       return { ok: false, code: "INFERENCE_FAILED", message: "The inference adapter returned an invalid response." };
@@ -108,5 +109,7 @@ export async function executeRegisteredPrompt(
     };
   } catch {
     return { ok: false, code: "INFERENCE_FAILED", message: "The inference request failed or timed out." };
+  } finally {
+    if (timeout) clearTimeout(timeout);
   }
 }
