@@ -141,9 +141,9 @@ export default function LearnerContextPage() {
     <div className="mx-auto max-w-3xl">
       <Link href="/career-discovery" className="text-sm font-bold text-blue-700">← Career Discovery</Link>
       <section className="mt-5 rounded-[28px] border border-white bg-white p-6 shadow-xl shadow-blue-100/50 sm:p-9">
-        <p className="text-xs font-extrabold tracking-[.16em] text-blue-700">MISSION SKY · LEARNER CONTEXT</p>
+        <p className="text-xs font-extrabold tracking-[.16em] text-blue-700">MISSION AGNI · LEARNER CONTEXT</p>
         <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Aapka goal, aapki situation</h1>
-        <p className="mt-3 text-sm leading-7 text-slate-600">Is optional profile se Mission Sky aise learning aur opportunity paths samajh sakta hai jo aapke goal, available time aur access ke hisaab se relevant hon. Low budget ya mobile-only access ka matlab low ambition nahi hai.</p>
+        <p className="mt-3 text-sm leading-7 text-slate-600">Is optional profile se Mission Agni aise learning aur opportunity paths samajh sakta hai jo aapke goal, available time aur access ke hisaab se relevant hon. Low budget ya mobile-only access ka matlab low ambition nahi hai.</p>
         {loading && <p role="status" className="mt-6 rounded-xl bg-blue-50 p-4 text-sm text-blue-800">Saved context check ho raha hai…</p>}
         {signedOut && <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Is profile ko account ke saath save karne ke liye sign in karein. <Link href="/sign-in?next=%2Fcareer-discovery%2Fcontext" className="font-bold underline">Sign in</Link></div>}
         {!loading && !signedOut && <div className="mt-7 space-y-5">
@@ -167,11 +167,11 @@ export default function LearnerContextPage() {
           </div>
           <div><label className={label} htmlFor="constraints">Learning constraints (comma separated, optional)</label><input id="constraints" value={constraints} onChange={(e) => setConstraints(e.target.value)} placeholder="limited time, shared phone…" className={field}/></div>
           <div><label className={label} htmlFor="risk">Risk comfort (optional)</label><select id="risk" value={riskComfort} onChange={(e) => setRiskComfort(e.target.value)} className={field}><option value="unspecified">Not specified</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High</option></select></div>
-          <label className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm leading-6 text-slate-800"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-700"/><span>Main apne diye gaye learner context ko Mission Sky par personalised learning aur opportunity suggestions ke liye save karne ki explicit permission deta/deti hoon. Main samajhta/samajhti hoon ki optional fields blank chhod sakta/sakti hoon.</span></label>
+          <label className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm leading-6 text-slate-800"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-700"/><span>Main apne diye gaye learner context ko Mission Agni par personalised learning aur opportunity suggestions ke liye save karne ki explicit permission deta/deti hoon. Main samajhta/samajhti hoon ki optional fields blank chhod sakta/sakti hoon.</span></label>
           {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-800">{error}</p>}
           {savedVersion !== null && <p role="status" className="text-xs font-semibold text-emerald-700">Context save hai · Version {savedVersion}. Update karne par nayi consent acknowledgement maangi jayegi.</p>}
           <button onClick={save} disabled={!primaryGoal || !consent || saving} className="w-full rounded-full bg-blue-700 px-5 py-3.5 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40">{saving ? "Context save ho raha hai…" : "Consent ke saath context save karein"}</button>
-          <p className="text-xs leading-5 text-slate-500">Aapka context private account data hai. Budget/time optional hain. Mission Sky ise public profile ya employer ko automatically share nahi karta.</p>
+          <p className="text-xs leading-5 text-slate-500">Aapka context private account data hai. Budget/time optional hain. Mission Agni ise public profile ya employer ko automatically share nahi karta.</p>
         </div>}
       </section>
     </div>
