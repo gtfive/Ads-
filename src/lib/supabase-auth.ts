@@ -91,7 +91,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
     let input: JsonRecord;
     try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Enter your email and verification code." }, { status: 400 }); }
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "INVALID_EMAIL", message: "Enter a valid email address." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "INVALID_EMAIL", message: "Enter a valid email address." }, { status: 400 });
     if (action === "email-otp-send") {
       const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
       if (fullName && (fullName.length < 2 || fullName.length > 120)) return NextResponse.json({ error: "INVALID_NAME", message: "Enter a valid full name." }, { status: 400 });
@@ -101,7 +101,7 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       return NextResponse.json({ success: true, message: "A one-time code has been sent to your email address." });
     }
     const token = typeof input.otp === "string" ? input.otp.trim() : "";
-    if (!/^\\d{6,8}$/.test(token)) return NextResponse.json({ error: "INVALID_OTP", message: "Enter the one-time code from your email." }, { status: 400 });
+    if (!/^\d{6,8}$/.test(token)) return NextResponse.json({ error: "INVALID_OTP", message: "Enter the one-time code from your email." }, { status: 400 });
     const upstream = await supabaseFetch(settings.url + "/auth/v1/verify", settings.key, { method: "POST", body: JSON.stringify({ email, token, type: "email" }), signal: request.signal });
     const payload = await readJson(upstream);
     const session = asSession(payload);
