@@ -48,7 +48,7 @@ export default function CampaignsPage() {
 
       <section className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8">
         <div className="rounded-[26px] bg-[#081b35] p-7 text-white sm:p-10">
-          <p className="text-[10px] font-extrabold tracking-[.18em] text-sky-300">LET'S UNDERSTAND YOUR BUSINESS</p>
+          <p className="text-[10px] font-extrabold tracking-[.18em] text-sky-300">LET&apos;S UNDERSTAND YOUR BUSINESS</p>
           <h2 className="mt-3 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">Tell us what you sell and what result you need from advertising.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Start with a business account. Our team can understand your goals, current campaigns, lead process and budget before proposing a service.</p>
           <div className="mt-7 flex flex-wrap gap-3"><Link href="/sign-up?role=business" className="rounded-full bg-white px-6 py-3.5 text-xs font-extrabold text-slate-950 hover:bg-sky-100">Create business account ↗</Link><Link href="/sign-in" className="rounded-full border border-white/20 px-6 py-3.5 text-xs font-bold text-white hover:bg-white/10">Already have an account?</Link></div>
