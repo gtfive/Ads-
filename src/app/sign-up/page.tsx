@@ -87,7 +87,7 @@ export default function SignUpPage() {
         <section className="flex items-center justify-center px-5 py-8 sm:px-10 lg:px-12 xl:px-16">
           <div className="w-full max-w-[480px]">
             <Link href="/" className="mb-7 inline-flex items-center gap-3 lg:hidden"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 font-black text-white">✦</span><span className="text-sm font-extrabold tracking-[.16em] text-slate-900">MISSION AGNI</span></Link>
-            <div className="mb-6"><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-blue-700">Create your account</p><h2 className="mt-3 text-3xl font-bold tracking-[-.045em] text-slate-950">Let's set up your workspace.</h2><p className="mt-2 text-sm leading-6 text-slate-500">Tell us who you are and what you want to accomplish.</p></div>
+            <div className="mb-6"><p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-blue-700">Create your account</p><h2 className="mt-3 text-3xl font-bold tracking-[-.045em] text-slate-950">Let&apos;s set up your workspace.</h2><p className="mt-2 text-sm leading-6 text-slate-500">Tell us who you are and what you want to accomplish.</p></div>
             {!otpSent && <div className="mb-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => social("google")} className="h-11 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700">G · Google</button><button type="button" onClick={() => social("facebook")} className="h-11 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-700">f · Facebook</button></div>}
             <form onSubmit={submit} className="space-y-4">
               {!otpSent && <>
