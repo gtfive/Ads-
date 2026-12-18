@@ -102,7 +102,9 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
       const allowedAccountGoals = ["get_more_customers", "manage_campaigns", "learn_skills", "create_content", "explore_tools"];
       if (accountGoal && !allowedAccountGoals.includes(accountGoal)) return NextResponse.json({ error: "INVALID_ACCOUNT_GOAL", message: "Choose a supported account goal." }, { status: 400 });
       const userMetadata = { ...(fullName ? { full_name: fullName } : {}), ...(accountType ? { account_type: accountType } : {}), ...(accountGoal ? { account_goal: accountGoal } : {}) };
-      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp", settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(Object.keys(userMetadata).length ? { data: userMetadata } : {}) }), signal: request.signal });
+      const callbackUrl = new URL("/auth/complete", request.nextUrl.origin);
+      callbackUrl.searchParams.set("next", "/hub");
+      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp?redirect_to=" + encodeURIComponent(callbackUrl.toString()), settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(Object.keys(userMetadata).length ? { data: userMetadata } : {}) }), signal: request.signal });
       const payload = await readJson(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "OTP_SEND_FAILED", message: errorMessage(payload, "We could not send your one-time code. Please try again.") }, { status: upstream.status });
       return NextResponse.json({ success: true, message: "A one-time code has been sent to your email address." });
