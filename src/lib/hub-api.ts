@@ -1,3 +1,4 @@
+import { hasPlatformRole } from "@/lib/platform-permissions";
 import { NextRequest, NextResponse } from "next/server";
 
 const ACCESS_COOKIE = "mission_agni_access";
@@ -34,13 +35,6 @@ async function currentUser(baseUrl: string, key: string, token: string) {
   return json(response);
 }
 
-function hasPlatformRole(user: Record<string, unknown> | null, allowedRoles: readonly string[]): boolean {
-  if (!user || typeof user !== "object") return false;
-  const metadata = user.app_metadata && typeof user.app_metadata === "object"
-    ? user.app_metadata as Record<string, unknown>
-    : {};
-  return allowedRoles.includes(String(metadata.role || "").toLowerCase());
-}
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
   if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit", "notifications", "integrations"].includes(path[1] || "") || path.length > 3) return null;
