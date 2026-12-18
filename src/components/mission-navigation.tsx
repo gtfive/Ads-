@@ -49,7 +49,7 @@ export function MissionNavigation() {
         <div className="mission-sidebar-label">YOUR WORKSPACE</div>
         <nav className="mission-sidebar-links">
           {items.map((item) => (
-            <Link key={item.label} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={`mission-sidebar-link ${active(item.href) ? "is-active" : ""} ${"featured" in item && item.featured ? "is-featured" : ""}`}>
+            <Link key={item.label} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={`mission-sidebar-link ${active(item.href) ? "is-active" : ""} ${item.label === "Ads & Campaigns" ? "is-featured" : ""}`}>
               <span className="mission-nav-icon"><Icon name={item.icon}/></span><span>{item.label}</span>{item.featured && <span className="mission-live-dot"/>}
             </Link>
           ))}
@@ -67,7 +67,7 @@ export function MissionNavigation() {
 
       <nav className="mission-mobile-bottom" aria-label="Mobile navigation">
         {items.map((item) => (
-          <Link key={item.label} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={`mission-mobile-link ${active(item.href) ? "is-active" : ""} ${"featured" in item && item.featured ? "is-featured" : ""}`}>
+          <Link key={item.label} href={item.href} aria-current={active(item.href) ? "page" : undefined} className={`mission-mobile-link ${active(item.href) ? "is-active" : ""} ${item.label === "Ads & Campaigns" ? "is-featured" : ""}`}>
             <span className="mission-mobile-icon"><Icon name={item.icon}/></span><span>{item.short}</span>
           </Link>
         ))}
