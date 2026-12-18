@@ -10,7 +10,7 @@ export default function OwnerAccessPage() {
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-lg font-black text-cyan-200">A.</div>
           <div>
             <p className="text-xs font-black tracking-[.22em] text-cyan-200">MISSION AGNI</p>
-            <p className="mt-1 text-[10px] font-semibold tracking-[.16em] text-slate-500">OWNER WORKSPACE PREVIEW</p>
+            <p className="mt-1 text-[10px] font-semibold tracking-[.16em] text-slate-500">OWNER ACCESS · EMAIL VERIFICATION</p>
           </div>
         </div>
 
@@ -22,14 +22,15 @@ export default function OwnerAccessPage() {
             Mission Agni <span className="text-cyan-200">Owner Console</span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400">
-            Open the owner workspace preview to review the current control panel and its interface.
+            Sign in with your registered Mission Agni email account. The server checks the confirmed email and trusted Owner role before granting access.
           </p>
           <Link
-            href="/owner-console"
+            href="/sign-in?next=%2Fowner-console"
             className="mt-8 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-cyan-200 sm:w-auto"
           >
-            Open Owner Admin Panel <span aria-hidden="true">→</span>
+            Sign in with email <span aria-hidden="true">→</span>
           </Link>
+          <p className="mt-4 text-xs leading-5 text-slate-500">Mobile verification is not required in this development phase. It will be added in a later security upgrade.</p>
         </section>
         <p className="mt-6 text-center text-[10px] text-slate-700">MISSION AGNI · OWNER CONSOLE · PREVIEW</p>
       </div>
