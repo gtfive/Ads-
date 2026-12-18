@@ -58,8 +58,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to view platform notifications and integrations." }, { status: 401 });
     const user = await currentUser(config.url, config.key, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
-    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
-    const role = String(appMetadata.role || "");
     const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
     if (action === "integrations") {
@@ -124,7 +122,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to view the audit trail." }, { status: 401 });
     const user = await currentUser(config.url, config.key, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired." }, { status: 401 });
-    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
     if (!hasPlatformRole(user, ["owner", "manager"])) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     const url = new URL(request.url);
     const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "50", 10) || 50));
@@ -155,8 +152,7 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage content releases." }, { status: 401 });
     const user = await currentUser(config.url, config.key, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
-    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
-    if (!["owner", "manager"].includes(String(appMetadata.role || ""))) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
+    if (!hasPlatformRole(user, ["owner", "manager"])) return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     const releaseId = path[2];
     if (releaseId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(releaseId)) return NextResponse.json({ error: "INVALID_RELEASE_ID", message: "The release identifier is invalid." }, { status: 400 });
     const headers = { apikey: config.key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
@@ -211,7 +207,6 @@ export async function handleHubApi(request: NextRequest, path: string[]): Promis
     if (!token) return NextResponse.json({ error: "AUTH_REQUIRED", message: "Sign in to manage media assets." }, { status: 401 });
     const user = await currentUser(supabaseUrl, supabaseKey, token);
     if (typeof user?.id !== "string") return NextResponse.json({ error: "AUTH_REQUIRED", message: "Your session has expired. Please sign in again." }, { status: 401 });
-    const appMetadata = user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata as Record<string, unknown> : {};
     if (!hasPlatformRole(user, ["owner", "manager"])) {
       return NextResponse.json({ error: "FORBIDDEN", message: "A platform Owner or Manager role is required." }, { status: 403 });
     }
