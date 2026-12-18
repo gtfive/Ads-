@@ -27,8 +27,8 @@ describe("Mission Agni prompt execution runtime", () => {
     const adapter = createMockInferenceAdapter();
     const unknown = await executeRegisteredPrompt(adapter, { ...baseRequest, promptVersion: 88 });
     const empty = await executeRegisteredPrompt(adapter, { ...baseRequest, input: " " });
-    expect(unknown.ok && unknown).toMatchObject({ ok: false, code: "PROMPT_NOT_FOUND" });
-    expect(empty.ok && empty).toMatchObject({ ok: false, code: "INPUT_REJECTED" });
+    expect(unknown).toMatchObject({ ok: false, code: "PROMPT_NOT_FOUND" });
+    expect(empty).toMatchObject({ ok: false, code: "INPUT_REJECTED" });
   });
 
   it("blocks requests that exceed the configured budget", async () => {
