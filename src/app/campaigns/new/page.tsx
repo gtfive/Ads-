@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function NewCampaignRedirect() {
-  redirect("/analytics");
+export default function CampaignRouteRedirect() {
+  redirect("/campaigns");
 }
