@@ -37,15 +37,58 @@ async function currentUser(baseUrl: string, key: string, token: string) {
 
 
 export async function handleHubApi(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit", "notifications", "integrations"].includes(path[1] || "") || path.length > 3) return null;
+  if (path[0] !== "hub" || !["services", "workspaces", "catalogue", "media", "releases", "audit", "notifications", "integrations", "website-settings"].includes(path[1] || "") || path.length > 3) return null;
   const action = path[1];
-  const allowed = action === "services" || action === "integrations" ? ["GET"] : action === "notifications" ? ["GET", "PATCH"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : action === "audit" ? ["GET"] : ["GET", "POST"];
+  const allowed = action === "services" || action === "integrations" ? ["GET"] : action === "notifications" ? ["GET", "PATCH"] : action === "website-settings" ? ["GET", "PATCH", "POST"] : action === "catalogue" || action === "media" || action === "releases" ? ["GET", "POST", "PATCH", "DELETE"] : action === "audit" ? ["GET"] : ["GET", "POST"];
   if (!allowed.includes(request.method)) {
     return NextResponse.json({ error: "METHOD_NOT_ALLOWED", message: "This Hub API method is not supported." }, { status: 405 });
   }
   const config = settings();
   if (!config) return NextResponse.json({ error: "HUB_NOT_CONFIGURED", message: "Mission Agni Hub services are not configured." }, { status: 503 });
 
+
+  if (action === "website-settings") {
+    const token = request.cookies.get(ACCESS_COOKIE)?.value;
+    const user = token ? await currentUser(config.url, config.key, token) : null;
+    const isOwner = typeof user?.id === "string" && hasPlatformRole(user, ["owner"]);
+    const publicHeaders = { apikey: config.key, Authorization: "Bearer " + config.key };
+    if (request.method === "GET") {
+      const headers = isOwner ? { apikey: config.key, Authorization: "Bearer " + token } : publicHeaders;
+      const endpoint = isOwner ? config.url + "/rest/v1/hub_website_drafts?select=id,config,updated_at&id=eq.true" : config.url + "/rest/v1/hub_website_published?select=config,published_at&id=eq.true";
+      const upstream = await fetch(endpoint, { cache: "no-store", headers });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "WEBSITE_SETTINGS_LOAD_FAILED", message: "Website settings could not be loaded from the database." }, { status: 502 });
+      if (!isOwner) return NextResponse.json({ published: Array.isArray(payload) ? payload[0]?.config ?? null : null });
+      const publishedResponse = await fetch(config.url + "/rest/v1/hub_website_published?select=config,published_at&id=eq.true", { cache: "no-store", headers: publicHeaders });
+      const publishedPayload = await json(publishedResponse);
+      if (!publishedResponse.ok) return NextResponse.json({ error: "WEBSITE_PUBLISHED_LOAD_FAILED", message: "Published website settings could not be loaded." }, { status: 502 });
+      return NextResponse.json({ draft: Array.isArray(payload) ? payload[0]?.config ?? null : null, published: Array.isArray(publishedPayload) ? publishedPayload[0]?.config ?? null : null });
+    }
+    if (!isOwner) return NextResponse.json({ error: "OWNER_REQUIRED", message: "Only the verified platform Owner can change website settings." }, { status: token ? 403 : 401 });
+    const headers = { apikey: config.key, Authorization: "Bearer " + token, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" };
+    if (request.method === "PATCH") {
+      let input: Record<string, unknown>;
+      try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_WEBSITE_SETTINGS", message: "Website settings are invalid." }, { status: 400 }); }
+      const value = input.config && typeof input.config === "object" && !Array.isArray(input.config) ? input.config as Record<string, unknown> : null;
+      const str = (key: string, max: number) => typeof value?.[key] === "string" && String(value[key]).trim().length > 0 && String(value[key]).length <= max;
+      const links = value?.publicLinks;
+      const sections = value?.publicSections;
+      const validLinks = Array.isArray(links) && links.length <= 40 && links.every((item) => item && typeof item === "object" && typeof item.id === "string" && /^[a-z0-9-]{1,60}$/.test(item.id) && typeof item.label === "string" && item.label.trim().length > 0 && item.label.length <= 80 && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//") && item.href.length <= 240 && typeof item.visible === "boolean");
+      const validSections = Array.isArray(sections) && sections.length <= 40 && sections.every((item) => item && typeof item === "object" && typeof item.id === "string" && /^[a-z0-9-]{1,60}$/.test(item.id) && typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 120 && typeof item.description === "string" && item.description.length <= 500 && typeof item.visible === "boolean");
+      if (!value || !str("siteTitle", 120) || !str("logoText", 5) || !str("siteDescription", 1000) || !str("banner", 180) || !str("ctaText", 80) || !validLinks || !validSections) return NextResponse.json({ error: "INVALID_WEBSITE_SETTINGS", message: "Check the website text, menu links and section visibility before saving." }, { status: 400 });
+      const upstream = await fetch(config.url + "/rest/v1/hub_website_drafts?on_conflict=id", { method: "POST", cache: "no-store", headers, body: JSON.stringify({ id: true, config: value, updated_by: user.id, updated_at: new Date().toISOString() }) });
+      const payload = await json(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "WEBSITE_DRAFT_SAVE_FAILED", message: "The draft could not be saved. Check Owner permissions and database policies." }, { status: upstream.status === 403 ? 403 : 502 });
+      return NextResponse.json({ success: true, draft: Array.isArray(payload) ? payload[0]?.config ?? value : value });
+    }
+    const draftResponse = await fetch(config.url + "/rest/v1/hub_website_drafts?select=config&id=eq.true", { cache: "no-store", headers: { apikey: config.key, Authorization: "Bearer " + token } });
+    const draftPayload = await json(draftResponse);
+    const draft = Array.isArray(draftPayload) ? draftPayload[0]?.config : null;
+    if (!draftResponse.ok || !draft) return NextResponse.json({ error: "WEBSITE_DRAFT_MISSING", message: "Save a website draft before publishing it." }, { status: 409 });
+    const publishedResponse = await fetch(config.url + "/rest/v1/hub_website_published?on_conflict=id", { method: "POST", cache: "no-store", headers, body: JSON.stringify({ id: true, config: draft, published_by: user.id, published_at: new Date().toISOString() }) });
+    if (!publishedResponse.ok) return NextResponse.json({ error: "WEBSITE_PUBLISH_FAILED", message: "The website draft was saved, but publishing failed." }, { status: 502 });
+    return NextResponse.json({ success: true, published: draft });
+  }
 
   if (action === "notifications" || action === "integrations") {
     const token = request.cookies.get(ACCESS_COOKIE)?.value;
