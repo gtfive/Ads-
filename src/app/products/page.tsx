@@ -26,7 +26,7 @@ const products: Product[] = [
   { name: "Developer Center", description: "Future documentation, API references and builder resources.", href: "/developers", category: "Platform", status: "Planned", icon: "</>" },
   { name: "Plans & Pricing", description: "Service packages and pricing information will be published as they are finalized.", href: "/pricing", category: "Business", status: "In development", icon: "₹" },
   { name: "Help & Support", description: "Guidance and support across Mission Agni.", href: "/support", category: "Platform", status: "Available", icon: "?" },
-
+];
 
 const categories = ["All products", "Learning", "Intelligence", "Creative", "Business", "Platform"];
 
