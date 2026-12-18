@@ -5,7 +5,7 @@ const REFRESH_COOKIE = "mission_agni_refresh";
 const COOKIE_BASE = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
 const MAX_BODY_BYTES = 64 * 1024;
 
-type AuthPath = "register" | "login" | "logout" | "me" | "session" | "verify";
+type AuthPath = "register" | "login" | "email-otp-send" | "email-otp-verify" | "logout" | "me" | "session" | "verify";
 type JsonRecord = Record<string, unknown>;
 type SupabaseSession = { access_token?: string; refresh_token?: string; expires_in?: number; user?: unknown };
 
@@ -70,7 +70,7 @@ async function supabaseFetch(path: string, key: string, init: RequestInit = {}) 
 }
 
 export async function handleSupabaseAuth(request: NextRequest, path: string[]): Promise<NextResponse | null> {
-  if (path[0] !== "auth" || !["register", "login", "logout", "me", "session", "verify"].includes(path[1] || "")) return null;
+  if (path[0] !== "auth" || !["register", "login", "email-otp-send", "email-otp-verify", "logout", "me", "session", "verify"].includes(path[1] || "")) return null;
   const action = path[1] as AuthPath;
   const expectedMethod = action === "me" ? "GET" : "POST";
   if (request.method !== expectedMethod) {
@@ -84,6 +84,32 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
 
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+
+  if (action === "email-otp-send" || action === "email-otp-verify") {
+    const length = Number(request.headers.get("content-length") || 0);
+    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
+    let input: JsonRecord;
+    try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Enter your email and verification code." }, { status: 400 }); }
+    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "INVALID_EMAIL", message: "Enter a valid email address." }, { status: 400 });
+    if (action === "email-otp-send") {
+      const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
+      if (fullName && (fullName.length < 2 || fullName.length > 120)) return NextResponse.json({ error: "INVALID_NAME", message: "Enter a valid full name." }, { status: 400 });
+      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp", settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(fullName ? { data: { full_name: fullName } } : {}) }), signal: request.signal });
+      const payload = await readJson(upstream);
+      if (!upstream.ok) return NextResponse.json({ error: "OTP_SEND_FAILED", message: errorMessage(payload, "We could not send your one-time code. Please try again.") }, { status: upstream.status });
+      return NextResponse.json({ success: true, message: "A one-time code has been sent to your email address." });
+    }
+    const token = typeof input.otp === "string" ? input.otp.trim() : "";
+    if (!/^\\d{6,8}$/.test(token)) return NextResponse.json({ error: "INVALID_OTP", message: "Enter the one-time code from your email." }, { status: 400 });
+    const upstream = await supabaseFetch(settings.url + "/auth/v1/verify", settings.key, { method: "POST", body: JSON.stringify({ email, token, type: "email" }), signal: request.signal });
+    const payload = await readJson(upstream);
+    const session = asSession(payload);
+    if (!upstream.ok || !session?.access_token || !session.refresh_token) return NextResponse.json({ error: "OTP_VERIFY_FAILED", message: errorMessage(payload, "That code is invalid or expired. Request a new code.") }, { status: upstream.ok ? 400 : upstream.status });
+    const response = NextResponse.json({ success: true, user: session.user || null });
+    setSessionCookies(response, session);
+    return response;
+  }
 
   if (action === "register" || action === "login") {
     const length = Number(request.headers.get("content-length") || 0);
