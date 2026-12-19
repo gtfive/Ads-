@@ -14,96 +14,18 @@ type Product = {
 };
 
 const products: Product[] = [
-  {
-    name: "Learning Discovery",
-    description: "Explore structured learning paths, practical skills and your personal learning progress.",
-    href: "/learning",
-    category: "Learning",
-    status: "Core focus",
-    icon: "✦",
-    featured: true,
-  },
-  {
-    name: "Career Discovery",
-    description: "Understand your strengths and explore career directions that fit your interests.",
-    href: "/career-discovery",
-    category: "Learning",
-    status: "Interactive experience",
-    icon: "◎",
-    featured: true,
-  },
-  {
-    name: "Marketing Analytics Intelligence",
-    description: "A read-oriented workspace for campaign performance, reporting and marketing insights.",
-    href: "/analytics",
-    category: "Intelligence",
-    status: "Interactive demo",
-    icon: "↗",
-  },
-  {
-    name: "AI Studio",
-    description: "A planned creative workspace for image, video, writing and design workflows.",
-    href: "/ai-studio",
-    category: "Creative",
-    status: "Planned preview",
-    icon: "✧",
-  },
-  {
-    name: "AI Assistant",
-    description: "A planned assistant for focused conversations, knowledge and everyday productivity.",
-    href: "/ai-assistant",
-    category: "Intelligence",
-    status: "Planned preview",
-    icon: "⌘",
-  },
-  {
-    name: "API & Integrations",
-    description: "A future hub for securely connecting approved services and platform capabilities.",
-    href: "/integrations",
-    category: "Platform",
-    status: "Planned preview",
-    icon: "⌁",
-  },
-  {
-    name: "Marketplace",
-    description: "A future place to discover tools, templates and extensions across the ecosystem.",
-    href: "/marketplace",
-    category: "Platform",
-    status: "Planned preview",
-    icon: "◇",
-  },
-  {
-    name: "Business Solutions",
-    description: "Digital workspaces planned for teams, agencies and organizations.",
-    href: "/business-solutions",
-    category: "Business",
-    status: "Planned preview",
-    icon: "▦",
-  },
-  {
-    name: "Developer Center",
-    description: "Future documentation, API references and resources for platform builders.",
-    href: "/developers",
-    category: "Platform",
-    status: "Planned preview",
-    icon: "</>",
-  },
-  {
-    name: "Plans & Pricing",
-    description: "Review the planned access structure. Pricing and checkout are not published yet.",
-    href: "/pricing",
-    category: "Business",
-    status: "Planned preview",
-    icon: "₹",
-  },
-  {
-    name: "Help & Support",
-    description: "Find getting-started guidance and learn how support will work across Mission Agni.",
-    href: "/support",
-    category: "Platform",
-    status: "Planned preview",
-    icon: "?",
-  },
+  { name: "Ads & Campaign Management", description: "Mission Agni's first active service: campaign planning, lead capture, follow-up workflows and conversion-focused reporting.", href: "/campaigns", category: "Business", status: "Active service", icon: "↗", featured: true },
+  { name: "Performance Analytics", description: "A growing workspace for spend, lead quality, conversion and business outcome reporting.", href: "/analytics", category: "Intelligence", status: "In development", icon: "▥" },
+  { name: "Business Solutions", description: "Digital operations, client workspaces and business tools.", href: "/business-solutions", category: "Business", status: "In development", icon: "▦" },
+  { name: "AI Tools & Studio", description: "Creative and productivity tools for focused workflows.", href: "/ai-studio", category: "Creative", status: "Preview", icon: "✧" },
+  { name: "AI Assistant", description: "A future assistant for knowledge and everyday productivity.", href: "/ai-assistant", category: "Intelligence", status: "Planned", icon: "⌘" },
+  { name: "API & Integrations", description: "Secure connections to supported services and platforms.", href: "/integrations", category: "Platform", status: "Planned", icon: "⌁" },
+  { name: "Learning Discovery", description: "Learning paths, skills and career discovery for students and lifelong learners.", href: "/learning", category: "Learning", status: "Available · secondary focus", icon: "✦" },
+  { name: "Career Discovery", description: "Explore strengths, career directions and learning opportunities.", href: "/career-discovery", category: "Learning", status: "Available · secondary focus", icon: "◎" },
+  { name: "Marketplace", description: "A future place to discover tools, templates and extensions.", href: "/marketplace", category: "Platform", status: "Planned", icon: "◇" },
+  { name: "Developer Center", description: "Future documentation, API references and builder resources.", href: "/developers", category: "Platform", status: "Planned", icon: "</>" },
+  { name: "Plans & Pricing", description: "Service packages and pricing information will be published as they are finalized.", href: "/pricing", category: "Business", status: "In development", icon: "₹" },
+  { name: "Help & Support", description: "Guidance and support across Mission Agni.", href: "/support", category: "Platform", status: "Available", icon: "?" },
 ];
 
 const categories = ["All products", "Learning", "Intelligence", "Creative", "Business", "Platform"];
@@ -152,10 +74,10 @@ export default function ProductsPage() {
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3.5 py-2 text-[10px] font-extrabold tracking-[.17em] text-sky-200">THE MISSION AGNI ECOSYSTEM</p>
             <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-[-.045em] text-white sm:text-5xl lg:text-6xl">One ecosystem.<br /><span className="text-sky-400">Many ways forward.</span></h1>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">Discover the digital workspaces being brought together under Mission Agni. Start with learning and career discovery, then explore the wider ecosystem as it grows.</p>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">Discover the digital workspaces being brought together under Mission Agni. Start with Ads & Campaign Management. Explore other Mission Agni services as they become available.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/learning" className="rounded-full bg-blue-600 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 hover:bg-blue-500">Explore Learning <span className="ml-2">→</span></Link>
-              <Link href="/career-discovery" className="rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white transition hover:bg-white/15">Discover your career</Link>
+              <Link href="/campaigns" className="rounded-full bg-blue-600 px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-950/30 transition hover:-translate-y-0.5 hover:bg-blue-500">Explore Ads Management <span className="ml-2">→</span></Link>
+              <Link href="/learning" className="rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs font-bold text-white transition hover:bg-white/15">Learning Discovery</Link>
             </div>
           </div>
           <div className="mt-12 grid max-w-2xl grid-cols-3 gap-3 border-t border-white/15 pt-6">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/request-body";
 
 const ACCESS_COOKIE = "mission_agni_access";
 const REFRESH_COOKIE = "mission_agni_refresh";
@@ -86,16 +87,29 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
 
   if (action === "email-otp-send" || action === "email-otp-verify") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
-    let input: JsonRecord;
-    try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Enter your email and verification code." }, { status: 400 }); }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "Enter your email and verification code." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "INVALID_EMAIL", message: "Enter a valid email address." }, { status: 400 });
     if (action === "email-otp-send") {
       const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
       if (fullName && (fullName.length < 2 || fullName.length > 120)) return NextResponse.json({ error: "INVALID_NAME", message: "Enter a valid full name." }, { status: 400 });
-      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp", settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(fullName ? { data: { full_name: fullName } } : {}) }), signal: request.signal });
+      const accountType = typeof input.accountType === "string" ? input.accountType : "";
+      const allowedAccountTypes = ["business", "agency", "student", "creator", "individual"];
+      if (accountType && !allowedAccountTypes.includes(accountType)) return NextResponse.json({ error: "INVALID_ACCOUNT_TYPE", message: "Choose a supported account type." }, { status: 400 });
+      const accountGoal = typeof input.accountGoal === "string" ? input.accountGoal : "";
+      const allowedAccountGoals = ["get_more_customers", "manage_campaigns", "learn_skills", "create_content", "explore_tools"];
+      if (accountGoal && !allowedAccountGoals.includes(accountGoal)) return NextResponse.json({ error: "INVALID_ACCOUNT_GOAL", message: "Choose a supported account goal." }, { status: 400 });
+      const userMetadata = { ...(fullName ? { full_name: fullName } : {}), ...(accountType ? { account_type: accountType } : {}), ...(accountGoal ? { account_goal: accountGoal } : {}) };
+      const callbackUrl = new URL("/auth/callback", request.nextUrl.origin);
+      callbackUrl.searchParams.set("next", "/hub");
+      const upstream = await supabaseFetch(settings.url + "/auth/v1/otp?redirect_to=" + encodeURIComponent(callbackUrl.toString()), settings.key, { method: "POST", body: JSON.stringify({ email, create_user: true, ...(Object.keys(userMetadata).length ? { data: userMetadata } : {}) }), signal: request.signal });
       const payload = await readJson(upstream);
       if (!upstream.ok) return NextResponse.json({ error: "OTP_SEND_FAILED", message: errorMessage(payload, "We could not send your one-time code. Please try again.") }, { status: upstream.status });
       return NextResponse.json({ success: true, message: "A one-time code has been sent to your email address." });
@@ -112,14 +126,14 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   if (action === "register" || action === "login") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
-    let input: JsonRecord;
-    try {
-      input = await request.json();
-    } catch {
-      return NextResponse.json({ error: "INVALID_REQUEST", message: "Please check the submitted details." }, { status: 400 });
-    }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "Please check the submitted details." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < (action === "register" ? 12 : 1) || password.length > 128) {
@@ -165,12 +179,14 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   if (action === "verify" || action === "session") {
-    let input: JsonRecord;
-    try {
-      input = await request.json();
-    } catch {
-      return NextResponse.json({ error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." }, { status: 400 });
-    }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
 
     let session: SupabaseSession | null = null;
     if (action === "verify") {

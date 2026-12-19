@@ -262,6 +262,7 @@ export default function OwnerConsolePage() {
   useEffect(() => {
     if (section !== "website" && section !== "navigation") return;
     let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reflect the route-scoped request loading state before the fetch starts.
     setWebsiteLoading(true);
     setWebsiteError("");
     fetch("/api/v1/hub/website-settings", { cache: "no-store", credentials: "same-origin" })

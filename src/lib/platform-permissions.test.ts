@@ -20,6 +20,16 @@ describe("hasPlatformRole", () => {
     expect(hasPlatformRole(null, ["owner", "manager"])).toBe(false);
   });
 
+  it("never trusts user-editable metadata or arbitrary role fields", () => {
+    expect(hasPlatformRole({ user_metadata: { role: "owner" } }, ["owner"])).toBe(false);
+    expect(hasPlatformRole({ role: "owner" }, ["owner"])).toBe(false);
+  });
+
+  it("fails closed for malformed and unknown role claims", () => {
+    expect(hasPlatformRole({ app_metadata: "owner" }, ["owner"])).toBe(false);
+    expect(hasPlatformRole({ app_metadata: { role: "superadmin" } }, ["owner"])).toBe(false);
+  });
+
   it("normalises role claim casing", () => {
     expect(hasPlatformRole({ app_metadata: { role: "OWNER" } }, ["owner"])).toBe(true);
   });
