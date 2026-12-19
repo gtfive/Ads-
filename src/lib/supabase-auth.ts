@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readJsonObject } from "@/lib/request-body";
 
 const ACCESS_COOKIE = "mission_agni_access";
 const REFRESH_COOKIE = "mission_agni_refresh";
@@ -86,10 +87,14 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
 
   if (action === "email-otp-send" || action === "email-otp-verify") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
-    let input: JsonRecord;
-    try { input = await request.json(); } catch { return NextResponse.json({ error: "INVALID_REQUEST", message: "Enter your email and verification code." }, { status: 400 }); }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "Enter your email and verification code." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return NextResponse.json({ error: "INVALID_EMAIL", message: "Enter a valid email address." }, { status: 400 });
     if (action === "email-otp-send") {
@@ -121,14 +126,14 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   if (action === "register" || action === "login") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > MAX_BODY_BYTES) return NextResponse.json({ error: "REQUEST_TOO_LARGE", message: "The request is too large." }, { status: 413 });
-    let input: JsonRecord;
-    try {
-      input = await request.json();
-    } catch {
-      return NextResponse.json({ error: "INVALID_REQUEST", message: "Please check the submitted details." }, { status: 400 });
-    }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "Please check the submitted details." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
     const password = typeof input.password === "string" ? input.password : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < (action === "register" ? 12 : 1) || password.length > 128) {
@@ -174,12 +179,14 @@ export async function handleSupabaseAuth(request: NextRequest, path: string[]): 
   }
 
   if (action === "verify" || action === "session") {
-    let input: JsonRecord;
-    try {
-      input = await request.json();
-    } catch {
-      return NextResponse.json({ error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." }, { status: 400 });
-    }
+    const parsedBody = await readJsonObject(request, MAX_BODY_BYTES);
+    if (!parsedBody.ok) return NextResponse.json(
+      parsedBody.status === 413
+        ? { error: "REQUEST_TOO_LARGE", message: "The request is too large." }
+        : { error: "INVALID_REQUEST", message: "The verification response is invalid. Please try again." },
+      { status: parsedBody.status },
+    );
+    const input: JsonRecord = parsedBody.value;
 
     let session: SupabaseSession | null = null;
     if (action === "verify") {
