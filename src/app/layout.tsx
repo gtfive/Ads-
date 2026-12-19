@@ -1,9 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { MissionNavigation } from "@/components/mission-navigation";
 import { PwaRegister } from "@/components/pwa-register";
 import { ServiceAccessGate } from "@/components/service-access-gate";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "Mission Agni | Ads, Campaigns & Business Growth",
