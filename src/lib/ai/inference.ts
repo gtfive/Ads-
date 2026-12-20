@@ -15,6 +15,10 @@ export interface InferenceRequest {
   modelId: string;
   maxOutputTokens: number;
   timeoutMs: number;
+  /** Provider adapters receive the system instruction separately from user input. */
+  systemInstruction?: string;
+  promptId?: string;
+  promptVersion?: number;
 }
 
 export interface InferenceResult {
