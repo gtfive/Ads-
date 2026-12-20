@@ -319,7 +319,8 @@ async function ensureAssessmentQuestionAssignments(client, assessmentId, userId)
     "SELECT COUNT(*)::int AS total FROM career_assessment_question_assignments WHERE assessment_id=$1",
     [assessmentId],
   );
-  if (existing.rows[0].total === 120) return;
+  // Preserve immutable legacy snapshots; all new assessments use 35 questions.
+  if (existing.rows[0].total === 120 || existing.rows[0].total === 35) return;
   if (existing.rows[0].total !== 0) throw new Error("Assessment question assignment snapshot is incomplete.");
   const context = await client.query(
     "SELECT primary_goal,preferred_languages FROM learner_learning_contexts WHERE user_id=$1",
@@ -337,33 +338,41 @@ async function ensureAssessmentQuestionAssignments(client, assessmentId, userId)
   const locale = localeResult.rows[0]?.locale || "en";
   const dimensions = QUESTION_DIMENSION_PRIORITY[primaryGoal] || [];
   const inserted = await client.query(
-    `WITH selected AS (
+    `WITH eligible AS (
        SELECT question_key,question_version,locale,dimension_key,display_order,
-              ROW_NUMBER() OVER (
-                ORDER BY
-                  CASE WHEN cardinality($4::text[])=0 THEN display_order
-                       WHEN dimension_key=ANY($4::text[]) THEN array_position($4::text[],dimension_key)
-                       ELSE 100 END,
-                  display_order,question_key
-              ) AS sequence_number
+              ROW_NUMBER() OVER (PARTITION BY dimension_key ORDER BY display_order,question_key) AS dimension_rank,
+              CASE WHEN cardinality($4::text[])=0 THEN 100
+                   ELSE COALESCE(array_position($4::text[],dimension_key),100) END AS goal_priority
        FROM career_assessment_question_bank
        WHERE is_active=true AND locale=$3
          AND effective_from<=now() AND (effective_until IS NULL OR effective_until>now())
          AND (eligible_goal_types='[]'::jsonb OR eligible_goal_types ? $2)
+     ), selected AS (
+       SELECT question_key,question_version,locale,dimension_key,display_order,
+              ROW_NUMBER() OVER (ORDER BY dimension_rank,goal_priority,display_order,question_key) AS sequence_number
+       FROM eligible
+       ORDER BY dimension_rank,goal_priority,display_order,question_key
+       LIMIT 35
      )
      INSERT INTO career_assessment_question_assignments(
        assessment_id,question_key,question_version,locale,sequence_number,selection_reason
      )
      SELECT $1,question_key,question_version,locale,sequence_number,
-            CASE WHEN $2='exploring' THEN 'Baseline exploratory sequence'
-                 ELSE 'Goal-aligned sequence for ' || $2 || '; prioritised dimension ' || dimension_key END
+            CASE WHEN $2='exploring' THEN 'Balanced exploratory sequence across skill dimensions'
+                 ELSE 'Balanced 35-question sequence for ' || $2 || '; prioritised dimension ' || dimension_key END
      FROM selected ORDER BY sequence_number
      RETURNING question_key`,
     [assessmentId,primaryGoal,locale,dimensions],
   );
-  if (inserted.rowCount !== 120) throw new Error(`Expected 120 active assessment questions; assigned ${inserted.rowCount}.`);
+  if (inserted.rowCount !== 35) throw new Error(`Expected 35 active assessment questions; assigned ${inserted.rowCount}.`);
+  // A never-started legacy draft with no saved answers can safely adopt the new snapshot size.
+  await client.query(
+    `UPDATE career_assessments SET total_questions=35,updated_at=now()
+      WHERE id=$1 AND total_questions=120
+        AND NOT EXISTS (SELECT 1 FROM career_assessment_answers WHERE assessment_id=$1)`,
+    [assessmentId],
+  );
 }
-
 async function loadAssessmentQuestions(client, assessmentId) {
   const result = await client.query(
     `SELECT a.question_key AS "questionKey",a.question_version AS "questionVersion",
@@ -1336,7 +1345,7 @@ async function handler(req, res) {
       return json(res, 200, { context: result.rows[0], saved: true });
     }
 
-    // Career Discovery: private, resumable assessment answers. The server owns the 120-question policy.
+    // Career Discovery: private, resumable assessment answers. New assessments use 35 questions; legacy snapshots remain supported.
     if (method === "POST" && url.pathname === "/v1/career-discovery/assessments") {
       assertSameOrigin(req);
       const current = await requireSession(req);
@@ -1445,7 +1454,9 @@ async function handler(req, res) {
           [careerSubmitMatch[1]],
         );
         const { answered, skipped } = counts.rows[0];
-        if (answered < 80 || skipped > 40 || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped };
+        const minimumAnswers = assessment.rows[0].total_questions === 120 ? 80 : 20;
+        const maximumSkips = assessment.rows[0].total_questions - minimumAnswers;
+        if (answered < minimumAnswers || skipped > maximumSkips || answered + skipped !== assessment.rows[0].total_questions) return { error: "incomplete", answered, skipped, minimumAnswers, maximumSkips };
         const answerRows = await client.query(
           "SELECT question_id AS \"questionId\",answer,is_skipped AS \"isSkipped\" FROM career_assessment_answers WHERE assessment_id=$1 ORDER BY question_id",
           [careerSubmitMatch[1]],
@@ -1464,7 +1475,7 @@ async function handler(req, res) {
       });
       if (submitted.error === "not_found") return json(res, 404, { error: "Assessment not found.", requestId });
       if (submitted.error === "closed") return json(res, 409, { error: "This assessment has already been submitted.", requestId });
-      if (submitted.error === "incomplete") return json(res, 409, { error: "Answer at least 80 questions and skip no more than 40 before submitting.", answered: submitted.answered, skipped: submitted.skipped, requestId });
+      if (submitted.error === "incomplete") return json(res, 409, { error: `Answer at least ${submitted.minimumAnswers} questions and skip no more than ${submitted.maximumSkips} before submitting.`, answered: submitted.answered, skipped: submitted.skipped, requestId });
       return json(res, 200, { success: true, assessment: { status: "submitted", ...submitted } });
     }
 

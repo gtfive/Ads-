@@ -17,7 +17,7 @@ export default function AIStudioPage() {
   const [notice, setNotice] = useState("");
   const [ratio, setRatio] = useState("Square · 1:1");
   return (
-    <main className="min-h-screen bg-[#f6f7fb] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-7 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-[10px] font-extrabold tracking-[.2em] text-violet-700">MISSION AGNI · CREATIVE WORKSPACE</p><h1 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">Make ideas visible.</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">A unified studio for visual concepts, short-form video, writing and design—organized around your creative workflow.</p></div>

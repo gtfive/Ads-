@@ -1,0 +1,42 @@
+# Mission Agni staging backend only.
+# Provisioning these resources in Render incurs charges; review the plan before deploying.
+services:
+  - type: web
+    name: mission-agni-api-staging
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    branch: feat/frontend-2-responsive-business-first
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: SESSION_COOKIE_NAME
+        value: ads_session
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mission-agni-postgres-staging
+          property: connectionString
+      - key: PHONE_OTP_PEPPER
+        generateValue: true
+      - key: OAUTH_STATE_ENCRYPTION_KEY
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+databases:
+  - name: mission-agni-postgres-staging
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    region: singapore
+    postgresMajorVersion: "18"
+    databaseName: mission_agni
+    user: mission_agni_app
+    ipAllowList: []

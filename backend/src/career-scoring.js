@@ -28,7 +28,9 @@ const GOAL_RULES = {
 
 
 export function scoreCareerAssessment(rows, context = {}) {
-  if (!Array.isArray(rows) || rows.length !== 120) throw new Error("A complete 120-question assessment is required.");
+  if (!Array.isArray(rows) || rows.length < 20 || rows.length > 120) {
+    throw new Error("A complete assessment with 20 to 120 assigned questions is required.");
+  }
   const byQuestion = new Map();
   for (const row of rows) {
     const match = /^Q(\d{3})$/.exec(row.questionId || "");
@@ -40,9 +42,7 @@ export function scoreCareerAssessment(rows, context = {}) {
   const totals = Object.fromEntries(CATEGORY_ORDER.map((category) => [category, 0]));
   let answeredCount = 0;
   let skippedCount = 0;
-  for (let questionIndex = 0; questionIndex < 120; questionIndex += 1) {
-    const row = byQuestion.get(questionIndex);
-    if (!row) throw new Error("Assessment is missing a question response.");
+  for (const [questionIndex, row] of byQuestion) {
     if (row.isSkipped) { skippedCount += 1; continue; }
     const optionIndex = row.answer?.optionIndex;
     if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > 3) throw new Error("Assessment contains an invalid answer option.");
@@ -64,10 +64,10 @@ export function scoreCareerAssessment(rows, context = {}) {
     ? [primaryMatch, ...rankedMatches.filter((match) => match.category !== primaryMatch.category).slice(0, 2)]
     : rankedMatches.slice(0, 3);
   return {
-    version: "career-discovery-v2",
+    version: "career-discovery-v3",
     primaryGoal,
     goalCoverage: eligible.length ? "matched" : "specialized_assessment_needed",
-    totalQuestions: 120,
+    totalQuestions: rows.length,
     answeredCount,
     skippedCount,
     categoryScores: totals,

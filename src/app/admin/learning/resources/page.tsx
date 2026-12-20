@@ -182,12 +182,12 @@ export default function ResourceAdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f3f7fd] text-slate-900">
+    <main className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <div className="mx-auto max-w-7xl px-4 py-7 sm:px-7 lg:px-10">
         <Link href="/admin/learning" className="text-xs font-semibold text-blue-700 hover:text-blue-900">← Learning management</Link>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION SKY · RESOURCE ENGINE R2</p>
+            <p className="text-[10px] font-extrabold tracking-[.2em] text-blue-700">MISSION AGNI · RESOURCE ENGINE R2</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Resource manager</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Import real learning links, check duplicates and review each record before it appears to learners.</p>
           </div>
@@ -246,7 +246,7 @@ export default function ResourceAdminPage() {
               </article>)}
             </div>}
         </section>
-        <footer className="mt-8 border-t border-slate-200 pt-5 text-[11px] text-slate-400">Mission Sky · Resource Engine · Import does not grant permission to copy or host third-party course content.</footer>
+        <footer className="mt-8 border-t border-slate-200 pt-5 text-[11px] text-slate-400">Mission Agni · Resource Engine · Import does not grant permission to copy or host third-party course content.</footer>
       </div>
     </main>
   );

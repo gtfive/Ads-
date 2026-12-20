@@ -2,9 +2,9 @@ name: Frontend checks
 
 on:
   pull_request:
-    branches: [main, feature/global-digital-studio-frontend]
+    branches: [main, feature/global-digital-studio-frontend, feat/mission-agni-owner-admin-panel]
   push:
-    branches: [feature/global-digital-studio-frontend, feat/mission-sky-frontend-completion]
+    branches: [feature/global-digital-studio-frontend, feat/mission-sky-frontend-completion, feat/mission-agni-owner-admin-panel, feat/frontend-2-responsive-business-first]
 
 permissions:
   contents: read

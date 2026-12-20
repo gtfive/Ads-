@@ -30,7 +30,7 @@ function ProviderLinkedNotice() {
   const searchParams = useSearchParams();
   const provider = searchParams.get("providerLinked");
   if (provider !== "google" && provider !== "facebook") return null;
-  return <p role="status" className="mt-3 text-xs text-emerald-700">{provider === "google" ? "Google" : "Facebook"} sign-in is now linked to your Mission Sky account.</p>;
+  return <p role="status" className="mt-3 text-xs text-emerald-700">{provider === "google" ? "Google" : "Facebook"} sign-in is now linked to your Mission Agni account.</p>;
 }
 
 export default function MyLearningPage() {
@@ -123,7 +123,7 @@ export default function MyLearningPage() {
     <main className="min-h-[calc(100vh-56px)] bg-[#f4f7fc] text-slate-900">
       <div className="mx-auto grid max-w-[1500px] lg:grid-cols-[238px_minmax(0,1fr)]">
         <aside className="hidden min-h-[calc(100vh-56px)] border-r border-slate-200 bg-white px-5 py-7 lg:block">
-          <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white">✦</span><span className="text-sm font-extrabold">Mission Sky</span></div>
+          <div className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-lg font-black text-white">✦</span><span className="text-sm font-extrabold">Mission Agni</span></div>
           <p className="mb-3 px-3 text-[9px] font-extrabold tracking-[.18em] text-slate-400">LEARNING SPACE</p>
           <nav className="space-y-1">{navigation.map((item, index) => <Link key={item.label} href={item.href} aria-current={index === 0 ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-semibold ${index === 0 ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}><span className="text-base">{item.icon}</span>{item.label}</Link>)}</nav>
           <div className="mt-10 rounded-2xl bg-[#0b2142] p-4 text-white"><span className="text-xl text-sky-300">✧</span><p className="mt-3 text-xs font-bold">Keep moving forward</p><p className="mt-1 text-[10px] leading-5 text-slate-300">Small steps build strong skills. Continue where you left off.</p><Link href="/learning" className="mt-4 inline-flex text-[10px] font-bold text-sky-300">Explore paths →</Link></div>
@@ -152,8 +152,8 @@ export default function MyLearningPage() {
               <p className="mt-1 text-xs leading-5 text-slate-500">Verify your mobile number once. After linking, you can use it to sign in with a one-time code.</p>
               <Suspense fallback={null}><ProviderLinkedNotice /></Suspense>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => window.location.assign("/api/v1/auth/oauth/google?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Google sign-in</button>
-                <button type="button" onClick={() => window.location.assign("/api/v1/auth/oauth/facebook?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Facebook sign-in</button>
+                <button type="button" onClick={() => window.location.replace("/api/v1/auth/oauth/google?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Google sign-in</button>
+                <button type="button" onClick={() => window.location.replace("/api/v1/auth/oauth/facebook?intent=link")} className="rounded-xl border border-slate-200 px-3 py-2.5 text-[10px] font-bold text-slate-700 hover:border-blue-300">Link Facebook sign-in</button>
               </div>
               <form onSubmit={phoneOtpSent ? handlePhoneLink : handlePhoneSend} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="block"><span className="text-[10px] font-bold text-slate-600">Mobile number</span><input type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-blue-500" /></label>
